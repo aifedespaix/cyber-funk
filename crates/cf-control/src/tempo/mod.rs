@@ -1,4 +1,5 @@
-//! Sources de tempo pilotées par les contrôles : MIDI Clock ([`MidiClock`]) et tap tempo ([`TapTempo`]).
+//! Sources de tempo pilotées par les contrôles : MIDI Clock ([`MidiClock`]), Ableton Link ([`LinkClock`], feature
+//! `link`) et tap tempo ([`TapTempo`]).
 //!
 //! Chacune produit une [`TempoEstimate`] : un tempo, et une position (en temps) ancrée sur un instant. L'arbitrage
 //! entre sources (Clock / Link > audio > tap, bascule sans saut de phase, repli après 2 s de perte) vit dans
@@ -10,9 +11,13 @@
 
 mod clock;
 mod fit;
+mod link;
 mod tap;
 
 pub use clock::{MidiClock, PORT_TAKEOVER_S, PPQN, Transport};
+#[cfg(feature = "link")]
+pub use link::AblLinkSource;
+pub use link::{FakeLink, LINK_QUANTUM, LinkClock, LinkSnapshot, LinkSource};
 pub use tap::{TAP_RESET_S, TapTempo};
 
 /// Tempo et position estimés par une source, à un instant donné.

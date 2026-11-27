@@ -125,8 +125,9 @@ pub struct StuntDirector {
     rng: Rand,
     /// Faux en mode manuel : plus de tirage au hasard.
     spontaneous: bool,
-    /// Ascension demandée à la main depuis le Debug : expire à cet instant (s), `None` sans demande.
-    forced_ascension: Option<f64>,
+    /// Cascade demandée à la main (Debug, puce « Lancer » de l'opérateur) : expire à cet instant (s), `None` sans
+    /// demande.
+    forced: Option<(StuntKind, f64)>,
     /// La cascade en cours vient d'une demande à la main : ni musique ni niveau du spectacle ne la coupent.
     forced_run: bool,
     launches: u32,
@@ -176,7 +177,7 @@ impl StuntDirector {
             warned_unknown: false,
             rng,
             spontaneous: true,
-            forced_ascension: None,
+            forced: None,
             forced_run: false,
             launches: 0,
             origin: EventOrigin::Auto,
@@ -226,7 +227,14 @@ impl StuntDirector {
     /// porte `ascension`. Elle part dès que la route est libre ; sans cela, la demande expire au bout de [`FORCED_WAIT`]
     /// secondes.
     pub fn request_ascension(&mut self, now: f64) {
-        self.forced_ascension = Some(now + FORCED_WAIT);
+        self.request(StuntKind::Ascension, now);
+    }
+
+    /// Demande cette cascade tout de suite (puce « Lancer » de l'opérateur) : sans temps fort, sans musique, sans la
+    /// liste blanche du look. Elle part dès que la route est libre et que son script est jouable ; sans cela, la
+    /// demande expire au bout de [`FORCED_WAIT`] secondes.
+    pub fn request(&mut self, kind: StuntKind, now: f64) {
+        self.forced = Some((kind, now + FORCED_WAIT));
     }
 
     /// Le tirage au hasard est permis (faux en mode manuel).
@@ -273,24 +281,14 @@ impl StuntDirector {
             beat: f.beat,
             show: f.show,
         };
-        // Une Ascension demandée à la main part tout de suite (le Debug n'a ni spectacle ni musique) et va à son terme.
+        // Une cascade demandée à la main part tout de suite (le Debug n'a ni spectacle ni musique) et va à son terme.
         if self.run.is_none()
-            && let Some(until) = self.forced_ascension
+            && let Some((kind, until)) = self.forced
         {
             if f.now > until {
-                self.forced_ascension = None;
-            } else if !world.busy()
-                && self.launch(
-                    StuntKind::Ascension,
-                    false,
-                    EventOrigin::Manual,
-                    &env,
-                    registry,
-                    world,
-                    link,
-                )
-            {
-                self.forced_ascension = None;
+                self.forced = None;
+            } else if !world.busy() && self.launch(kind, false, EventOrigin::Manual, &env, registry, world, link) {
+                self.forced = None;
                 self.forced_run = true;
             }
         }

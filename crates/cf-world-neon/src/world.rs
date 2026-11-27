@@ -136,20 +136,21 @@ impl NeonWorld {
     /// météores : ce qu'on voit est ce qu'on percute.
     #[must_use]
     pub fn collides(&self, at: bevy::math::DVec3, radius: f64) -> bool {
-        scenery::query::collides(&self.scenery, at, radius)
+        // Sans ville, rien n'est visible : rien ne doit être percuté (météores, caméra).
+        self.city && scenery::query::collides(&self.scenery, at, radius)
     }
 
     /// Hauteur du toit sous le point `(x, z)`, ou `None` s'il n'y a pas d'immeuble.
     #[must_use]
     pub fn roof_at(&self, x: f64, z: f64) -> Option<f32> {
-        scenery::query::roof_at(&self.scenery, x, z)
+        scenery::query::roof_at(&self.scenery, x, z).filter(|_| self.city)
     }
 
     /// Distance à l'axe de la route de la façade la plus proche d'un côté (−1 gauche, 1 droite) entre `z − depth` et
     /// `z + depth`, ou `None` s'il n'y a rien.
     #[must_use]
     pub fn facade(&self, side: i8, z: f64, depth: f64) -> Option<f32> {
-        scenery::query::facade(&self.scenery, side, z, depth)
+        scenery::query::facade(&self.scenery, side, z, depth).filter(|_| self.city)
     }
 
     /// Les points d'attache des projecteurs de la rangée `row` (pour les faisceaux, J5-07).
@@ -281,5 +282,28 @@ impl World for NeonWorld {
                 out.push(subject);
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod collides_tests {
+    use super::NeonWorld;
+    use bevy::math::DVec3;
+
+    #[test]
+    fn sans_ville_rien_n_est_percute() {
+        // On balaie un couloir d'immeubles : la ville en touche au moins un, le monde sans ville aucun.
+        let with = NeonWorld::default();
+        let without = NeonWorld::default().without_city();
+        let mut hit_with = false;
+        for i in 0..400 {
+            for x in [-60.0, -40.0, -25.0, 25.0, 40.0, 60.0] {
+                let p = DVec3::new(x, 5.0, f64::from(i) * 3.0);
+                hit_with |= with.collides(p, 1.0);
+                assert!(!without.collides(p, 1.0), "immeuble invisible en {p}");
+                assert!(without.roof_at(x, p.z).is_none());
+            }
+        }
+        assert!(hit_with, "le balayage ne touche aucun immeuble : test sans valeur");
     }
 }

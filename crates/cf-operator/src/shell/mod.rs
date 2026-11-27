@@ -42,11 +42,13 @@ pub(crate) enum Tab {
     Djs,
     /// Le monde et les statistiques, pour comprendre ce qui se passe.
     Debug,
+    /// Retoucher les looks (portes, couches, palette, macros) avec effet immédiat sur le projecteur.
+    Looks,
 }
 
 impl Tab {
     /// Les onglets, dans l'ordre de la barre.
-    pub(crate) const ALL: [Tab; 3] = [Self::Live, Self::Djs, Self::Debug];
+    pub(crate) const ALL: [Tab; 4] = [Self::Live, Self::Djs, Self::Debug, Self::Looks];
 
     /// Identifiant stable, écrit dans `OperatorPrefs::last_tab` : ne jamais le renommer.
     pub(crate) fn key(self) -> &'static str {
@@ -54,6 +56,7 @@ impl Tab {
             Self::Live => "live",
             Self::Djs => "djs",
             Self::Debug => "debug",
+            Self::Looks => "looks",
         }
     }
 
@@ -74,6 +77,7 @@ impl Tab {
             Self::Live => "Live",
             Self::Djs => "DJs",
             Self::Debug => "Debug",
+            Self::Looks => "Looks",
         }
     }
 }

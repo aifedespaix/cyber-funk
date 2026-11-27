@@ -30,7 +30,7 @@ mod pad;
 mod persist;
 mod rows;
 mod sandbox;
-mod shot_names;
+pub(crate) mod shot_names;
 mod signs;
 #[cfg(test)]
 mod tests;

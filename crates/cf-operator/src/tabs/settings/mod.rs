@@ -107,6 +107,8 @@ impl SettingsTab {
 pub(crate) struct PrepParams<'w> {
     pub session: Option<ResMut<'w, PrepSession>>,
     pub tab: Option<ResMut<'w, SettingsTab>>,
+    /// L'éditeur de looks (onglet Looks).
+    pub looks: Option<ResMut<'w, crate::looks::LookEditor>>,
 }
 
 /// Réponses du dialogue de sortie.

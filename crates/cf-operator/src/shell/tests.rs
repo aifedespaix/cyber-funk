@@ -3,8 +3,8 @@
 use super::*;
 
 #[test]
-fn les_trois_onglets_sont_toujours_presents() {
-    assert_eq!(Tab::ALL, [Tab::Live, Tab::Djs, Tab::Debug]);
+fn les_quatre_onglets_sont_toujours_presents() {
+    assert_eq!(Tab::ALL, [Tab::Live, Tab::Djs, Tab::Debug, Tab::Looks]);
     for tab in Tab::ALL {
         assert_ne!(tab.label(), "");
     }
@@ -13,7 +13,7 @@ fn les_trois_onglets_sont_toujours_presents() {
 #[test]
 fn les_identifiants_d_onglet_sont_stables() {
     // Écrits dans les réglages de l'opérateur : les renommer ferait perdre l'onglet retenu.
-    assert_eq!(Tab::ALL.map(Tab::key), ["live", "djs", "debug"],);
+    assert_eq!(Tab::ALL.map(Tab::key), ["live", "djs", "debug", "looks"],);
     for tab in Tab::ALL {
         assert_eq!(Tab::from_key(tab.key()), Some(tab));
     }

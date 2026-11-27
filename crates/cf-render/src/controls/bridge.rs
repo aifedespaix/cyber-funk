@@ -38,6 +38,13 @@ pub struct ControlBridge {
     pub(super) midi: Option<MidiInput>,
     pub(super) clock: MidiClock,
     pub(super) tap: TapTempo,
+    /// Serveur OSC, s'il est ouvert (J3-05) : posé par le binaire avec [`ControlBridge::set_osc`].
+    #[cfg(feature = "osc")]
+    pub(super) osc: Option<cf_control::OscInput>,
+    /// Ableton Link, s'il est activé (J3-04) : posé par le binaire avec [`ControlBridge::set_link`].
+    pub(super) link: Option<cf_control::LinkClock>,
+    /// Dernière estimation de Link, gardée pour le panneau (rafraîchie à chaque image).
+    pub(super) link_bpm: Option<f64>,
     pub(super) arbiter: TempoArbiter,
     pub(super) grid: AudioBeatGrid,
     /// Base profil du bas de la pile : le clavier par défaut de Sillage.
@@ -75,6 +82,10 @@ impl ControlBridge {
             midi,
             clock: MidiClock::new(),
             tap: TapTempo::new(),
+            #[cfg(feature = "osc")]
+            osc: None,
+            link: None,
+            link_bpm: None,
             arbiter: TempoArbiter::new(),
             grid: AudioBeatGrid::new(),
             keyboard,
@@ -92,6 +103,26 @@ impl ControlBridge {
     #[must_use]
     pub fn now_s(&self) -> f64 {
         self.epoch.elapsed().as_secs_f64()
+    }
+
+    /// Branche le serveur OSC : ses messages passent par le même chemin que le clavier et le MIDI (actions `/cf/...`
+    /// directes, autres adresses par la table des profils).
+    #[cfg(feature = "osc")]
+    pub fn set_osc(&mut self, osc: cf_control::OscInput) {
+        self.osc = Some(osc);
+    }
+
+    /// Branche une session Ableton Link (et l'active) : tempo et phase des autres applications du réseau local
+    /// deviennent une source de tempo, prioritaire sur l'analyse audio et le tap, comme l'horloge MIDI. Sans pair,
+    /// Link n'est pas une source.
+    pub fn set_link(&mut self, source: Box<dyn cf_control::LinkSource>) {
+        self.link = Some(cf_control::LinkClock::new(source));
+    }
+
+    /// Coupe Link et oublie la session.
+    pub fn clear_link(&mut self) {
+        self.link = None;
+        self.link_bpm = None;
     }
 
     /// Le tempo arbitré, pour l'interface et les tests.
@@ -224,11 +255,41 @@ pub(super) fn read_midi(
     refresh_status(&mut bridge, &mut status, now);
 }
 
+/// Vide le serveur OSC : une action `/cf/...` est publiée telle quelle, une autre adresse passe par la table des
+/// profils (`InputSource::Osc`). Au plus [`MAX_MIDI_PER_FRAME`] messages par image ; le reste attend l'image suivante.
+#[cfg(feature = "osc")]
+pub(super) fn read_osc(
+    mut bridge: ResMut<ControlBridge>,
+    mut status: ResMut<ControlsStatus>,
+    mut out: MessageWriter<ControlAction>,
+) {
+    let now = bridge.now_s();
+    let mut emitter = Emitter {
+        bridge: &mut bridge,
+        status: &mut status,
+        out: &mut out,
+    };
+    for _ in 0..MAX_MIDI_PER_FRAME {
+        let Some(item) = emitter.bridge.osc.as_ref().and_then(cf_control::OscInput::try_recv) else {
+            break;
+        };
+        match item {
+            cf_control::OscItem::Action(action) => emitter.emit(TimedAction { time_s: now, action }),
+            cf_control::OscItem::Raw { address, value } => emitter.map(&RawInput {
+                time_s: now,
+                event: cf_control::RawEvent::Osc { address, value },
+            }),
+        }
+    }
+}
+
 /// Ports et compteurs : quelques fois par seconde seulement (l'instantané des ports prend un verrou et clone).
 fn refresh_status(bridge: &mut ControlBridge, status: &mut ControlsStatus, now_s: f64) {
     status.clock_bpm = bridge.clock.bpm();
     status.transport = bridge.clock.transport();
     status.tap_bpm = bridge.tap.bpm();
+    status.link_peers = bridge.link.as_ref().map(cf_control::LinkClock::peers);
+    status.link_bpm = bridge.link_bpm;
     if now_s - bridge.last_status_s < STATUS_PERIOD_S {
         return;
     }
@@ -268,6 +329,9 @@ pub(super) fn update_tempo(mut bridge: ResMut<ControlBridge>, mut features: ResM
     bridge
         .arbiter
         .offer(TempoSource::Clock, bridge.clock.estimate().map(reading));
+    let link = bridge.link.as_mut().and_then(|link| link.estimate(now)).map(reading);
+    bridge.link_bpm = link.map(|r| r.bpm);
+    bridge.arbiter.offer(TempoSource::Link, link);
     bridge
         .arbiter
         .offer(TempoSource::Tap, bridge.tap.estimate().map(reading));

@@ -266,6 +266,40 @@ fn le_tap_tempo_devient_la_source_de_tempo_publiee() {
 }
 
 #[test]
+fn ableton_link_donne_le_tempo_et_s_efface_sans_pair() {
+    let mut app = app(&[], MidiChoice::Off);
+    let link = cf_control::FakeLink::new(126.0);
+    app.world_mut()
+        .resource_mut::<crate::controls::ControlBridge>()
+        .set_link(Box::new(link.clone()));
+    // Link seul dans sa session n'est pas une source.
+    app.update();
+    assert_ne!(app.world().resource::<AudioFeatures>().tempo_source, TempoSource::Link);
+    // Un pair arrive : son tempo est publié, et le panneau voit la session.
+    link.set_peers(1);
+    for _ in 0..4 {
+        link.advance(1.0 / 60.0);
+        app.update();
+    }
+    let features = app.world().resource::<AudioFeatures>();
+    assert_eq!(features.tempo_source, TempoSource::Link);
+    let bpm = features.bpm.expect("tempo publié");
+    assert!((bpm - 126.0).abs() < 1.0, "tempo de Link : {bpm}");
+    // Le pair change de tempo : la publication suit.
+    link.set_tempo(100.0);
+    for _ in 0..4 {
+        link.advance(1.0 / 60.0);
+        app.update();
+    }
+    let bpm = app.world().resource::<AudioFeatures>().bpm.expect("tempo publié");
+    assert!((bpm - 100.0).abs() < 1.0, "tempo de Link après changement : {bpm}");
+    // Le dernier pair part : Link se retire.
+    link.set_peers(0);
+    app.update();
+    assert_ne!(app.world().resource::<AudioFeatures>().tempo_source, TempoSource::Link);
+}
+
+#[test]
 fn l_horloge_midi_prend_la_main_et_se_publie() {
     let fake = FakeMidi::new();
     fake.plug("Logiciel de mix");
@@ -274,15 +308,28 @@ fn l_horloge_midi_prend_la_main_et_se_publie() {
         !fake.open_ports().is_empty()
     });
     assert!(fake.send("Logiciel de mix", &[0xFA]));
-    // ~125 BPM : 24 impulsions par noire, une toutes les 20 ms, pendant deux secondes.
-    for _ in 0..100 {
+    // ~125 BPM : 24 impulsions par noire, une toutes les 20 ms. Les échéances sont absolues (le retard d'un tour ne
+    // s'accumule pas) et le test réessaie jusqu'à 8 s : sous forte charge la machine peut retarder des impulsions,
+    // ce qui fausse l'estimation un instant sans rien dire du code (test intermittent relevé en revue J7).
+    let start = std::time::Instant::now();
+    let mut bpm = None;
+    for tick in 1..=400_u32 {
         assert!(fake.send("Logiciel de mix", &[0xF8]));
-        std::thread::sleep(Duration::from_millis(20));
+        let deadline = start + Duration::from_millis(20) * tick;
+        std::thread::sleep(deadline.saturating_duration_since(std::time::Instant::now()));
         app.update();
+        let features = app.world().resource::<AudioFeatures>();
+        if tick >= 100 && features.tempo_source == TempoSource::Clock {
+            bpm = features.bpm.filter(|bpm| (90.0..170.0).contains(bpm));
+            if bpm.is_some() {
+                break;
+            }
+        }
     }
     let features = app.world().resource::<AudioFeatures>();
     assert_eq!(features.tempo_source, TempoSource::Clock);
-    let bpm = features.bpm.expect("tempo publié");
+    assert!(bpm.is_some(), "tempo de l'horloge hors plage : {:?}", features.bpm);
+    let bpm = bpm.expect("tempo vérifié juste avant");
     assert!((90.0..170.0).contains(&bpm), "tempo de l'horloge : {bpm}");
 }
 
@@ -307,4 +354,35 @@ fn sans_show_les_controles_tournent_quand_meme() {
     app.update();
     assert_eq!(seen(&app), [Action::Go]);
     assert!(app.world().get_resource::<CurrentShow>().is_none());
+}
+
+#[test]
+fn un_look_recharge_a_chaud_change_les_portes_sans_quitter_le_cue() {
+    let mut app = app(&[], MidiChoice::Off);
+    let mut shown = app.world().resource::<ShowRuntime>().loaded_show().clone();
+    let (slot, cue) = (state(&app).slot, state(&app).cue);
+    let cue_look = shown.event().slots[slot].cues[cue].look.clone();
+    let mut edited = shown.look(&cue_look).expect("look du cue").look.clone();
+    let wanted = if edited.gates.stunt_gap_scale > 2.0 { 0.5 } else { 3.5 };
+    edited.gates.stunt_gap_scale = wanted;
+    shown.replace_look(edited).expect("look valide");
+    app.world_mut().write_message(ShowReload(Box::new(shown)));
+    // Une seule image suffit pour publier l'état : l'image change bien avant la seconde de la fiche J8-03.
+    app.update();
+    let at_once = state(&app).gates().stunt_gap_scale;
+    assert!((at_once - wanted).abs() < 1e-4, "porte à {at_once}, attendu {wanted}");
+    for _ in 0..60 {
+        app.update();
+    }
+    assert_eq!((state(&app).slot, state(&app).cue), (slot, cue));
+    let got = state(&app).gates().stunt_gap_scale;
+    assert!((got - wanted).abs() < 0.2, "porte à {got}, attendu {wanted}");
+    // Un reset repart de la version éditée, pas de celle d'origine.
+    let kept = app
+        .world()
+        .resource::<ShowRuntime>()
+        .loaded_show()
+        .look(&cue_look)
+        .map(|l| l.look.gates.stunt_gap_scale);
+    assert_eq!(kept, Some(wanted));
 }

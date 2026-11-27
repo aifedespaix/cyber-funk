@@ -184,6 +184,34 @@ impl LoadedShow {
         self.looks.get(id)
     }
 
+    /// Remplace la définition d'un look connu (éditeur de looks, J8-03). Le look est validé d'abord : s'il a des
+    /// problèmes, rien ne change et tous sont rendus. L'origine est conservée ; un look embarqué dans l'événement est
+    /// aussi mis à jour dans l'événement (un enregistrement de l'événement écrit donc la version éditée).
+    ///
+    /// # Errors
+    ///
+    /// La liste des problèmes du look, ou un problème sur `id` si aucun look de cet identifiant n'existe : l'éditeur
+    /// modifie, il ne crée pas (un cue ne peut pas référencer un look que l'événement ne connaissait pas).
+    pub fn replace_look(&mut self, look: Look) -> Result<(), Vec<crate::validate::Issue>> {
+        let issues = crate::validate::validate_look(&look);
+        if !issues.is_empty() {
+            return Err(issues);
+        }
+        let Some(resolved) = self.looks.get_mut(&look.id) else {
+            return Err(vec![crate::validate::Issue {
+                path: "id".to_owned(),
+                message: format!("aucun look « {} » dans cet événement", look.id),
+            }]);
+        };
+        if matches!(resolved.origin, LookOrigin::Event { .. })
+            && let Some(embedded) = self.event.looks.iter_mut().find(|l| l.id == look.id)
+        {
+            embedded.clone_from(&look);
+        }
+        resolved.look = look;
+        Ok(())
+    }
+
     /// Tous les looks disponibles, par ordre d'identifiant (de quoi tout précharger).
     pub fn looks(&self) -> impl Iterator<Item = (&LookId, &ResolvedLook)> {
         self.looks.iter()

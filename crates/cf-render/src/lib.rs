@@ -92,7 +92,8 @@ pub use screens::{ScreenInfo, ScreenList, ScreenOrder, describe_screens};
 pub use selfcheck::{ScheduleReport, check_schedules};
 pub use settings::{Settings, SettingsPlugin};
 pub use show::{
-    CurrentShow, SheetCue, SheetSlot, ShowControls, ShowEventMessage, ShowPlugin, ShowRuntime, ShowSheet, StartSlot,
+    CurrentShow, SheetCue, SheetSlot, ShowAdsPolicy, ShowControls, ShowEventMessage, ShowPlugin, ShowReload,
+    ShowRuntime, ShowSheet, StartSlot,
 };
 pub use sign_debug::{SignAdInfo, SignCatalog, SignFormatInfo, SignGroup, SignOrder};
 pub use sim::{SimClock, SimControl, SimReset, sim_running};

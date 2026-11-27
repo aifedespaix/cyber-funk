@@ -48,6 +48,19 @@ pub struct ShowRequest(pub Option<PathBuf>);
 fn main() -> anyhow::Result<ExitCode> {
     let mut cli = Cli::parse();
 
+    // Verdict d'un CSV d'endurance : pas d'application, juste une lecture (J9-01).
+    if let Some(csv) = &cli.soak_report {
+        let text =
+            std::fs::read_to_string(csv).map_err(|e| anyhow::anyhow!("CSV {} illisible : {e}", csv.display()))?;
+        let verdict = soak::verdict::analyze(&text).map_err(|e| anyhow::anyhow!("{}: {e}", csv.display()))?;
+        println!("{verdict}");
+        return Ok(if verdict.passed() {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        });
+    }
+
     // Fichier journal en release seulement : en développement la console suffit et on évite d'encombrer le disque.
     let log_dir = if cfg!(debug_assertions) {
         None
@@ -92,12 +105,42 @@ fn main() -> anyhow::Result<ExitCode> {
     if cli.probe {
         app.add_plugins(probe::ProbePlugin);
     }
+    connect_network_controls(&mut app, &cli);
     if cli.self_check {
         return Ok(selfcheck::run(&mut app));
     }
     let exit = app.run();
     tracing::info!(?exit, "cyber-funk s'arrête");
     Ok(exit_code(&exit))
+}
+
+/// OSC (`--osc`) et Ableton Link (`--link`), quand le binaire a été compilé avec ces options. Un échec (port pris,
+/// bibliothèque Link absente) est journalisé et n'empêche pas de jouer : le clavier et le MIDI restent là.
+#[cfg_attr(
+    not(any(feature = "osc", feature = "link")),
+    allow(unused_variables, reason = "rien à brancher sans ces options")
+)]
+fn connect_network_controls(app: &mut App, cli: &Cli) {
+    #[cfg(feature = "osc")]
+    if let Some(addr) = cli.osc {
+        match cf_control::OscInput::bind(addr) {
+            Ok(osc) => {
+                tracing::info!(addr = %osc.local_addr(), "entrée OSC ouverte");
+                if let Some(mut bridge) = app.world_mut().get_resource_mut::<cf_render::ControlBridge>() {
+                    bridge.set_osc(osc);
+                }
+            }
+            Err(error) => tracing::error!(%error, %addr, "entrée OSC impossible, le clavier et le MIDI restent actifs"),
+        }
+    }
+    #[cfg(feature = "link")]
+    if cli.link {
+        if let Some(mut bridge) = app.world_mut().get_resource_mut::<cf_render::ControlBridge>() {
+            // 120 BPM : le tempo que Link propose tant qu'aucun pair n'en impose un.
+            bridge.set_link(Box::new(cf_control::AblLinkSource::new(120.0)));
+            tracing::info!("Ableton Link activé");
+        }
+    }
 }
 
 /// Dossier racine des journaux de session : `./logs` en développement (ignoré par git), le dossier de données en

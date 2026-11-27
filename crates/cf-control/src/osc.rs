@@ -4,6 +4,10 @@
 //! le décode avec `rosc`, traduit chaque message (les bundles sont aplatis) et pousse les actions dans un canal borné.
 //! L'application les relit une fois par image avec [`OscInput::try_recv`], comme le MIDI. Un datagramme invalide est
 //! compté puis ignoré, jamais une panne.
+//!
+//! Les adresses `/cf/...` connues deviennent directement des [`Action`] ; toute autre adresse est transmise telle
+//! quelle ([`OscItem::Raw`]) pour que la table des profils la lie à l'action de son choix
+//! (`InputSource::Osc { address }`) : c'est ce qui permet des bindings OSC libres.
 
 use std::io;
 use std::net::{SocketAddr, UdpSocket};
@@ -26,13 +30,29 @@ const MAX_DATAGRAM: usize = 65_536;
 /// Période à laquelle le thread vérifie qu'on lui demande de s'arrêter.
 const POLL: Duration = Duration::from_millis(100);
 
+/// Ce qu'un message OSC donne à l'application.
+#[derive(Debug, Clone, PartialEq)]
+pub enum OscItem {
+    /// Une adresse `/cf/...` comprise : l'action est prête.
+    Action(Action),
+    /// Une autre adresse : à passer à la table des profils (`RawEvent::Osc`). `value` : premier argument numérique.
+    Raw {
+        /// L'adresse OSC, telle que reçue.
+        address: String,
+        /// Premier argument numérique, s'il y en a un.
+        value: Option<f32>,
+    },
+}
+
 /// Compteurs du serveur, lisibles depuis n'importe quel thread.
 #[derive(Debug, Default)]
 pub struct OscStats {
     /// Messages traduits en actions.
     pub accepted: AtomicU64,
-    /// Messages valides mais inconnus de `/cf/...` (adresse ou arguments non compris).
+    /// Messages dont l'adresse `/cf/...` est connue mais dont les arguments ne sont pas compris.
     pub ignored: AtomicU64,
+    /// Messages transmis tels quels à la table des profils (adresses hors `/cf/`, ou `/cf/` inconnues).
+    pub forwarded: AtomicU64,
     /// Datagrammes qui ne sont pas de l'OSC.
     pub malformed: AtomicU64,
     /// Actions jetées parce que l'application ne les lisait pas assez vite.
@@ -42,7 +62,7 @@ pub struct OscStats {
 /// Le serveur OSC. S'arrête quand on le lâche.
 #[derive(Debug)]
 pub struct OscInput {
-    receiver: Receiver<Action>,
+    receiver: Receiver<OscItem>,
     stats: Arc<OscStats>,
     stop: Arc<AtomicBool>,
     local_addr: SocketAddr,
@@ -83,9 +103,9 @@ impl OscInput {
         self.local_addr
     }
 
-    /// L'action suivante, sans attendre.
+    /// Le message suivant, sans attendre.
     #[must_use]
-    pub fn try_recv(&self) -> Option<Action> {
+    pub fn try_recv(&self) -> Option<OscItem> {
         self.receiver.try_recv().ok()
     }
 
@@ -106,7 +126,7 @@ impl Drop for OscInput {
     }
 }
 
-fn serve(socket: &UdpSocket, sender: &Sender<Action>, stats: &OscStats, stop: &AtomicBool) {
+fn serve(socket: &UdpSocket, sender: &Sender<OscItem>, stats: &OscStats, stop: &AtomicBool) {
     let mut buffer = vec![0_u8; MAX_DATAGRAM];
     while !stop.load(Ordering::Relaxed) {
         let len = match socket.recv_from(&mut buffer) {
@@ -128,25 +148,53 @@ fn serve(socket: &UdpSocket, sender: &Sender<Action>, stats: &OscStats, stop: &A
     }
 }
 
-fn handle(packet: &OscPacket, sender: &Sender<Action>, stats: &OscStats) {
+fn handle(packet: &OscPacket, sender: &Sender<OscItem>, stats: &OscStats) {
     match packet {
-        OscPacket::Message(message) => match action_from_message(message) {
-            Some(action) => {
-                stats.accepted.fetch_add(1, Ordering::Relaxed);
-                if let Err(TrySendError::Full(_) | TrySendError::Disconnected(_)) = sender.try_send(action) {
-                    stats.dropped.fetch_add(1, Ordering::Relaxed);
+        OscPacket::Message(message) => {
+            let item = match action_from_message(message) {
+                Some(action) => {
+                    stats.accepted.fetch_add(1, Ordering::Relaxed);
+                    OscItem::Action(action)
                 }
+                None if message.addr.starts_with("/cf/") && is_known_address(&message.addr) => {
+                    // Une adresse que nous connaissons, mais des arguments absurdes : jeter plutôt que deviner.
+                    stats.ignored.fetch_add(1, Ordering::Relaxed);
+                    return;
+                }
+                None => {
+                    stats.forwarded.fetch_add(1, Ordering::Relaxed);
+                    OscItem::Raw {
+                        address: message.addr.clone(),
+                        value: message.args.iter().find_map(number),
+                    }
+                }
+            };
+            if let Err(TrySendError::Full(_) | TrySendError::Disconnected(_)) = sender.try_send(item) {
+                stats.dropped.fetch_add(1, Ordering::Relaxed);
             }
-            None => {
-                stats.ignored.fetch_add(1, Ordering::Relaxed);
-            }
-        },
+        }
         OscPacket::Bundle(bundle) => {
             for inner in &bundle.content {
                 handle(inner, sender, stats);
             }
         }
     }
+}
+
+/// L'adresse fait partie de celles que `action_from_message` sait traduire (quels que soient ses arguments).
+fn is_known_address(address: &str) -> bool {
+    let probe = |args: Vec<OscType>| {
+        action_from_message(&OscMessage {
+            addr: address.to_owned(),
+            args,
+        })
+        .is_some()
+    };
+    // Les mêmes adresses avec chacun des arguments possibles : si l'une est comprise, l'adresse est connue.
+    probe(vec![])
+        || probe(vec![OscType::Int(0)])
+        || probe(vec![OscType::Float(0.0)])
+        || probe(vec![OscType::Bool(false)])
 }
 
 /// Lit un argument comme un nombre (entier, flottant ou booléen : de nombreuses applis OSC envoient 0/1).
@@ -330,8 +378,8 @@ mod tests {
         }
         let mut received = Vec::new();
         for _ in 0..100 {
-            while let Some(action) = osc.try_recv() {
-                received.push(action);
+            while let Some(item) = osc.try_recv() {
+                received.push(item);
             }
             if received.len() == 2 {
                 break;
@@ -341,13 +389,55 @@ mod tests {
         assert_eq!(
             received,
             [
-                Action::Go,
-                Action::Macro {
+                OscItem::Action(Action::Go),
+                OscItem::Action(Action::Macro {
                     index: MacroIndex(1),
                     value: Level::Set(0.25)
-                }
+                })
             ]
         );
         assert_eq!(osc.stats().malformed.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn unknown_addresses_are_forwarded_for_free_profile_bindings_and_bad_arguments_are_dropped() {
+        let osc = OscInput::bind("127.0.0.1:0".parse().unwrap()).unwrap();
+        let client = UdpSocket::bind("127.0.0.1:0").unwrap();
+        for (addr, args) in [
+            // Hors `/cf/` : transmis, avec son premier argument numérique.
+            ("/pad/7", vec![OscType::String("x".into()), OscType::Float(0.5)]),
+            // `/cf/` inconnu : transmis aussi (un profil peut s'en servir).
+            ("/cf/plus-tard", vec![]),
+            // Adresse connue, argument absurde : jeté, pas transmis.
+            ("/cf/cue", vec![OscType::Int(-3)]),
+        ] {
+            let bytes = rosc::encoder::encode(&OscPacket::Message(msg(addr, args))).unwrap();
+            client.send_to(&bytes, osc.local_addr()).unwrap();
+        }
+        let mut received = Vec::new();
+        for _ in 0..100 {
+            while let Some(item) = osc.try_recv() {
+                received.push(item);
+            }
+            if received.len() == 2 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(
+            received,
+            [
+                OscItem::Raw {
+                    address: "/pad/7".to_owned(),
+                    value: Some(0.5)
+                },
+                OscItem::Raw {
+                    address: "/cf/plus-tard".to_owned(),
+                    value: None
+                }
+            ]
+        );
+        assert_eq!(osc.stats().ignored.load(Ordering::Relaxed), 1);
+        assert_eq!(osc.stats().forwarded.load(Ordering::Relaxed), 2);
     }
 }

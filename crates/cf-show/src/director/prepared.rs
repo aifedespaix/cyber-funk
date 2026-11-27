@@ -24,6 +24,9 @@ pub enum DirectorError {
         /// Rang du créneau.
         slot: usize,
     },
+    /// Les créneaux ou le nombre de cues ont changé : un rechargement à chaud ne peut pas remplacer la conduite.
+    #[error("les créneaux ou les cues ont changé : relancer le show pour jouer cette version")]
+    ShapeChanged,
     /// Un look référencé est introuvable.
     #[error("look « {look} » introuvable")]
     MissingLook {

@@ -35,9 +35,25 @@ allume. Les arguments entiers, flottants, doubles et booléens sont acceptés pa
 Les ordres de sécurité (`blackout`, `safelook`, `flashkill`, `breathing`) passent par le même chemin que le clavier : le
 limiteur photosensible reste actif dans tous les cas.
 
+## Bindings libres dans les profils
+
+Toute adresse que la table ci-dessus ne connaît pas est transmise telle quelle à la table des profils : un binding
+`InputSource::Osc { address: "/pad/7" }` la lie à l'action de son choix. Le premier argument numérique devient la
+valeur de l'entrée (0..1 pour un potard, 1/0 pour un bouton).
+
+```ron
+(source: Osc(address: "/pad/7"), action: Go)
+```
+
+Une adresse `/cf/...` connue avec un argument absurde (`/cf/cue -3`) est jetée et comptée dans `stats().ignored`.
+
+## Brancher le serveur
+
+`cargo run -p cyber-funk --features osc -- --osc 127.0.0.1:9000` ouvre l'écoute (port pris : l'erreur est journalisée
+et l'application démarre quand même). Les messages passent par le même chemin que le clavier et le MIDI : le limiteur
+photosensible reste actif dans tous les cas.
+
 ## Limites
 
-- **Pas encore branché dans l'application** : le module est testé seul (boucle locale UDP) mais `ControlsPlugin` ne
-  l'ouvre pas encore et aucune option de ligne de commande ne choisit le port.
-- **Bindings OSC libres dans les profils** : non faits. Seules les adresses fixes ci-dessus existent.
 - Pas d'authentification : n'exposez le port que sur un réseau de confiance (préférez `127.0.0.1`).
+- Pas de retour d'état vers l'émetteur (OSC en entrée seulement).
