@@ -8,7 +8,7 @@ use super::clock::{Beats, DOWNBEAT_MAX_WAIT, PendingCue, bar_seconds};
 use super::event::{CueCause, ShowEvent, ShowToggle};
 use super::looks::{MACROS, MacroKnob, Target, rest_position};
 use super::orders::Order;
-use super::prepared::{CueTrigger, PreparedCue};
+use super::prepared::{CueTrigger, DirectorError, Prepared, PreparedCue};
 use super::state::{Handover, HandoverPhase, ShowState};
 use super::{ShowDirector, drop_input};
 use crate::model::{CueEntry, SlotMode, Theme};
@@ -210,6 +210,47 @@ impl<R: Rng> ShowDirector<R> {
                 on: false,
             });
         }
+    }
+
+    /// Remplace la conduite préparée par celle de `show` (looks édités, J8-03) sans quitter le cue en cours : mêmes
+    /// créneaux, mêmes cues, seuls les looks (portes, couches, palette, macros) changent. Les nombres glissent vers le
+    /// nouveau look d'un saut franc, publié tout de suite dans l'état ; aucun ordre ponctuel n'est rejoué, aucun
+    /// événement de cue n'est publié, la position dans le show et les potards de macro de même nom sont conservés.
+    ///
+    /// # Errors
+    ///
+    /// [`DirectorError::ShapeChanged`] si `show` n'a plus les mêmes créneaux ou le même nombre de cues (ce n'est plus
+    /// une retouche de look : relancer le show), ou toute erreur de préparation. Rien ne change en cas d'erreur.
+    pub fn reload_looks(&mut self, show: &crate::load::LoadedShow) -> Result<(), DirectorError> {
+        let prepared = Prepared::new(show)?;
+        let same_shape = prepared.slots.len() == self.prepared.slots.len()
+            && prepared
+                .slots
+                .iter()
+                .zip(&self.prepared.slots)
+                .all(|(new, old)| new.cues.len() == old.cues.len());
+        if !same_shape {
+            return Err(DirectorError::ShapeChanged);
+        }
+        let (slot, cue) = (self.state.slot, self.state.cue);
+        let previous = self.prepared.slots[slot].cues[cue].clone();
+        self.prepared = prepared;
+        let bar_s = bar_seconds(self.frame.audio.bpm);
+        let prepared_slot = &self.prepared.slots[slot];
+        let current = &prepared_slot.cues[cue];
+        let s = &mut self.state;
+        carry_macros(&mut s.macros, &previous, current, false);
+        s.level = current.level;
+        s.mixer.begin_entry(&current.look, 0.0);
+        s.mixer.set_next(prepared_slot.cues.get(cue + 1).map(|c| &c.look));
+        if let Some(theme) = &current.theme {
+            set_theme(s, theme, bar_s);
+        }
+        // Les portes sont publiées tout de suite, sans attendre une image du show : en Préparation le show ne tourne
+        // pas, et c'est pourtant là que l'opérateur retouche et veut voir. Un saut franc, `dt` nul n'avance rien d'autre.
+        s.mixer.snap();
+        self.derive(0.0);
+        Ok(())
     }
 
     /// Reprise (sauvegarde, J2-07) : ce cue de ce créneau, son chronomètre déjà avancé de `cue_elapsed` secondes,

@@ -158,6 +158,14 @@ impl Plugin for ControlsPlugin {
                 return;
             }
         }
+        #[cfg(feature = "osc")]
+        app.add_systems(
+            Update,
+            bridge::read_osc
+                .after(bridge::read_midi)
+                .before(user::rebuild)
+                .in_set(CfSet::Input),
+        );
         app.add_systems(
             Update,
             (

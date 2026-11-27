@@ -50,6 +50,30 @@ pub struct CurrentShow(pub ShowState);
 #[derive(Message, Debug, Clone, PartialEq, Deref)]
 pub struct ShowEventMessage(pub ShowEvent);
 
+/// Demande de rechargement à chaud des looks (éditeur de looks, J8-03) : le show est remplacé par cette version, qui
+/// doit avoir les mêmes créneaux et les mêmes cues. Le cue en cours reste en place, ses portes prennent la valeur du look
+/// édité ; un reset de l'opérateur repart de cette version. Hors spectacle, le message est ignoré.
+#[derive(Message, Debug, Clone)]
+pub struct ShowReload(pub Box<LoadedShow>);
+
+/// Réglages de l'événement qui touchent l'affichage du monde, extraits une fois à l'ouverture. Séparés de
+/// `ShowSheet` pour ne pas obliger chaque consommateur à les renseigner.
+#[derive(Resource, Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ShowAdsPolicy {
+    /// Le nom du DJ s'affiche sur les publicités (`EventSettings::dj_on_ads`).
+    pub dj_on_ads: bool,
+}
+
+impl ShowAdsPolicy {
+    /// Extrait le réglage d'un événement chargé.
+    #[must_use]
+    pub fn from_show(show: &LoadedShow) -> Self {
+        Self {
+            dj_on_ads: show.event().settings.dj_on_ads,
+        }
+    }
+}
+
 /// Les profils de contrôle et les préférences de tempo de l'événement, extraits une fois à l'ouverture.
 #[derive(Resource, Debug, Clone, Default)]
 pub struct ShowControls {
@@ -118,6 +142,13 @@ impl ShowRuntime {
         &self.director
     }
 
+    /// Le show chargé que joue (ou jouera, après un reset) le chef du spectacle : l'éditeur de looks en part pour
+    /// produire la version modifiée.
+    #[must_use]
+    pub fn loaded_show(&self) -> &LoadedShow {
+        &self.source.show
+    }
+
     /// Le chef du spectacle, pour les systèmes qui prennent un ordre (`take`, `take_trigger`) ou marquent la fraîcheur.
     pub fn director_mut(&mut self) -> &mut ShowDirector<Pcg32> {
         &mut self.director
@@ -157,7 +188,7 @@ impl ShowPlugin {
 
 impl Plugin for ShowPlugin {
     fn build(&self, app: &mut App) {
-        app.add_message::<ShowEventMessage>();
+        app.add_message::<ShowEventMessage>().add_message::<ShowReload>();
         let Some(show) = &self.show else {
             return;
         };
@@ -172,6 +203,7 @@ impl Plugin for ShowPlugin {
                     .insert_resource(CurrentShow(director.state().clone()))
                     .insert_resource(ShowControls::from_show(show))
                     .insert_resource(ShowSheet::from_show(show))
+                    .insert_resource(ShowAdsPolicy::from_show(show))
                     .insert_resource(ShowRuntime {
                         director,
                         actions: Vec::new(),
@@ -186,7 +218,8 @@ impl Plugin for ShowPlugin {
                     });
                 app.add_plugins(crate::run::RunPlugin);
                 app.init_resource::<StartSlot>()
-                    .add_systems(Update, reset_show.in_set(CfSet::Input).after(crate::sim::apply_control));
+                    .add_systems(Update, reset_show.in_set(CfSet::Input).after(crate::sim::apply_control))
+                    .add_systems(Update, reload_show.in_set(CfSet::Input).after(reset_show));
                 app.add_systems(
                     Update,
                     // L'horloge du show ne court pas pendant le chargement (J4-07).
@@ -279,6 +312,29 @@ fn reset_show(
             runtime.actions.clear();
         }
         Err(error) => tracing::error!(%error, "reset du spectacle : chef du spectacle indisponible"),
+    }
+}
+
+/// Rechargement à chaud : la dernière version demandée dans l'image remplace celle du chef du spectacle (les
+/// précédentes sont périmées). Refusé sans effet si la forme de l'événement a changé : le show en cours est intact.
+fn reload_show(
+    mut reloads: MessageReader<ShowReload>,
+    runtime: Option<ResMut<ShowRuntime>>,
+    current: Option<ResMut<CurrentShow>>,
+) {
+    let Some(ShowReload(show)) = reloads.read().last() else {
+        return;
+    };
+    let (Some(mut runtime), Some(mut current)) = (runtime, current) else {
+        return;
+    };
+    match runtime.director.reload_looks(show) {
+        Ok(()) => {
+            runtime.source.show = (**show).clone();
+            // Publié sans attendre une image du show : en Préparation il ne tourne pas, et l'état affiché est celui-ci.
+            current.0.clone_from(runtime.director.state());
+        }
+        Err(error) => tracing::warn!(%error, "rechargement des looks refusé : le show en cours est inchangé"),
     }
 }
 

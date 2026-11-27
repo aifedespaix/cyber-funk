@@ -37,6 +37,7 @@
 //! - règle 7 : une cascade ne produit aucun flash ni variation de luminance, elle n'écrit que la pose de la voiture et
 //!   déplace ses propres véhicules ; les éclats du trafic restent derrière `TrafficFlash`.
 
+pub mod catalog;
 pub mod director;
 pub mod kind;
 pub mod math;
@@ -50,7 +51,7 @@ pub mod world;
 mod tests;
 
 use bevy::prelude::*;
-use cf_render::CfSet;
+use cf_render::{CfSet, WorldEventAppExt};
 
 pub use director::{StuntDirector, StuntFrame, StuntView, fold_period};
 pub use kind::{STUNT_COUNT, StuntAlign, StuntKind, StuntTier, UnknownStunt, unknown_kinds, validate_gates};
@@ -79,7 +80,8 @@ pub struct StuntsPlugin {
 impl Plugin for StuntsPlugin {
     fn build(&self, app: &mut App) {
         scripts::register_all(app);
-        app.insert_resource(self.settings)
+        app.register_world_events(catalog::world_events())
+            .insert_resource(self.settings)
             .insert_resource(StuntDirector::new(self.settings.seed))
             .init_resource::<StuntRegistry>()
             .init_resource::<StuntOrders>()

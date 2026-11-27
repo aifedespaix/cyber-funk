@@ -48,6 +48,11 @@ const SHOTS: [(&str, &str, &str); 40] = [
     ("wheel", "Roue", "sur la voiture"),
 ];
 
+/// Les identifiants des plans connus, par ordre alphabétique.
+pub(crate) fn shot_ids() -> impl Iterator<Item = &'static str> {
+    SHOTS.iter().map(|(id, _, _)| *id)
+}
+
 /// Le nom d'un plan : « Cockpit », ou l'identifiant lui-même s'il est inconnu.
 pub(crate) fn shot_name(id: &str) -> &str {
     SHOTS

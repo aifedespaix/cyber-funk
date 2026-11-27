@@ -8,6 +8,7 @@ mod cockpit;
 mod format;
 mod freecam;
 mod loading;
+mod looks;
 mod mode;
 mod orders;
 mod prepare;
@@ -79,6 +80,7 @@ impl Plugin for OperatorPlugin {
             .init_resource::<cockpit::logos::LogoCache>()
             .init_resource::<cockpit::files::FilePicker>();
         shell::build(app);
+        looks::build(app);
         tabs::stats::build(app);
         preview::build(app);
         freecam::build(app);

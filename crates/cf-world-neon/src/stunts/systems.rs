@@ -58,6 +58,16 @@ impl StuntOrders {
     }
 }
 
+/// Préfixe des déclencheurs de cascade (`stunt:loop`) : le même que l'identifiant de fraîcheur.
+const STUNT_TRIGGER_PREFIX: &str = "stunt:";
+
+/// Le déclencheur désigne une cascade connue du catalogue.
+fn is_stunt_trigger(id: &str) -> bool {
+    id.strip_prefix(STUNT_TRIGGER_PREFIX)
+        .and_then(StuntKind::from_slug)
+        .is_some()
+}
+
 /// Le chef du spectacle vu des cascades : l'ordre « Ascension » et la mémoire d'anti-répétition.
 struct RuntimeLink<'a>(&'a mut ShowRuntime);
 
@@ -188,6 +198,7 @@ pub(crate) fn gate_stunts(
     time: Res<Time>,
     manual: Option<Res<cf_render::ManualDrive>>,
     mut seen_ascension: Local<u32>,
+    runtime: Option<ResMut<ShowRuntime>>,
 ) {
     // Une nouvelle demande d'Ascension du Debug (ni spectacle ni temps fort requis).
     if let Some(manual) = manual.as_deref()
@@ -195,6 +206,15 @@ pub(crate) fn gate_stunts(
     {
         *seen_ascension = manual.ascension_seq();
         director.request_ascension(time.elapsed_secs_f64());
+    }
+    // Les puces « Lancer » de l'opérateur et les pads MIDI : `Action::Trigger("stunt:<cascade>")`, rendu par le chef du
+    // spectacle (les identifiants du trafic restent dans la file pour leur propre système).
+    if let Some(mut runtime) = runtime {
+        while let Some(id) = runtime.director_mut().take_trigger_where(|id| is_stunt_trigger(&id.0)) {
+            if let Some(kind) = id.0.strip_prefix(STUNT_TRIGGER_PREFIX).and_then(StuntKind::from_slug) {
+                director.request(kind, time.elapsed_secs_f64());
+            }
+        }
     }
     let spontaneous = automation.may_spawn();
     if director.spontaneous() != spontaneous {

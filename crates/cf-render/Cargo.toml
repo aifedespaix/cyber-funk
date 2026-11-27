@@ -32,6 +32,8 @@ tempfile.workspace = true
 # Exemples fenêtrés (`box_city`, `layers_demo`, `culling_city`, `postfx_demo`, `quality_demo`), pour juger à l'œil : hors CI, ils lient
 # un binaire Bevy complet.
 demo = []
+# Entrée OSC (J3-05) : le pont des contrôles lit le serveur UDP de `cf-control` (voir docs/osc.md).
+osc = ["cf-control/osc"]
 
 [[example]]
 name = "box_city"

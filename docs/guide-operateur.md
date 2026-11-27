@@ -69,9 +69,21 @@ S'il s'arrête plus de 2 s, elle repasse sur le tempo audio sans à-coup.
 
 Pour voir ce qui arrive : `cargo run -p cf-control --example midi_monitor` (développeurs).
 
-## 3 bis. La fenêtre opérateur : trois onglets
+### Ableton Link et OSC (options)
 
-**Onglets.** En haut : **Live** (`Ctrl+1`), **DJs** (`Ctrl+2`), **Debug** (`Ctrl+3`). Le dernier onglet ouvert est rouvert
+Deux entrées réseau existent, **absentes des paquets livrés** (elles se compilent à part) :
+
+- **Ableton Link** (`--link`, binaire compilé avec `--features link`) : le tempo et la phase de la mesure sont partagés
+  avec Live, Traktor, Serato… du même réseau local. Mêmes règles que l'horloge MIDI : priorité sur l'audio, repli sans
+  saut quand le dernier pair part. Attention à la licence (GPL) : voir `docs/ableton-link.md`.
+- **OSC** (`--osc 127.0.0.1:9000`, binaire compilé avec `--features osc`) : des applis de pilotage (TouchOSC, Lemur…)
+  envoient `/cf/go`, `/cf/drop`, `/cf/macro/3 0.5`… ; les autres adresses se lient aux actions dans un profil de
+  contrôle. Toutes les adresses sont dans `docs/osc.md`. Aucune authentification : gardez `127.0.0.1` ou un réseau de
+  confiance.
+
+## 3 bis. La fenêtre opérateur : quatre onglets
+
+**Onglets.** En haut : **Live** (`Ctrl+1`), **DJs** (`Ctrl+2`), **Debug** (`Ctrl+3`), **Looks** (`Ctrl+4`). Le dernier onglet ouvert est rouvert
 au lancement suivant. À droite de la barre : le menu **⚙ Écran de rendu** et, quand une version plus récente existe, un
 bouton coloré de mise à jour (grisé tant que le show joue : on n'installe jamais en plein set). `M` pose un repère dans
 le journal de session, dans tous les onglets (sauf pendant la saisie d'un texte).
@@ -206,7 +218,9 @@ abîmé ne bloque jamais le démarrage : les valeurs par défaut sont reprises. 
 commande l'emporte sur la source retenue. En `--soak`, rien n'est lu ni écrit.
 
 **Onglet Debug.** L'onglet **Debug** (`Ctrl+3`) n'existe qu'en Préparation : il disparaît en Live. Il sert à lancer à
-la main les événements du monde et à voir ce qui tourne.
+la main les événements du monde et à voir ce qui tourne. La famille **Cascades** de la colonne des voitures lance une
+cascade précise (« Cascade : looping »…) dès que la route est libre, sans attendre un temps fort ; le show doit tourner
+(seule l'Ascension du pad de pilotage part sans show).
 
 - **Barre du haut** : **Mode manuel** (la même bascule que la barre de statut : le monde ne lance plus rien de
   lui-même, seuls vos clics et le show lancent), la jauge **En cours** (nombre d'événements en cours, pleine à 8),
@@ -327,6 +341,30 @@ rapide des néons reste soumis à lui.
 perdent d'elles-mêmes ce qui coûte le plus : la traîne de la voiture, le scintillement rapide, la vie des fenêtres et les
 écrans qui défilent (ils redeviennent de simples fenêtres). Le reste de la ville est inchangé. Les curseurs ne rétablissent
 rien tant que la qualité reste basse ; ils reprennent leur effet dès que la qualité remonte.
+
+## 4 quater. Retoucher un look (onglet Looks)
+
+Un **look** règle ce que le réalisateur a le droit de faire pendant un cue : couches, palette, teinte, portes (vol,
+cascades, caméra, trafic, astéroïdes, allure), effets, potards de macro. L'onglet **Looks** (`Ctrl+4`) les édite, avec
+effet immédiat sur le show, en **Préparation** seulement : dès que le show joue, le formulaire est verrouillé.
+
+1. À gauche, choisissez un look de la bibliothèque (`assets/looks`). Un point `●` signale une modification non
+   enregistrée ; changer de look vous demande d'abord d'enregistrer ou d'abandonner.
+2. Retouchez : glissez un curseur ou tapez une valeur. Un changement **valide** est appliqué tout de suite au show
+   (le cue en cours reste en place, ses portes prennent la nouvelle valeur) ; l'image suit en moins d'une seconde.
+3. Une valeur **hors plage** n'est pas appliquée : le champ passe en rouge avec la plage permise, la section porte un ⚠,
+   la liste des problèmes est en tête du formulaire et le projecteur garde la dernière version valide. **Enregistrer**
+   est grisé tant qu'un problème subsiste.
+4. **Enregistrer** écrit le fichier du look (les lignes de commentaire du début du fichier sont conservées).
+   **Annuler les modifications** revient à la version enregistrée.
+
+**Fichier modifié ailleurs.** Si vous éditez un fichier de look avec un autre outil, l'application le relit toute seule
+(toutes les demi-secondes), le valide, et le montre au show. Un fichier invalide est signalé sans rien casser. Si vous
+aviez une modification non enregistrée sur le même look, l'application demande : *adopter la version du disque* ou
+*garder la mienne*.
+
+**Limite.** Les modifications d'un look n'ajoutent ni ne retirent de cue : changer le nombre de créneaux ou de cues se
+fait dans l'onglet DJs, et se joue au prochain lancement.
 
 ## 4 ter. Graffitis et projecteurs holographiques
 

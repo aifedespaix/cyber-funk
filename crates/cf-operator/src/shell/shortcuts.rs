@@ -1,4 +1,4 @@
-//! Les raccourcis clavier propres à la fenêtre opérateur : `Ctrl+1/2/3` pour les onglets, `M` pour poser un repère
+//! Les raccourcis clavier propres à la fenêtre opérateur : `Ctrl+1/2/3/4` pour les onglets, `M` pour poser un repère
 //! dans le journal. Tout le reste du clavier (GO, Noir…) appartient à `cf-control`.
 
 use bevy_egui::egui::{self, Event, Key};
@@ -13,12 +13,15 @@ pub(crate) const KEY_TAB_1: &str = "Ctrl+1";
 pub(crate) const KEY_TAB_2: &str = "Ctrl+2";
 /// Raccourci de l'onglet Debug.
 pub(crate) const KEY_TAB_3: &str = "Ctrl+3";
+/// Raccourci de l'onglet Looks.
+pub(crate) const KEY_TAB_4: &str = "Ctrl+4";
 
 /// Tous les raccourcis de la fenêtre : (touche, effet).
 pub(crate) const SHORTCUTS: &[(&str, &str)] = &[
     (KEY_TAB_1, "Onglet Live"),
     (KEY_TAB_2, "Onglet DJs"),
     (KEY_TAB_3, "Onglet Debug"),
+    (KEY_TAB_4, "Onglet Looks"),
     (
         KEY_MARK,
         "Marquer ce moment : repère « mark » dans le journal de session (sauf saisie de texte)",
@@ -41,6 +44,7 @@ impl ShellKey {
             Self::Tab(Tab::Live) => KEY_TAB_1,
             Self::Tab(Tab::Djs) => KEY_TAB_2,
             Self::Tab(Tab::Debug) => KEY_TAB_3,
+            Self::Tab(Tab::Looks) => KEY_TAB_4,
             Self::Mark => KEY_MARK,
         }
     }
@@ -60,6 +64,7 @@ pub(crate) fn tab_for_shortcut(key: Key, modifiers: egui::Modifiers) -> Option<T
         Key::Num1 => Some(Tab::Live),
         Key::Num2 => Some(Tab::Djs),
         Key::Num3 => Some(Tab::Debug),
+        Key::Num4 => Some(Tab::Looks),
         _ => None,
     }
 }
@@ -108,6 +113,7 @@ mod tests {
         assert_eq!(tab_for_shortcut(Key::Num1, ctrl()), Some(Tab::Live));
         assert_eq!(tab_for_shortcut(Key::Num2, ctrl()), Some(Tab::Djs));
         assert_eq!(tab_for_shortcut(Key::Num3, ctrl()), Some(Tab::Debug));
+        assert_eq!(tab_for_shortcut(Key::Num4, ctrl()), Some(Tab::Looks));
     }
 
     #[test]
@@ -115,12 +121,12 @@ mod tests {
         assert_eq!(tab_for_shortcut(Key::Num1, egui::Modifiers::NONE), None);
         let altgr = egui::Modifiers { alt: true, ..ctrl() };
         assert_eq!(tab_for_shortcut(Key::Num1, altgr), None);
-        assert_eq!(tab_for_shortcut(Key::Num4, ctrl()), None);
+        assert_eq!(tab_for_shortcut(Key::Num5, ctrl()), None);
     }
 
     #[test]
     fn chaque_raccourci_a_une_description() {
-        for key in [KEY_TAB_1, KEY_TAB_2, KEY_TAB_3, KEY_MARK] {
+        for key in [KEY_TAB_1, KEY_TAB_2, KEY_TAB_3, KEY_TAB_4, KEY_MARK] {
             assert!(!describe(key).is_empty(), "{key}");
         }
         assert_eq!(describe("Z"), "");

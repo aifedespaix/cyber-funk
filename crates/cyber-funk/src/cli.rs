@@ -144,6 +144,11 @@ pub struct Cli {
     #[arg(long, value_name = "FICHIER", default_value = "soak.csv", requires = "soak")]
     pub soak_csv: PathBuf,
 
+    /// Lit le CSV d'un test d'endurance et dit si ses critères sont tenus (mémoire plate après 15 min, aucune image de
+    /// plus de 50 ms hors passation), puis sort : code 0 si le verdict est réussi, 1 sinon.
+    #[arg(long, value_name = "FICHIER", conflicts_with_all = ["soak", "self_check"])]
+    pub soak_report: Option<PathBuf>,
+
     /// Autocontrôle : assemble l'application comme pour un show, initialise tous ses systèmes sans ouvrir de fenêtre
     /// ni jouer une image, puis sort (code 0 si tout est sain). La release le lance sur le binaire avant de publier.
     #[arg(long, conflicts_with = "soak")]
@@ -159,6 +164,18 @@ pub struct Cli {
     #[cfg(feature = "probe")]
     #[arg(long, hide = true)]
     pub probe: bool,
+
+    /// Entrée OSC : écoute cette adresse UDP (par exemple `127.0.0.1:9000`, ou `0.0.0.0:9000` pour tout le réseau
+    /// local : aucune authentification). Les adresses sont dans `docs/osc.md`. Seulement avec la feature `osc`.
+    #[cfg(feature = "osc")]
+    #[arg(long, value_name = "ADRESSE:PORT")]
+    pub osc: Option<std::net::SocketAddr>,
+
+    /// Active Ableton Link : le tempo et la phase des autres applications du réseau local deviennent une source de
+    /// tempo. Seulement avec la feature `link` (bibliothèque GPL, voir `docs/ableton-link.md`).
+    #[cfg(feature = "link")]
+    #[arg(long)]
+    pub link: bool,
 }
 
 #[cfg(test)]

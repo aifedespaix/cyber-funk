@@ -47,6 +47,10 @@ pub struct ControlsStatus {
     pub transport: Transport,
     /// Tempo tapé (BPM).
     pub tap_bpm: Option<f64>,
+    /// Ableton Link : nombre de pairs dans la session, `None` si Link n'est pas activé.
+    pub link_peers: Option<u64>,
+    /// Tempo de la session Link (BPM), s'il y a au moins un pair.
+    pub link_bpm: Option<f64>,
     /// Remarques à montrer (démarrage MIDI impossible, profil refusé…).
     pub notes: Vec<String>,
     /// L'action dont on attend le geste MIDI (MIDI learn en écoute).
@@ -71,6 +75,8 @@ impl Default for ControlsStatus {
             clock_bpm: None,
             transport: Transport::Unknown,
             tap_bpm: None,
+            link_peers: None,
+            link_bpm: None,
             notes: Vec::new(),
             learning: None,
             user_profile: cf_control::ControlProfile::new(super::user::USER_PROFILE_NAME),

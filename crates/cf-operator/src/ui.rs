@@ -166,6 +166,7 @@ pub(crate) fn main_panel(
                 }
             });
         }
+        Tab::Looks => looks_tab(&mut root, prep.looks.as_deref_mut(), OperatorMode::of(&cockpit.run)),
         Tab::Debug => {
             egui::Panel::top("debug_views").show(&mut root, |ui| {
                 ui.horizontal(|ui| {
@@ -200,6 +201,16 @@ pub(crate) fn main_panel(
             }
         }
     }
+}
+
+/// L'onglet Looks : l'éditeur, verrouillé en Live.
+fn looks_tab(root: &mut egui::Ui, editor: Option<&mut crate::looks::LookEditor>, mode: OperatorMode) {
+    egui::CentralPanel::default().show(root, |ui| match editor {
+        Some(editor) => crate::looks::draw(ui, editor, mode),
+        None => {
+            ui.weak("Aucune bibliothèque de looks.");
+        }
+    });
 }
 
 /// L'onglet Live : construit ce que la vue lit, la dessine, puis exécute ce que l'opérateur a demandé.

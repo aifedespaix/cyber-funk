@@ -42,6 +42,13 @@ confidence-threshold = 0.9
 unused-allowed-license = "allow"
 
 # Nos crates ne sont pas publiées et la licence du projet reste à définir.
+# Ableton Link (feature `link` de `cf-control`, désactivée par défaut) : GPL-2.0-or-later, ou licence commerciale
+# d'Ableton. Un binaire compilé avec `--features link` et distribué devient GPL ; les paquets livrés par défaut ne
+# l'embarquent pas. Décision de licence du projet à prendre par le propriétaire avant toute distribution avec Link.
+exceptions = [
+  { allow = ["GPL-2.0-or-later"], crate = "rusty_link" },
+]
+
 [licenses.private]
 ignore = true
 

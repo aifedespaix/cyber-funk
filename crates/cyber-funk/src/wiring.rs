@@ -5,7 +5,8 @@
 //! `NeonWorld` dans `NeonWorldPlugin`, le chef du spectacle et `drop_planned` du côté du réalisateur.
 
 use bevy::prelude::*;
-use cf_render::{AppState, CfSet, QualityIdle};
+use cf_render::{AppState, CfSet, QualityIdle, ShowAdsPolicy};
+use cf_world_neon::signs::SignShow;
 
 /// Installe les raccords du binaire.
 #[derive(Debug, Default, Clone, Copy)]
@@ -15,6 +16,19 @@ impl Plugin for WiringPlugin {
     fn build(&self, app: &mut App) {
         // `Input` précède `Present`, où `update_quality` lit `QualityIdle`.
         app.add_systems(Update, idle_while_loading.in_set(CfSet::Input));
+        // Le réglage `dj_on_ads` de l'événement vit côté show, les enseignes côté monde : seul le binaire voit les deux.
+        app.add_systems(Update, feed_sign_show);
+    }
+}
+
+/// Recopie `EventSettings::dj_on_ads` dans `SignShow` quand le réglage change (ouverture d'un show, rechargement).
+/// Écriture conditionnelle : pas de détection de changement déclenchée à vide.
+fn feed_sign_show(policy: Option<Res<ShowAdsPolicy>>, sign_show: Option<ResMut<SignShow>>) {
+    let (Some(policy), Some(mut sign_show)) = (policy, sign_show) else {
+        return;
+    };
+    if sign_show.dj_on_ads != policy.dj_on_ads {
+        sign_show.dj_on_ads = policy.dj_on_ads;
     }
 }
 
@@ -42,6 +56,18 @@ mod tests {
             .init_resource::<QualityIdle>()
             .add_plugins(WiringPlugin);
         app
+    }
+
+    #[test]
+    fn le_reglage_dj_on_ads_de_l_evenement_arrive_aux_enseignes() {
+        let mut app = app();
+        app.init_resource::<SignShow>()
+            .insert_resource(ShowAdsPolicy { dj_on_ads: true });
+        app.update();
+        assert!(app.world().resource::<SignShow>().dj_on_ads);
+        app.insert_resource(ShowAdsPolicy { dj_on_ads: false });
+        app.update();
+        assert!(!app.world().resource::<SignShow>().dj_on_ads);
     }
 
     #[test]
