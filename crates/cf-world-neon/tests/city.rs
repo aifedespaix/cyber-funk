@@ -16,6 +16,7 @@ use cf_render::{
 };
 use cf_world_neon::route::{BridgeWindow, bridge_z};
 use cf_world_neon::scenery::arches::ArchPool;
+use cf_world_neon::scenery::city::MAX_CITY_PARTS;
 use cf_world_neon::scenery::layout::{MAX_PARTS, Row};
 use cf_world_neon::scenery::{FOG_END_M, SceneryAssets};
 use cf_world_neon::{ChasePlugin, FacadeLook, FacadeMaterial, NeonWorld, NeonWorldPlugin, RoadLook, RunnerConfig};
@@ -76,7 +77,7 @@ fn les_pieces_sont_dans_la_couche_monde_et_coupees_a_la_brume() {
     }
     assert_eq!(
         n,
-        CHUNKS * MAX_PARTS,
+        CHUNKS * (MAX_PARTS + MAX_CITY_PARTS),
         "toutes les pièces préallouées portent la couche et la plage"
     );
 }
@@ -127,7 +128,7 @@ fn les_pieces_d_un_troncon_sont_celles_de_sa_rangee() {
     assert!(shown > 5, "une rangée a des tours ({shown})");
     assert_eq!(
         app.world().resource::<StreamStats>().pieces_pooled as usize,
-        CHUNKS * MAX_PARTS
+        CHUNKS * (MAX_PARTS + MAX_CITY_PARTS)
     );
 }
 
