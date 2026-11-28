@@ -117,7 +117,7 @@ pub fn run_with_limits(python: &str, script: &Path, args: &LogArgs, timeout: Dur
         let _ = child.kill();
         let _ = child.wait();
     }
-    let mut text = stdout.map(BoundedRead::join).unwrap_or_default();
+    let mut text = stdout.map_or_default(BoundedRead::join);
     let failed = status.is_some_and(|status| !status.success());
     if failed
         || problem
@@ -125,7 +125,7 @@ pub fn run_with_limits(python: &str, script: &Path, args: &LogArgs, timeout: Dur
             .is_some_and(|text| text.starts_with("dbg.py a dépassé"))
     {
         text.push('\n');
-        text.push_str(&stderr.map(BoundedRead::join).unwrap_or_default());
+        text.push_str(&stderr.map_or_default(BoundedRead::join));
     }
     let mut out = truncate_lines(&text, limit);
     if let Some(problem) = problem {
