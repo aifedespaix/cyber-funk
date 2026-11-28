@@ -4,7 +4,7 @@
 // profondeur écrite ne serait pas celle du dessin, et les tours encore à demi enfoncées s'occulteraient à tort.
 
 import bevy_pbr::render::mesh_view_bindings::view;
-import bevy_pbr::render::mesh_functions::get_world_from_local;
+import bevy_pbr::render::mesh_functions::{get_world_from_local, get_tag};
 import bevy_pbr::render::view_transformations::position_world_to_clip;
 import bevy_pbr::prepass::io::{Vertex, VertexOutput, decompress_vertex};
 
@@ -34,7 +34,10 @@ fn vertex(vertex_in: Vertex) -> VertexOutput {
     var out: VertexOutput;
     let vertex = decompress_vertex(vertex_in, vertex_in.instance_index);
     let m = get_world_from_local(vertex_in.instance_index);
-    var wp = m * vec4<f32>(vertex.position, 1.0);
+    // Mêmes déformations d'archétype que le dessin (`facade_deform.wesl`, ajouté au bout de ce fichier).
+    let size = vec3<f32>(length(m[0].xyz), length(m[1].xyz), length(m[2].xyz));
+    let deformed = deform_local(vertex.position, get_tag(vertex_in.instance_index), size, m[3].y, m[3].xz, facade.frame.x, facade.audio.y, facade.frame.z, facade.frame.w);
+    var wp = m * vec4<f32>(deformed, 1.0);
     let vista = 1.0 + 1.6 * smoothstep(35.0, 140.0, view.world_position.y);
     wp.y *= 1.0 - smoothstep(300.0 * vista, 440.0 * vista, distance(wp.xz, view.world_position.xz));
     wp = collapse_apply(wp, m[3].xz, facade.weather.w, facade.frame.x, facade.motion.w < 0.5 && facade.motion.y > 0.0);

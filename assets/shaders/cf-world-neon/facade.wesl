@@ -163,6 +163,8 @@ struct FacadeVarying {
     @location(9) @interpolate(flat) cascade: f32,
     // La caméra dans le repère de la pièce, en mètres (fenêtres habitées : le rayon de vue en espace tangent).
     @location(10) @interpolate(flat) cam_l: vec3<f32>,
+    // Pièce d'archétype (C5) : bit 0 façade égaliseur, bit 1 pièce d'archétype (bits 22 et 23 du tag).
+    @location(11) @interpolate(flat) arch: u32,
 }
 
 @vertex
@@ -174,7 +176,9 @@ fn vertex(v: FacadeVertex) -> FacadeVarying {
     out.local = v.position * out.size;
     out.normal_l = v.normal;
     out.normal_w = normalize((m * vec4<f32>(v.normal, 0.0)).xyz);
-    var wp = m * vec4<f32>(v.position, 1.0);
+    // Déformations des pièces d'archétype (`facade_deform.wesl`) ; les fenêtres restent calées sur le pavé non déformé.
+    let deformed = deform_local(v.position, tag, out.size, m[3].y, m[3].xz, facade.frame.x, facade.audio.y, facade.frame.z, facade.frame.w);
+    var wp = m * vec4<f32>(deformed, 1.0);
     wp.y *= grow_at(wp.xyz);
     // Arrêt du show : la tour rétrécit vers sa base enfouie (`facade_collapse.wesl`), glitch coupé en qualité basse.
     wp = collapse_apply(wp, m[3].xz, facade.weather.w, facade.frame.x, facade.motion.w < 0.5 && facade.motion.y > 0.0);
@@ -183,7 +187,9 @@ fn vertex(v: FacadeVertex) -> FacadeVarying {
     let breath_seed = f32(tag & 0x3FFu);
     wp.y *= 1.0 + 0.012 * facade.frame.y * step(h21(vec2<f32>(breath_seed, 7.0)), 0.25);
     out.world = wp.xyz;
-    let spot_floor = (tag >> 16u) & 0xFFu;
+    // Une pièce d'archétype n'a que 6 bits d'étage de ceinture (bits 22 et 23 : façade égaliseur, archétype).
+    let spot_floor = (tag >> 16u) & select(0xFFu, 0x3Fu, (tag & DEFORM_ARCH_FLAG) != 0u);
+    out.arch = (tag >> 22u) & 3u;
     let spot_y = select(-1.0, (f32(spot_floor) - 0.5) * FLOOR_HEIGHT, spot_floor > 0u);
     out.info = vec4<f32>(f32(tag & 0x3FFu), spot_y, f32((tag >> 14u) & 3u), m[3].y);
     out.tint = facade.cycle[(tag >> 10u) & 0xFu].rgb;
@@ -329,7 +335,9 @@ fn fragment(in: FacadeVarying) -> @location(0) vec4<f32> {
         // Façade égaliseur (C4, P1 « maths de structure » 4) : sur une tour sur huit, chaque travée est une bande du
         // spectre lissé et s'allume jusqu'à la hauteur de son niveau, `lit = step(j/N_ét, S(f_i))`. Le spectre retombe
         // en 200 ms et reste à plat en respiration (côté Rust) ; la fenêtre reste plafonnée comme les autres.
-        let is_meter = step(h21(vec2<f32>(seed * 0.71, 91.0)), METER_SHARE) * lit_scene;
+        // Une pièce d'archétype le dit par son tag (A07, B02, B10).
+        let is_meter = select(step(h21(vec2<f32>(seed * 0.71, 91.0)), METER_SHARE), f32(in.arch & 1u), (in.arch & 2u) != 0u)
+            * lit_scene;
         if is_meter > 0.0 && !far {
             let bays = max(floor(width / BAY_WIDTH), 1.0);
             let bay = clamp(floor(u / BAY_WIDTH + bays * 0.5), 0.0, bays - 1.0);

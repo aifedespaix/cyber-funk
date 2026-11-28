@@ -38,6 +38,7 @@ pub struct NeonWorld {
     scenery: SceneryConfig,
     /// Famille des pavés d'immeubles, connue après [`World::setup`].
     family: Option<ArchetypeId>,
+    city_family: Option<ArchetypeId>,
     /// La ville (immeubles et arches) est affichée. Faux : la route seule, comme les captures de référence de la route.
     city: bool,
 }
@@ -56,6 +57,7 @@ impl NeonWorld {
             seed,
             scenery: SceneryConfig::default(),
             family: None,
+            city_family: None,
             city: true,
         }
     }
@@ -199,6 +201,22 @@ impl World for NeonWorld {
             ),
         );
         self.family = Some(family);
+        // Les pièces des bâtiments procéduraux (C5) : même pavé et même matériau (un seul lot de dessin), mais un `Aabb`
+        // posé à la main, élargi des déformations au vertex (`scenery::city::DEFORM_AABB`) ; `NoAutoAabb` empêche Bevy de
+        // le recalculer depuis le maillage. Pas de `NoFrustumCulling`.
+        let city_family = pieces.add(
+            "immeubles procéduraux",
+            scenery::city::MAX_CITY_PARTS as u16,
+            (
+                WorldLayer,
+                Mesh3d(mesh.clone()),
+                MeshMaterial3d(material.clone()),
+                scenery::fog_range(),
+                scenery::city::deform_aabb(),
+                bevy::camera::visibility::NoAutoAabb,
+            ),
+        );
+        self.city_family = Some(city_family);
         let arches = ArchPool::spawn(ecs, &mesh, &material);
         ecs.insert_resource(arches);
         // Les projecteurs holographiques (X-12) : douze emplacements cachés, leur matériau vient avec le shader.
@@ -218,13 +236,14 @@ impl World for NeonWorld {
             mesh,
             material,
             pieces: family,
+            city_pieces: city_family,
         });
         Ok(())
     }
 
     fn plan_chunk(&self, chunk: &ChunkInfo, plan: &mut ChunkPlan) {
         if let (true, Some(family)) = (self.city, self.family) {
-            scenery::plan_row(chunk.index, &self.scenery, family, plan);
+            scenery::plan_row(chunk.index, &self.scenery, family, self.city_family, plan);
         }
     }
 

@@ -311,14 +311,23 @@ fn ron_hors_bornes_refuse() {
     let row = "(hue_deg: 0.0, saturation: 1.0, lightness: 1.0, mint: 1.0, rose: 1.0, amber: 1.0, ice: 1.0)";
     let bad_row = "(hue_deg: 45.0, saturation: 1.0, lightness: 1.0, mint: 1.0, rose: 1.0, amber: 1.0, ice: 1.0)";
     let list = |first: &str| format!("[{first}, {row}, {row}, {row}, {row}, {row}]");
-    let text = |first: &str| format!("(neon: {0}, suburb: {1}, residential: {1})", list(first), list(row));
+    let text = |first: &str| {
+        format!(
+            "(neon: {0}, suburb: {1}, residential: {1}, monolith: {1}, hive: {1}, foundry: {1})",
+            list(first),
+            list(row)
+        )
+    };
     assert!(GradeLibrary::from_ron(&text(row)).is_ok());
     assert!(matches!(
         GradeLibrary::from_ron(&text(bad_row)),
         Err(PaletteError::BadGrade { .. })
     ));
     assert!(matches!(GradeLibrary::from_ron("("), Err(PaletteError::GradesRon(_))));
-    let short = format!("(neon: [{row}], suburb: {0}, residential: {0})", list(row));
+    let short = format!(
+        "(neon: [{row}], suburb: {0}, residential: {0}, monolith: {0}, hive: {0}, foundry: {0})",
+        list(row)
+    );
     assert!(matches!(
         GradeLibrary::from_ron(&short),
         Err(PaletteError::BadGrade { .. })

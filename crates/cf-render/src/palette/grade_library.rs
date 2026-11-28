@@ -46,28 +46,23 @@ struct GradeFile {
     neon: Vec<GradeRow>,
     suburb: Vec<GradeRow>,
     residential: Vec<GradeRow>,
+    monolith: Vec<GradeRow>,
+    hive: Vec<GradeRow>,
+    foundry: Vec<GradeRow>,
 }
 
-const fn kind_name(kind: DistrictKind) -> &'static str {
-    match kind {
-        DistrictKind::Neon => "neon",
-        DistrictKind::Suburb => "suburb",
-        DistrictKind::Residential => "residential",
-    }
+fn kind_name(kind: DistrictKind) -> &'static str {
+    kind.slug()
 }
 
-const fn kind_index(kind: DistrictKind) -> usize {
-    match kind {
-        DistrictKind::Neon => 0,
-        DistrictKind::Suburb => 1,
-        DistrictKind::Residential => 2,
-    }
+fn kind_index(kind: DistrictKind) -> usize {
+    kind.index()
 }
 
 /// Les étalonnages de tous les quartiers, lus une fois à l'ouverture.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct GradeLibrary {
-    kinds: [Vec<DistrictGrade>; 3],
+    kinds: [Vec<DistrictGrade>; DistrictKind::COUNT],
 }
 
 impl GradeLibrary {
@@ -87,8 +82,15 @@ impl GradeLibrary {
     /// Voir [`GradeLibrary::builtin`].
     pub fn from_ron(text: &str) -> Result<Self, PaletteError> {
         let file: GradeFile = ron::from_str(text).map_err(PaletteError::GradesRon)?;
-        let rows = [file.neon, file.suburb, file.residential];
-        let mut kinds: [Vec<DistrictGrade>; 3] = Default::default();
+        let rows = [
+            file.neon,
+            file.suburb,
+            file.residential,
+            file.monolith,
+            file.hive,
+            file.foundry,
+        ];
+        let mut kinds: [Vec<DistrictGrade>; DistrictKind::COUNT] = Default::default();
         for ((kind, rows), slot) in DistrictKind::ALL.into_iter().zip(rows).zip(&mut kinds) {
             let bad = |variant: usize, reason: &str| PaletteError::BadGrade {
                 kind: kind_name(kind),

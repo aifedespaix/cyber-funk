@@ -60,6 +60,19 @@ fn palette_hues(palette: &ScenePalette) -> PaletteHues {
     }
 }
 
+/// Quartier imposé (C5) : un segment qui couvre toute la route, puis tout est re-tiré.
+fn force_district(
+    world: &mut cf_world_neon::NeonWorld,
+    stream: &mut cf_render::ChunkStream<cf_world_neon::NeonWorld>,
+    kind: cf_show::district::DistrictKind,
+) {
+    world.set_districts_active(true);
+    let id = cf_show::district::DistrictId { kind, variant: 0 };
+    if world.push_district(i64::MIN + 10, i64::MIN + 100, id, 0) {
+        stream.replan_all();
+    }
+}
+
 #[allow(clippy::too_many_arguments, reason = "un exemple : chaque réglage a sa ressource")]
 pub(crate) fn run_check(
     mut commands: Commands,
@@ -72,6 +85,8 @@ pub(crate) fn run_check(
     snapshot: Res<DiagnosticsSnapshot>,
     mut runner: Query<(&mut AbsolutePosition, &mut Visibility), With<Runner>>,
     mut exit: MessageWriter<AppExit>,
+    mut world: ResMut<cf_world_neon::NeonWorld>,
+    mut stream: ResMut<cf_render::ChunkStream<cf_world_neon::NeonWorld>>,
 ) {
     let start = *check.start.get_or_insert_with(Instant::now);
     check.hues.get_or_insert_with(|| palette_hues(&palette));
@@ -116,6 +131,9 @@ pub(crate) fn run_check(
                 ..DensityState::NEUTRAL
             }));
             commands.insert_resource(ForcedView(scene.view));
+            if let Some(kind) = scene.district {
+                force_district(&mut world, &mut stream, kind);
+            }
             let mut signals = FilteredSignals::default().with(Target::Puddles, scene.puddles);
             // Un spectre en pente (graves forts, aigus faibles), pour les façades égaliseur (C4).
             for (i, band) in signals.spectrum.iter_mut().enumerate() {

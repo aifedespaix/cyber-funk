@@ -3,10 +3,13 @@
 //!
 //! Sillage les répondait avec les boîtes de la fenêtre courante. Ici la ville est une fonction pure de l'index de rangée
 //! : on régénère les quelques rangées voisines du point demandé (« ce qu'on voit est ce qu'on percute », sans état à
-//! garder d'accord avec les entités). Aucune allocation ; un appel coûte quelques dizaines de tirages.
+//! garder d'accord avec les entités). Aucune allocation ; un appel coûte quelques dizaines de tirages. Un bâtiment
+//! procédural (C5) est rangé dans la rangée de son site mais déborde de son rayon d'emprise : la recherche s'élargit
+//! alors de [`city_reach_m`] (0 sans quartier procédural au plan).
 
 use bevy::math::DVec3;
 
+use super::city::city_reach_m;
 use super::config::SceneryConfig;
 use super::layout::{BASE_DEPTH_M, Hitbox, Row};
 
@@ -15,7 +18,7 @@ use super::layout::{BASE_DEPTH_M, Hitbox, Row};
 #[must_use]
 pub fn collides(config: &SceneryConfig, at: DVec3, radius: f64) -> bool {
     let reach = radius * 0.7;
-    for index in Row::rows_near(at.z, reach) {
+    for index in Row::rows_near(at.z, reach + city_reach_m(config)) {
         let row = Row::generate(index, config);
         for hit in row.hitboxes() {
             if at.y < f64::from(hit.top) + reach
@@ -36,7 +39,7 @@ pub fn collides(config: &SceneryConfig, at: DVec3, radius: f64) -> bool {
 #[must_use]
 pub fn roof_at(config: &SceneryConfig, x: f64, z: f64) -> Option<f32> {
     let mut top: Option<f32> = None;
-    for index in Row::rows_near(z, 0.0) {
+    for index in Row::rows_near(z, city_reach_m(config)) {
         for hit in Row::generate(index, config).hitboxes() {
             if x > f64::from(hit.x[0]) && x < f64::from(hit.x[1]) && z > hit.z[0] && z < hit.z[1] {
                 top = Some(top.map_or(hit.top, |t| t.max(hit.top)));
@@ -52,7 +55,7 @@ pub fn roof_at(config: &SceneryConfig, x: f64, z: f64) -> Option<f32> {
 #[must_use]
 pub fn facade(config: &SceneryConfig, side: i8, z: f64, depth: f64) -> Option<f32> {
     let mut near = f32::INFINITY;
-    for index in Row::rows_near(z, depth) {
+    for index in Row::rows_near(z, depth + city_reach_m(config)) {
         for &Hitbox { x, z: span, top } in Row::generate(index, config).hitboxes() {
             if top < 5.0 || span[1] < z - depth || span[0] > z + depth {
                 continue;

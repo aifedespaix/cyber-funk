@@ -94,6 +94,21 @@ impl DistrictPlan {
         seg.id
     }
 
+    /// Le quartier de la rangée `index`, et le précédent s'il s'y mêle encore (zone de dégradé) : les deux seuls que
+    /// [`Self::blend_at`] peut rendre pour cette rangée.
+    #[must_use]
+    pub fn ids_near(&self, index: i64) -> [Option<DistrictId>; 2] {
+        let k = self.segment_of(index);
+        let seg = self.segment(k);
+        let blending = k > 0 && seg.blend_rows > 0 && index - seg.start < i64::from(seg.blend_rows);
+        [Some(seg.id), blending.then(|| self.segment(k - 1).id)]
+    }
+
+    /// Les types de quartier du plan.
+    pub fn kinds(&self) -> impl Iterator<Item = DistrictKind> + '_ {
+        self.segments.iter().map(|s| s.id.kind)
+    }
+
     /// Fin du dernier dégradé planifié (index de rangée), `i64::MIN` pour le plan par défaut.
     #[must_use]
     pub fn last_planned_index(&self) -> i64 {
@@ -238,6 +253,15 @@ pub fn district_look(kind: DistrictKind) -> DistrictLook {
             temper_weights: [0.25, 0.30, 0.20, 0.15, 0.04, 0.0, 0.0, 0.06],
             wall_one_in: 10,
             holo_one_in: 150,
+        },
+        // Quartiers procéduraux (C5) : leurs immeubles viennent des archétypes (`scenery::city`), pas des couronnes ; ces
+        // réglages ne servent qu'aux emplacements historiques d'une zone de dégradé, qui sont tous laissés vides.
+        DistrictKind::Monolith | DistrictKind::Hive | DistrictKind::Foundry => DistrictLook {
+            height_scale: 1.0,
+            skip_chance: 1.0,
+            temper_weights: temper_weights(),
+            wall_one_in: 0,
+            holo_one_in: 0,
         },
     }
 }

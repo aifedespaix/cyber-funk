@@ -11,6 +11,9 @@
 // Chaque type reste proche en luminance moyenne (test `luminance_voisine`, règle 7 : aucun fondu ne dépasse 10 %).
 // Neon : plus froid, plus saturé. Suburb : plus chaud, ambre et rose en avant, un peu moins saturé.
 // Residential : plus doux, un peu plus froid, glace et menthe en avant.
+// Monolith (A, béton, peu d'émissif) : désaturé, glace en avant, luminosité à peine baissée.
+// Hive (B, slums techwear) : saturé, rose et menthe en avant, teinte vers le magenta.
+// Foundry (C, industriel) : chaud, ambre très en avant, rose, teinte vers l'orange.
 (
     neon: [
         (hue_deg: 0.0, saturation: 1.0, lightness: 1.0, mint: 1.0, rose: 1.0, amber: 1.0, ice: 1.0),
@@ -38,5 +41,29 @@
         (hue_deg: 0.0, saturation: 0.92, lightness: 1.0, mint: 1.04, rose: 0.96, amber: 0.94, ice: 1.04),
         (hue_deg: -4.0, saturation: 0.90, lightness: 1.0, mint: 1.05, rose: 0.96, amber: 0.94, ice: 1.03),
         (hue_deg: -8.0, saturation: 0.88, lightness: 1.0, mint: 1.04, rose: 0.95, amber: 0.93, ice: 1.04),
+    ],
+    monolith: [
+        (hue_deg: 0.0, saturation: 0.90, lightness: 1.0, mint: 0.98, rose: 0.95, amber: 0.96, ice: 1.06),
+        (hue_deg: -4.0, saturation: 0.90, lightness: 1.0, mint: 0.98, rose: 0.95, amber: 0.96, ice: 1.05),
+        (hue_deg: 4.0, saturation: 0.89, lightness: 1.0, mint: 0.97, rose: 0.96, amber: 0.95, ice: 1.06),
+        (hue_deg: -7.0, saturation: 0.91, lightness: 1.0, mint: 1.00, rose: 0.94, amber: 0.96, ice: 1.05),
+        (hue_deg: 7.0, saturation: 0.89, lightness: 1.0, mint: 0.96, rose: 0.96, amber: 0.95, ice: 1.07),
+        (hue_deg: 0.0, saturation: 0.88, lightness: 1.0, mint: 0.98, rose: 0.95, amber: 0.97, ice: 1.04),
+    ],
+    hive: [
+        (hue_deg: 6.0, saturation: 1.04, lightness: 1.0, mint: 1.03, rose: 1.05, amber: 0.97, ice: 0.97),
+        (hue_deg: 9.0, saturation: 1.05, lightness: 1.0, mint: 1.02, rose: 1.06, amber: 0.97, ice: 0.97),
+        (hue_deg: 4.0, saturation: 1.04, lightness: 1.0, mint: 1.04, rose: 1.04, amber: 0.97, ice: 0.98),
+        (hue_deg: 11.0, saturation: 1.05, lightness: 1.0, mint: 1.01, rose: 1.06, amber: 0.96, ice: 0.97),
+        (hue_deg: -4.0, saturation: 1.04, lightness: 1.0, mint: 1.05, rose: 1.03, amber: 0.97, ice: 0.98),
+        (hue_deg: 2.0, saturation: 1.06, lightness: 1.0, mint: 1.03, rose: 1.05, amber: 0.96, ice: 0.97),
+    ],
+    foundry: [
+        (hue_deg: -8.0, saturation: 1.0, lightness: 1.02, mint: 0.98, rose: 1.03, amber: 1.06, ice: 0.98),
+        (hue_deg: -8.0, saturation: 1.0, lightness: 1.02, mint: 0.98, rose: 1.04, amber: 1.05, ice: 0.98),
+        (hue_deg: -6.0, saturation: 1.0, lightness: 1.02, mint: 0.98, rose: 1.02, amber: 1.06, ice: 0.98),
+        (hue_deg: -9.0, saturation: 1.0, lightness: 1.02, mint: 0.98, rose: 1.05, amber: 1.04, ice: 0.98),
+        (hue_deg: -4.0, saturation: 0.99, lightness: 1.02, mint: 0.98, rose: 1.02, amber: 1.06, ice: 0.98),
+        (hue_deg: -9.0, saturation: 1.0, lightness: 1.02, mint: 0.98, rose: 1.03, amber: 1.05, ice: 0.98),
     ],
 )

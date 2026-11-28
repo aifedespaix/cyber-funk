@@ -1,0 +1,36 @@
+---
+source: crates/cf-world-neon/src/scenery/city/tests.rs
+expression: "summary(DistrictId { kind: DistrictKind::Foundry, variant: 1 }, 100..116)"
+---
+rangée 100 : 0 bâtiments, 0 pièces
+rangée 101 : 0 bâtiments, 0 pièces
+rangée 102 : 2 bâtiments, 29 pièces
+  C03 (29, 0) s=2641.5 x=40.4 R=19.4 H=23.8 lacet=3.14 N=8 palette=[4, 2] bande=Mid tempérament=2
+  C06 (29, 2) s=2657.9 x=237.4 R=30.6 H=84.2 lacet=3.20 N=4 palette=[0, 3] bande=Mid tempérament=2
+rangée 103 : 3 bâtiments, 33 pièces
+  C09 (29, -1) s=2675.5 x=-36.4 R=15.4 H=23.7 lacet=3.10 N=1 palette=[1, 2] bande=Mid tempérament=3
+  C08 (29, -3) s=2672.9 x=-218.1 R=24.5 H=43.9 lacet=3.16 N=1 palette=[3, 1] bande=Mid tempérament=0
+  C02 (29, 3) s=2669.6 x=326.8 R=35.6 H=92.0 lacet=4.67 N=1 palette=[2, 3] bande=High tempérament=1
+rangée 104 : 0 bâtiments, 0 pièces
+rangée 105 : 3 bâtiments, 73 pièces
+  C05 (30, 1) s=2726.0 x=134.3 R=21.7 H=56.0 lacet=3.16 N=7 palette=[4, 2] bande=Bass tempérament=3
+  C10 (30, -2) s=2728.6 x=-156.5 R=26.6 H=43.5 lacet=1.54 N=1 palette=[0, 4] bande=Mid tempérament=7
+  C07 (30, -3) s=2739.2 x=-226.9 R=24.5 H=36.0 lacet=1.56 N=1 palette=[0, 4] bande=Bass tempérament=3
+rangée 106 : 1 bâtiments, 6 pièces
+  C08 (30, 0) s=2755.4 x=43.8 R=22.8 H=23.9 lacet=4.65 N=1 palette=[0, 2] bande=Mid tempérament=0
+rangée 107 : 0 bâtiments, 0 pièces
+rangée 108 : 1 bâtiments, 19 pièces
+  C06 (31, -2) s=2816.9 x=-130.1 R=24.1 H=37.1 lacet=4.74 N=5 palette=[4, 2] bande=Mid tempérament=2
+rangée 109 : 3 bâtiments, 23 pièces
+  C02 (31, -1) s=2831.0 x=-65.5 R=24.1 H=39.7 lacet=4.65 N=1 palette=[4, 0] bande=High tempérament=3
+  C10 (31, 1) s=2841.0 x=141.3 R=28.2 H=38.3 lacet=3.10 N=1 palette=[1, 0] bande=Mid tempérament=0
+  C08 (31, 3) s=2845.5 x=329.9 R=21.8 H=99.5 lacet=4.69 N=1 palette=[2, 4] bande=Mid tempérament=0
+rangée 110 : 0 bâtiments, 0 pièces
+rangée 111 : 0 bâtiments, 0 pièces
+rangée 112 : 0 bâtiments, 0 pièces
+rangée 113 : 2 bâtiments, 26 pièces
+  C06 (32, 1) s=2935.3 x=153.0 R=24.3 H=61.6 lacet=0.05 N=5 palette=[1, 4] bande=Mid tempérament=7
+  C08 (32, -4) s=2936.0 x=-327.2 R=33.4 H=70.5 lacet=3.14 N=1 palette=[1, 0] bande=Mid tempérament=4
+rangée 114 : 0 bâtiments, 0 pièces
+rangée 115 : 1 bâtiments, 7 pièces
+  C08 (33, -1) s=3000.6 x=-44.1 R=23.1 H=37.7 lacet=-0.01 N=1 palette=[0, 1] bande=Mid tempérament=3

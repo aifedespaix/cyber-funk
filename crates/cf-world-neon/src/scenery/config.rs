@@ -29,6 +29,8 @@ impl Clearing {
 #[derive(Debug, Clone, PartialEq)]
 pub struct SceneryConfig {
     far_layers: usize,
+    /// Niveau de qualité (0 = tout) : portée de la ville procédurale et sockets par bâtiment.
+    quality: usize,
     clearings: Vec<Clearing>,
     /// Zone dégagée pour l'enseigne du DJ : indépendante de celles du trafic, qui remplacent leur liste à chaque
     /// événement.
@@ -48,6 +50,7 @@ impl Default for SceneryConfig {
     fn default() -> Self {
         Self {
             far_layers: FAR_BY_QUALITY[0],
+            quality: 0,
             clearings: Vec::new(),
             sign_clearing: None,
             districts: DistrictPlan::default(),
@@ -63,8 +66,14 @@ impl SceneryConfig {
     /// Couronnes lointaines gardées pour le niveau de qualité `level` (0 = tout). Renvoie vrai si la ville change :
     /// l'appelant re-tire alors les tronçons vivants (`ChunkStream::replan_all`).
     pub fn set_quality(&mut self, level: usize) -> bool {
-        let far = FAR_BY_QUALITY[level.min(FAR_BY_QUALITY.len() - 1)];
-        std::mem::replace(&mut self.far_layers, far) != far
+        let level = level.min(FAR_BY_QUALITY.len() - 1);
+        let far = FAR_BY_QUALITY[level];
+        let old = std::mem::replace(&mut self.quality, level);
+        // La ville procédurale ne change qu'avec sa portée ou son plafond de sockets (identiques aux niveaux 0 et 1).
+        let city_changed = (super::city::REACH_BY_QUALITY[old] - super::city::REACH_BY_QUALITY[level]).abs()
+            > f64::EPSILON
+            || super::city::SOCKETS_BY_QUALITY[old] != super::city::SOCKETS_BY_QUALITY[level];
+        (std::mem::replace(&mut self.far_layers, far) != far) | city_changed
     }
 
     /// Couronnes lointaines affichées.
@@ -134,6 +143,29 @@ impl SceneryConfig {
     #[must_use]
     pub fn graffiti(&self) -> &GraffitiLibrary {
         &self.graffiti
+    }
+
+    /// Le segment `[z0, z1]` du côté `side` touche-t-il une zone dégagée (élargie de 8 m comme [`Clearing::covers`]) ?
+    pub(super) fn cleared_span(&self, z0: f64, z1: f64, side: i8) -> bool {
+        let hit = |c: &Clearing| z1 > c.z0 - 8.0 && z0 < c.z1 + 8.0 && (c.side == 0 || c.side == side);
+        self.sign_clearing.as_ref().is_some_and(hit) || self.clearings.iter().any(hit)
+    }
+
+    /// Part de la portée latérale de la ville procédurale gardée au niveau de qualité courant.
+    pub(super) fn city_reach_scale(&self) -> f64 {
+        super::city::REACH_BY_QUALITY[self.quality.min(super::city::REACH_BY_QUALITY.len() - 1)]
+    }
+
+    /// Sockets gardés au plus par bâtiment au niveau de qualité courant (`K_max`).
+    #[must_use]
+    pub fn sockets_per_building(&self) -> usize {
+        super::city::SOCKETS_BY_QUALITY[self.quality.min(super::city::SOCKETS_BY_QUALITY.len() - 1)]
+    }
+
+    /// Niveau de qualité courant (0 = tout).
+    #[must_use]
+    pub fn quality(&self) -> usize {
+        self.quality
     }
 
     pub(super) fn cleared(&self, z: f64, side: i8) -> bool {

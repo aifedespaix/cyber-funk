@@ -19,7 +19,8 @@ pub(crate) const FACADE_SHADER: Handle<Shader> = uuid_handle!("2b8c5e1d-7a43-4f9
 /// Source du shader : `facade.wesl`, suivi de `facade_shapes.wesl` (formes de lumière), `facade_light.wesl` (matière, C4),
 /// `facade_rooms.wesl` (fenêtres habitées, C4), `facade_motion.wesl` (mouvements),
 /// `facade_trail.wesl` (traîne de la voiture), `facade_life.wesl` (vie des fenêtres), `field.wesl` (champ de la ville,
-/// partagé avec la route : immeubles-vitrines, zone de glitch, panne de courant), `facade_collapse.wesl` (chute des tours) et
+/// partagé avec la route : immeubles-vitrines, zone de glitch, panne de courant), `facade_collapse.wesl` (chute des tours),
+/// `facade_deform.wesl` (déformations des archétypes, C5) et
 /// `facade_paint.wesl` (graffitis muraux, toujours en dernier : un test lit tout ce qui suit `paint_wall`).
 pub(crate) const FACADE_SOURCE: &str = concat!(
     include_str!("../../../../assets/shaders/cf-world-neon/facade.wesl"),
@@ -42,6 +43,8 @@ pub(crate) const FACADE_SOURCE: &str = concat!(
     "\n",
     include_str!("../../../../assets/shaders/cf-world-neon/facade_collapse.wesl"),
     "\n",
+    include_str!("../../../../assets/shaders/cf-world-neon/facade_deform.wesl"),
+    "\n",
     include_str!("../../../../assets/shaders/cf-world-neon/facade_paint.wesl")
 );
 /// Chemin logique du shader (messages d'erreur de Bevy, imports).
@@ -53,7 +56,9 @@ pub(crate) const PREPASS_SOURCE: &str = concat!(
     include_str!("../../../../assets/shaders/cf-world-neon/facade_prepass.wesl"),
     "
 ",
-    include_str!("../../../../assets/shaders/cf-world-neon/facade_collapse.wesl")
+    include_str!("../../../../assets/shaders/cf-world-neon/facade_collapse.wesl"),
+    "\n",
+    include_str!("../../../../assets/shaders/cf-world-neon/facade_deform.wesl")
 );
 /// Chemin logique du passage de profondeur.
 pub(crate) const PREPASS_SHADER_PATH: &str = "cf-world-neon/facade_prepass.wesl";

@@ -6,7 +6,7 @@ use super::{
 };
 use cf_analysis::Section;
 
-const VARIANTS: [u8; 3] = [6, 7, 8];
+const VARIANTS: [u8; DistrictKind::COUNT] = [6, 7, 8, 6, 6, 6];
 
 fn snap(now_s: f64) -> GovernorSnapshot {
     GovernorSnapshot {
@@ -144,7 +144,8 @@ fn jamais_deux_fois_le_meme() {
     let mut gov = Governor::new(5, VARIANTS);
     let mut count = 0;
     let mut t = 0.0;
-    let mut last_variant = [Some(0u8), None, None];
+    let mut last_variant = [None; DistrictKind::COUNT];
+    last_variant[0] = Some(0u8);
     while count < 200 {
         let before = gov.current();
         if let Decision::Change { to, .. } = gov.tick(&calm(t)) {
@@ -246,7 +247,7 @@ fn gel_bloque_l_automatique_pas_le_force() {
 fn penchant_sonore() {
     let share = |s: GovernorSnapshot| {
         let mut gov = Governor::new(11, VARIANTS);
-        let mut counts = [0u32; 3];
+        let mut counts = [0u32; DistrictKind::COUNT];
         for _ in 0..2000 {
             let kind = gov.pick_kind(&s, &[], None).expect("types disponibles");
             counts[kind.index()] += 1;
@@ -271,11 +272,12 @@ fn penchant_sonore() {
         high: 0.5,
         ..snap(0.0)
     });
+    // Six types : le favori est le plus tiré et dépasse la part uniforme ; aucun autre n'est exclu.
     for (probs, favored) in [(high, 0), (bass, 1), (quiet, 2)] {
-        assert!(probs[favored] > 1.0 / 3.0, "{probs:?}");
+        assert!(probs[favored] > 1.0 / DistrictKind::COUNT as f64, "{probs:?}");
         for (i, p) in probs.iter().enumerate() {
             if i != favored {
-                assert!(*p >= 0.10, "{probs:?}");
+                assert!(*p < probs[favored] && *p >= 0.04, "{probs:?}");
             }
         }
     }
@@ -331,7 +333,7 @@ fn penchant_sonore_via_tick_sur_de_nombreux_changements() {
     let scenarios = [(0, 0.9, 0.4, 0.6), (1, 0.5, 1.0, 0.0), (2, 0.1, 0.3, 0.5)];
     for (favored, intensity, bass, high) in scenarios {
         let mut gov = Governor::new(77, VARIANTS);
-        let mut counts = [0u32; 3];
+        let mut counts = [0u32; DistrictKind::COUNT];
         let mut t = 0.0;
         let mut changes = 0;
         while changes < 600 {
@@ -350,10 +352,15 @@ fn penchant_sonore_via_tick_sur_de_nombreux_changements() {
             t += 1.0;
         }
         let probs = counts.map(|c| f64::from(c) / 600.0);
-        assert!(probs[favored] > 1.0 / 3.0, "{favored}: {probs:?}");
+        // Six types : le favori est le plus tiré et dépasse la part uniforme ; aucun autre n'est exclu.
+        assert!(
+            probs[favored] > 1.0 / DistrictKind::COUNT as f64,
+            "{favored}: {probs:?}"
+        );
         for (i, p) in probs.iter().enumerate() {
             if i != favored {
-                assert!(*p >= 0.10, "{favored}: {probs:?}");
+                assert!(*p < probs[favored], "{favored}: {probs:?}");
+                assert!(*p >= 0.04, "{favored}: {probs:?}");
             }
         }
     }

@@ -24,11 +24,33 @@ pub enum DistrictKind {
     Suburb,
     /// Zone résidentielle.
     Residential,
+    /// Monolithes (P1 §2, quartier A) : mégastructures brutalistes de 200 à 600 m, réponse lente et massive.
+    Monolith,
+    /// Ruche (quartier B) : empilements techwear de 10 à 60 m, bâches et câbles, réponse nerveuse.
+    Hive,
+    /// Fonderie (quartier C) : cœur industriel, tuyaux, cuves, torchères, réponse pulsée.
+    Foundry,
 }
 
 impl DistrictKind {
-    /// Les trois types, dans l'ordre des indices de `variants_per_kind`.
-    pub const ALL: [DistrictKind; 3] = [Self::Neon, Self::Suburb, Self::Residential];
+    /// Nombre de types.
+    pub const COUNT: usize = 6;
+
+    /// Les types, dans l'ordre des indices de `variants_per_kind`.
+    pub const ALL: [DistrictKind; Self::COUNT] = [
+        Self::Neon,
+        Self::Suburb,
+        Self::Residential,
+        Self::Monolith,
+        Self::Hive,
+        Self::Foundry,
+    ];
+
+    /// Les quartiers de la ville procédurale (C5) : leurs immeubles viennent des archétypes, pas des couronnes de Sillage.
+    #[must_use]
+    pub fn is_procedural(self) -> bool {
+        matches!(self, Self::Monolith | Self::Hive | Self::Foundry)
+    }
 
     /// Libellé affiché dans le panneau F4.
     #[must_use]
@@ -37,6 +59,9 @@ impl DistrictKind {
             Self::Neon => "Centre néon",
             Self::Suburb => "Banlieue",
             Self::Residential => "Résidentiel",
+            Self::Monolith => "Monolithes",
+            Self::Hive => "Ruche",
+            Self::Foundry => "Fonderie",
         }
     }
 
@@ -47,15 +72,22 @@ impl DistrictKind {
             Self::Neon => "neon",
             Self::Suburb => "suburb",
             Self::Residential => "residential",
+            Self::Monolith => "monolith",
+            Self::Hive => "hive",
+            Self::Foundry => "foundry",
         }
     }
 
     /// Indice dans [`Self::ALL`].
-    pub(crate) fn index(self) -> usize {
+    #[must_use]
+    pub fn index(self) -> usize {
         match self {
             Self::Neon => 0,
             Self::Suburb => 1,
             Self::Residential => 2,
+            Self::Monolith => 3,
+            Self::Hive => 4,
+            Self::Foundry => 5,
         }
     }
 }

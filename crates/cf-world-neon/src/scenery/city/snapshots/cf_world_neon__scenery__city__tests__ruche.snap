@@ -1,0 +1,34 @@
+---
+source: crates/cf-world-neon/src/scenery/city/tests.rs
+expression: "summary(DistrictId { kind: DistrictKind::Hive, variant: 1 }, 100..104)"
+---
+rangée 100 : 8 bâtiments, 106 pièces
+  B04 (92, 1) s=2599.2 x=32.9 R=6.4 H=12.6 lacet=3.04 N=8 palette=[0, 2] bande=Mid tempérament=0
+  B05 (92, -2) s=2595.0 x=-42.6 R=9.9 H=8.9 lacet=4.60 N=1 palette=[2, 4] bande=Mid tempérament=5
+  B07 (92, -3) s=2593.5 x=-66.4 R=9.9 H=19.3 lacet=3.08 N=11 palette=[4, 0] bande=Mid tempérament=7
+  B01 (92, 3) s=2590.9 x=106.1 R=4.4 H=9.4 lacet=4.80 N=5 palette=[1, 2] bande=Mid tempérament=6
+  B10 (92, 4) s=2593.5 x=118.7 R=4.4 H=16.3 lacet=4.78 N=10 palette=[1, 3] bande=High tempérament=1
+  B09 (93, -5) s=2608.2 x=-121.0 R=8.7 H=20.4 lacet=0.01 N=1 palette=[3, 0] bande=Mid tempérament=5
+  B02 (92, -5) s=2588.9 x=-134.2 R=4.7 H=17.5 lacet=-0.02 N=1 palette=[3, 0] bande=High tempérament=0
+  B02 (92, 5) s=2594.0 x=146.5 R=11.9 H=17.3 lacet=-0.00 N=1 palette=[3, 4] bande=High tempérament=4
+rangée 101 : 4 bâtiments, 89 pièces
+  B08 (93, 3) s=2625.3 x=100.0 R=6.0 H=10.8 lacet=4.62 N=11 palette=[4, 1] bande=Mid tempérament=5
+  B04 (93, 4) s=2623.6 x=118.1 R=7.1 H=16.6 lacet=3.03 N=8 palette=[1, 3] bande=High tempérament=2
+  B09 (93, 5) s=2623.2 x=150.3 R=4.4 H=25.6 lacet=-0.07 N=1 palette=[4, 2] bande=Bass tempérament=5
+  B01 (93, 6) s=2619.8 x=170.9 R=8.5 H=42.2 lacet=1.69 N=5 palette=[4, 0] bande=Mid tempérament=4
+rangée 102 : 11 bâtiments, 143 pièces
+  B09 (95, 1) s=2663.1 x=36.6 R=6.9 H=8.2 lacet=1.67 N=1 palette=[1, 3] bande=Mid tempérament=6
+  B09 (94, -2) s=2652.1 x=-47.1 R=7.2 H=13.6 lacet=-0.11 N=1 palette=[0, 4] bande=Bass tempérament=0
+  B02 (94, 1) s=2652.0 x=50.9 R=7.1 H=9.2 lacet=3.05 N=1 palette=[2, 1] bande=High tempérament=2
+  B04 (94, -3) s=2645.7 x=-67.3 R=6.6 H=11.7 lacet=3.22 N=9 palette=[4, 3] bande=Mid tempérament=5
+  B07 (94, 3) s=2641.3 x=99.1 R=6.0 H=18.8 lacet=3.16 N=8 palette=[1, 3] bande=Mid tempérament=0
+  B08 (94, -4) s=2653.8 x=-99.4 R=6.9 H=16.2 lacet=1.57 N=9 palette=[4, 2] bande=Mid tempérament=6
+  B06 (94, -5) s=2644.6 x=-117.7 R=8.2 H=22.3 lacet=3.09 N=1 palette=[3, 4] bande=Mid tempérament=5
+  B05 (94, 4) s=2639.8 x=127.9 R=7.5 H=20.0 lacet=0.09 N=1 palette=[0, 1] bande=Mid tempérament=6
+  B02 (95, 4) s=2663.8 x=135.8 R=10.6 H=14.9 lacet=1.67 N=1 palette=[4, 2] bande=High tempérament=6
+  B05 (94, -6) s=2639.8 x=-149.8 R=10.9 H=31.5 lacet=-0.02 N=1 palette=[2, 3] bande=Mid tempérament=6
+  B03 (95, 5) s=2664.4 x=162.2 R=7.4 H=27.1 lacet=3.06 N=1 palette=[1, 4] bande=High tempérament=0
+rangée 103 : 3 bâtiments, 38 pièces
+  B01 (95, 2) s=2668.0 x=60.5 R=7.1 H=14.8 lacet=3.24 N=6 palette=[3, 1] bande=Mid tempérament=5
+  B07 (95, -4) s=2671.1 x=-94.8 R=4.1 H=17.7 lacet=1.65 N=6 palette=[0, 4] bande=Mid tempérament=6
+  B10 (95, -7) s=2665.8 x=-175.8 R=9.3 H=21.7 lacet=3.09 N=9 palette=[3, 4] bande=High tempérament=1

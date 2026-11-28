@@ -2,6 +2,7 @@
 
 use bevy::prelude::*;
 use cf_render::AbsolutePosition;
+use cf_show::district::DistrictKind;
 use cf_world_neon::Runner;
 
 /// Images laissées à une scène pour que l'origine, les transforms, les tronçons et le matériau soient à jour.
@@ -33,6 +34,8 @@ pub(crate) struct Scene {
     pub(crate) view: Option<([f32; 3], [f32; 3])>,
     /// Frémissement des flaques (`Target::Puddles`), 0..1.
     pub(crate) puddles: f32,
+    /// Quartier imposé à toute la route (C5) ; `None` : le plan tel qu'il est.
+    pub(crate) district: Option<DistrictKind>,
 }
 
 const BASE: Scene = Scene {
@@ -51,9 +54,10 @@ const BASE: Scene = Scene {
     settle: SETTLE_FRAMES,
     view: None,
     puddles: 0.0,
+    district: None,
 };
 
-pub(crate) const SCENES: [Scene; 15] = [
+pub(crate) const SCENES: [Scene; 19] = [
     Scene {
         name: "1-depart",
         ..BASE
@@ -158,6 +162,38 @@ pub(crate) const SCENES: [Scene; 15] = [
         time_s: 12.0,
         puddles: 1.0,
         pulse: 0.8,
+        ..BASE
+    },
+    // Ville procédurale (C5) : une vue par quartier. Les Monolithes se lisent de haut (200 à 600 m), la Ruche au ras des
+    // toits, la Fonderie en plan moyen ; le kick (pouls 1, temps 0,25 : le front de l'onde est à 30 m) déforme les
+    // empilements.
+    Scene {
+        name: "16-monolithes",
+        district: Some(DistrictKind::Monolith),
+        view: Some(([0.0, 60.0, 30.0], [0.35, 0.28, -1.0])),
+        pulse: 1.0,
+        beat: 4.25,
+        ..BASE
+    },
+    Scene {
+        name: "17-ruche",
+        district: Some(DistrictKind::Hive),
+        view: Some(([0.0, 18.0, 10.0], [0.45, -0.12, -1.0])),
+        pulse: 1.0,
+        beat: 4.1,
+        ..BASE
+    },
+    Scene {
+        name: "18-fonderie",
+        district: Some(DistrictKind::Foundry),
+        view: Some(([0.0, 35.0, 20.0], [-0.4, 0.05, -1.0])),
+        pulse: 1.0,
+        beat: 4.2,
+        ..BASE
+    },
+    Scene {
+        name: "19-ruche-poursuite",
+        district: Some(DistrictKind::Hive),
         ..BASE
     },
 ];

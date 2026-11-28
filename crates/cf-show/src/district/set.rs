@@ -5,7 +5,7 @@
 
 use super::DistrictKind;
 
-/// Un sous-ensemble des trois types de quartier. Le défaut est « partout ».
+/// Un sous-ensemble des types de quartier. Le défaut est « partout ».
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct DistrictSet(u8);
 
@@ -17,7 +17,7 @@ impl Default for DistrictSet {
 
 impl DistrictSet {
     /// Tous les quartiers.
-    pub const ALL: Self = Self(0b111);
+    pub const ALL: Self = Self((1 << DistrictKind::COUNT) - 1);
     /// Aucun quartier (un événement qu'aucun quartier n'accueille).
     pub const NONE: Self = Self(0);
 

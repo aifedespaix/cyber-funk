@@ -34,7 +34,7 @@ fn tick_districts_does_not_allocate() {
     use cf_show::district::{Governor, TransitionKind};
     use cf_world_neon::districts::{DistrictDriver, DistrictInput};
 
-    let mut governor = Governor::new(7, [6, 6, 6]);
+    let mut governor = Governor::new(7, [6; DistrictKind::COUNT]);
     let mut driver = DistrictDriver::default();
     let mut state = DistrictState::default();
     let mut grade = DistrictGradeState::default();

@@ -79,6 +79,9 @@ pub fn trigger_id(kind: DistrictKind) -> &'static str {
         DistrictKind::Neon => "district:neon",
         DistrictKind::Suburb => "district:suburb",
         DistrictKind::Residential => "district:residential",
+        DistrictKind::Monolith => "district:monolith",
+        DistrictKind::Hive => "district:hive",
+        DistrictKind::Foundry => "district:foundry",
     }
 }
 
@@ -89,7 +92,7 @@ pub fn kind_of(trigger: &str) -> Option<DistrictKind> {
     DistrictKind::ALL.into_iter().find(|kind| kind.slug() == slug)
 }
 
-/// Les trois types, à inscrire au catalogue (la variante est tirée au déclenchement).
+/// Les types, à inscrire au catalogue (la variante est tirée au déclenchement).
 #[must_use]
 pub fn world_events() -> Vec<WorldEvent> {
     DistrictKind::ALL
@@ -111,7 +114,7 @@ mod tests {
     #[test]
     fn chaque_type_est_au_catalogue_et_son_id_se_relit() {
         let events = world_events();
-        assert_eq!(events.len(), 3);
+        assert_eq!(events.len(), DistrictKind::COUNT);
         for kind in DistrictKind::ALL {
             let event = events.iter().find(|e| e.id == trigger_id(kind)).expect("type absent");
             assert_eq!(event.family, FAMILY);
