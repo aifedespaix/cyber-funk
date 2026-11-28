@@ -317,14 +317,22 @@ fn reset_show(
 
 /// Rechargement à chaud : la dernière version demandée dans l'image remplace celle du chef du spectacle (les
 /// précédentes sont périmées). Refusé sans effet si la forme de l'événement a changé : le show en cours est intact.
+/// Refusé aussi dès que le show joue (règle 8) : l'éditeur ne l'envoie qu'en Préparation, mais son mode est recopié
+/// avec une image de retard, et ce garde ne dépend pas de lui.
 fn reload_show(
     mut reloads: MessageReader<ShowReload>,
     runtime: Option<ResMut<ShowRuntime>>,
     current: Option<ResMut<CurrentShow>>,
+    phase: Option<Res<crate::RunPhase>>,
+    sequenced: Option<Res<crate::RunSequenced>>,
 ) {
     let Some(ShowReload(show)) = reloads.read().last() else {
         return;
     };
+    if !crate::run::show_retouchable(phase.as_deref(), sequenced.is_some()) {
+        tracing::warn!("rechargement des looks refusé : le show joue, il est inchangé");
+        return;
+    }
     let (Some(mut runtime), Some(mut current)) = (runtime, current) else {
         return;
     };

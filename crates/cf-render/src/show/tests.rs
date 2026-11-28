@@ -388,3 +388,40 @@ fn un_look_recharge_a_chaud_change_les_portes_sans_quitter_le_cue() {
         .map(|l| l.look.gates.stunt_gap_scale);
     assert_eq!(kept, Some(wanted));
 }
+
+fn cue_look_gap(app: &App, look: &cf_show::model::LookId) -> Option<f32> {
+    app.world()
+        .resource::<ShowRuntime>()
+        .loaded_show()
+        .look(look)
+        .map(|l| l.look.gates.stunt_gap_scale)
+}
+
+#[test]
+fn un_look_recharge_pendant_que_le_show_joue_est_refuse() {
+    let mut app = app(&[], MidiChoice::Off);
+    // Un monde pilote la séquence et le show joue : rien ne doit changer, même si l'éditeur a une image de retard.
+    app.insert_resource(crate::RunSequenced)
+        .insert_resource(crate::RunPhase {
+            phase: crate::Phase::Running,
+            progress: 1.0,
+        });
+    let mut shown = app.world().resource::<ShowRuntime>().loaded_show().clone();
+    let (slot, cue) = (state(&app).slot, state(&app).cue);
+    let cue_look = shown.event().slots[slot].cues[cue].look.clone();
+    let before = cue_look_gap(&app, &cue_look);
+    let mut edited = shown.look(&cue_look).expect("look du cue").look.clone();
+    edited.gates.stunt_gap_scale = if edited.gates.stunt_gap_scale > 2.0 { 0.5 } else { 3.5 };
+    shown.replace_look(edited).expect("look valide");
+    app.world_mut().write_message(ShowReload(Box::new(shown.clone())));
+    app.update();
+    assert_eq!(cue_look_gap(&app, &cue_look), before, "le show qui joue est intact");
+    // À l'attente, la même retouche passe.
+    app.insert_resource(crate::RunPhase {
+        phase: crate::Phase::Waiting,
+        progress: 1.0,
+    });
+    app.world_mut().write_message(ShowReload(Box::new(shown)));
+    app.update();
+    assert_ne!(cue_look_gap(&app, &cue_look), before);
+}

@@ -27,6 +27,8 @@ pub const DEFAULT_OSC_PORT: u16 = 9000;
 pub const QUEUE_CAPACITY: usize = 256;
 /// Plus gros datagramme accepté (le maximum d'un datagramme UDP).
 const MAX_DATAGRAM: usize = 65_536;
+/// Plus grand décalage de phase accepté par `/cf/nudge`, en temps : une mesure dans un sens ou dans l'autre.
+pub const MAX_NUDGE_BEATS: f32 = 4.0;
 /// Période à laquelle le thread vérifie qu'on lui demande de s'arrêter.
 const POLL: Duration = Duration::from_millis(100);
 
@@ -224,11 +226,15 @@ fn index(args: &[OscType]) -> Option<u16> {
     }
 }
 
-/// Bascule : sans argument `Toggle`, sinon vrai (≠ 0) = `On`, faux = `Off`.
+/// Bascule : sans argument `Toggle`, sinon vrai (≠ 0) = `On`, faux = `Off`. Un argument non fini (NaN, infini) est
+/// absurde : jeté, plutôt que d'allumer un noir total par accident.
 fn switch(args: &[OscType]) -> Option<Switch> {
     match args.first() {
         None => Some(Switch::Toggle),
-        Some(arg) => Some(if number(arg)? == 0.0 { Switch::Off } else { Switch::On }),
+        Some(arg) => {
+            let v = number(arg).filter(|v| v.is_finite())?;
+            Some(if v == 0.0 { Switch::Off } else { Switch::On })
+        }
     }
 }
 
@@ -291,8 +297,9 @@ pub fn action_from_message(message: &OscMessage) -> Option<Action> {
         ("tap", None) => Some(Action::TapTempo),
         ("resync", None) => Some(Action::Resync),
         ("nudge", None) => {
+            // Borné : un décalage de mille temps n'est pas un recalage de phase, c'est une valeur absurde.
             let beats = number(args.first()?)?;
-            beats.is_finite().then_some(Action::NudgePhase { beats })
+            (beats.is_finite() && beats.abs() <= MAX_NUDGE_BEATS).then_some(Action::NudgePhase { beats })
         }
         _ => None,
     }
@@ -307,6 +314,31 @@ mod tests {
             addr: addr.to_owned(),
             args,
         }
+    }
+
+    #[test]
+    fn les_valeurs_non_finies_ou_demesurees_sont_jetees() {
+        // Un NaN n'allume pas le noir total, un décalage de mille temps n'est pas un recalage.
+        assert_eq!(
+            action_from_message(&msg("/cf/blackout", vec![OscType::Float(f32::NAN)])),
+            None
+        );
+        assert_eq!(
+            action_from_message(&msg("/cf/flashkill", vec![OscType::Double(f64::INFINITY)])),
+            None
+        );
+        assert_eq!(
+            action_from_message(&msg("/cf/nudge", vec![OscType::Float(1000.0)])),
+            None
+        );
+        assert_eq!(
+            action_from_message(&msg("/cf/nudge", vec![OscType::Float(-0.25)])),
+            Some(Action::NudgePhase { beats: -0.25 })
+        );
+        assert_eq!(
+            action_from_message(&msg("/cf/nudge", vec![OscType::Int(-4)])),
+            Some(Action::NudgePhase { beats: -4.0 })
+        );
     }
 
     #[test]

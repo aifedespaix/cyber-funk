@@ -123,6 +123,10 @@ pub fn analyze(csv: &str) -> Result<Verdict, String> {
             dropped: get(dropped)? as u64,
         });
     }
+    // Un test coupé avant sa première ligne n'a rien mesuré : « réussi » serait un faux positif.
+    if rows.is_empty() {
+        return Err("aucune ligne de mesure : le test d'endurance n'a rien enregistré".to_owned());
+    }
     Ok(summarize(&rows))
 }
 
@@ -270,5 +274,7 @@ mod tests {
         let broken = analyze(&format!("{HEADER}\n10,abc,1,1,0,0,5,0,0,0,0,0,1\n"));
         assert!(broken.expect_err("ligne illisible").contains("ligne 2"));
         assert!(analyze("").is_err());
+        let empty = analyze(&format!("{HEADER}\n"));
+        assert!(empty.expect_err("aucune mesure").contains("aucune ligne"));
     }
 }

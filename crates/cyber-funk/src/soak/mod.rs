@@ -1,9 +1,9 @@
 //! Mode `--soak <heures>` (J9-01) : la démo tourne en boucle avec des actions d'opérateur aléatoires, et une ligne
 //! de mesures est écrite dans un CSV toutes les `SAMPLE_EVERY_S` secondes. Le programme se ferme à l'heure dite.
 //!
-//! Colonnes : temps, mémoire du processus (Mo), entités, images, images > 50 ms (`slow_frames`), dont hors passation
-//! (`slow_steady`), pire image de la fenêtre (ms), créneau, cue, numéro de passation, passation en cours, échantillons
-//! audio perdus (cumul) et pire latence d'analyse (ms). Le verdict des deux critères de la fiche (mémoire plate après
+//! Colonnes : temps, mémoire du processus (Mo), entités, images, images > 50 ms (`slow_frames`), dont hors passation et
+//! hors chargement (`slow_steady`), pire image de la fenêtre (ms), créneau, cue, numéro de passation, passation en
+//! cours, échantillons audio perdus (cumul) et pire latence d'analyse (ms). Le verdict des deux critères de la fiche (mémoire plate après
 //! 15 min, aucune image lente hors passation) se calcule avec `--soak-report` ([`verdict`]).
 //! La mémoire GPU n'est pas lisible de façon portable : elle se relève à part (outil du constructeur) pendant le test.
 
@@ -15,7 +15,7 @@ use std::path::PathBuf;
 
 use bevy::prelude::*;
 use cf_control::{Action, Switch, TimedAction};
-use cf_render::{AudioStatus, CfSet, ControlAction, CurrentShow};
+use cf_render::{AppState, AudioStatus, CfSet, ControlAction, CurrentShow};
 use sysinfo::{Pid, ProcessesToUpdate, System};
 
 /// Seuil d'une image jugée trop longue (critère de la fiche J9-01).
@@ -61,7 +61,7 @@ struct Recorder {
     rng: u64,
     frames: u64,
     slow: u64,
-    /// Images lentes hors passation de DJ.
+    /// Images lentes hors passation de DJ et hors chargement.
     slow_steady: u64,
     worst_s: f32,
 }
@@ -95,6 +95,19 @@ impl Recorder {
         self.rng ^= self.rng >> 7;
         self.rng ^= self.rng << 17;
         self.rng
+    }
+
+    /// Compte une image de `dt` secondes. `exempt` : passation de DJ ou chargement (rideau noir, compilation des
+    /// pipelines, voir `wiring::idle_while_loading`), où une image longue n'est pas une faute du show.
+    fn tally(&mut self, dt: f32, exempt: bool) {
+        self.frames += 1;
+        self.worst_s = self.worst_s.max(dt);
+        if dt > SLOW_FRAME_S {
+            self.slow += 1;
+            if !exempt {
+                self.slow_steady += 1;
+            }
+        }
     }
 
     fn memory_mb(&mut self) -> f64 {
@@ -138,18 +151,12 @@ fn record(
     show: Option<Res<CurrentShow>>,
     audio: Option<Res<AudioStatus>>,
     entities: Query<Entity>,
+    state: Option<Res<State<AppState>>>,
     mut exit: MessageWriter<AppExit>,
 ) {
-    let dt = time.delta_secs();
     let handover = show.as_ref().is_some_and(|s| s.handover.is_some());
-    recorder.frames += 1;
-    recorder.worst_s = recorder.worst_s.max(dt);
-    if dt > SLOW_FRAME_S {
-        recorder.slow += 1;
-        if !handover {
-            recorder.slow_steady += 1;
-        }
-    }
+    let loading = state.is_some_and(|state| *state.get() == AppState::Loading);
+    recorder.tally(time.delta_secs(), handover || loading);
     let now = time.elapsed_secs_f64();
     if now < recorder.next_sample_s {
         return;
@@ -186,5 +193,20 @@ fn record(
     if now >= recorder.end_s {
         tracing::info!("endurance terminée");
         exit.write(AppExit::Success);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn une_image_longue_au_chargement_ou_en_passation_ne_compte_pas_contre_le_show() {
+        let dir = tempfile::tempdir().expect("dossier temporaire");
+        let mut recorder = Recorder::open(1.0, &dir.path().join("soak.csv")).expect("enregistreur");
+        recorder.tally(0.4, true); // compilation des pipelines pendant le chargement
+        recorder.tally(0.016, false);
+        recorder.tally(0.08, false); // une vraie image lente en plein show
+        assert_eq!((recorder.frames, recorder.slow, recorder.slow_steady), (3, 2, 1));
     }
 }
