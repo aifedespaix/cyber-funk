@@ -16,6 +16,14 @@ Mis à jour au fil de la session. Détail : `docs/worldbuilding/CHANTIERS.md` (c
 | C5+C6 Ville procédurale (distribution, archétypes, habillage) | en cours | agent dédié, pousse sur `main` |
 | Tâches J ouvertes + corrections de revue | ✅ poussé (82231eb) | J8-03 éditeur de looks ✅, J3-05 OSC ✅, J3-04 Link partiel (test réel à faire), J9-01 verdict `--soak-report` (6 h réelles à faire) ; corrections `collides`, `dj_on_ads`, cascades opérateur ✅. Détail : `docs/ETAT-TACHES-J.md` |
 
+## Revue critique du lot J (a2ce9eb)
+
+- L'éditeur de looks pouvait encore modifier un show qui tourne (mode lu avec une image de retard) : corrigé, double garde
+  (`looks::follow` + `show_retouchable` dans cf-render). Boutons de l'éditeur inertes en Live.
+- OSC non borné (`/cf/nudge 1e30`, NaN qui allumait blackout/flashkill) : borné.
+- Verdict d'endurance qui échouait toujours (images lentes du chargement) : corrigé.
+- Fichiers > 400 lignes découpés. Détail : section « Revue du 2026-11-28 » de `docs/ETAT-TACHES-J.md`.
+
 ## Incident
 
 Les deux agents ont été coupés par la limite hebdomadaire d'API (2026-11-27). Leur travail non vérifié est
