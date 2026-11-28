@@ -16,6 +16,11 @@ Mis à jour au fil de la session. Détail : `docs/worldbuilding/CHANTIERS.md` (c
 | C5+C6 Ville procédurale (distribution, archétypes, habillage) | en cours | agent dédié, pousse sur `main` |
 | Tâches J ouvertes + corrections de revue | en cours | J3-04 Link, J8-03 éditeur de looks, J9-01/02 ; `collides`, `dj_on_ads`, cascades opérateur |
 
+## Incident
+
+Les deux agents ont été coupés par la limite hebdomadaire d'API (2026-11-27). Leur travail non vérifié est
+sauvegardé sur les branches `wip/C5-C6-ville` et `wip/taches-J` ; ils ont été relancés le 2026-11-28.
+
 ## Reste à faire (ordre prévu)
 
 1. C7 Tunnel « Hyper-Transit », événements, LOD et culling.
