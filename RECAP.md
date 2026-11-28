@@ -14,7 +14,7 @@ Mis à jour au fil de la session. Détail : `docs/worldbuilding/CHANTIERS.md` (c
 | Chantier | Statut | Notes |
 |---|---|---|
 | C5+C6 Ville procédurale (distribution, archétypes, habillage) | en cours | agent dédié, pousse sur `main` |
-| Tâches J ouvertes + corrections de revue | en cours | J3-04 Link, J8-03 éditeur de looks, J9-01/02 ; `collides`, `dj_on_ads`, cascades opérateur |
+| Tâches J ouvertes + corrections de revue | ✅ poussé (82231eb) | J8-03 éditeur de looks ✅, J3-05 OSC ✅, J3-04 Link partiel (test réel à faire), J9-01 verdict `--soak-report` (6 h réelles à faire) ; corrections `collides`, `dj_on_ads`, cascades opérateur ✅. Détail : `docs/ETAT-TACHES-J.md` |
 
 ## Incident
 
@@ -28,6 +28,12 @@ sauvegardé sur les branches `wip/C5-C6-ville` et `wip/taches-J` ; ils ont été
 3. C9 Mise en scène et signatures.
 4. J9-04 guide opérateur : relecture humaine ; J9-05 campagne de perf : **machine cible requise**.
 5. J9-03/J9-06 : installation testée sur chaque OS, clés de signature (humain).
+
+## Décision à prendre par le propriétaire
+
+- **Licence Link** : `rusty_link` est GPL-2.0-or-later. Exception limitée dans `deny.toml`, feature `link`
+  désactivée par défaut. À trancher avant toute distribution avec Link.
+- Licence de la CyberCar (inchangé).
 
 ## À vérifier par un humain sur le matériel cible
 
