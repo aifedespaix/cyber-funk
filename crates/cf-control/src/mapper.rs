@@ -19,6 +19,9 @@ use crate::template::{ActionKind, ActionTemplate, Mode, RELATIVE_LEVEL_STEP};
 /// Seuil d'une commande continue lue comme un bouton (CC 0..=127 : 64 et plus = enfoncé ; OSC : 0,5 et plus).
 const CC_PRESS_THRESHOLD: u8 = 64;
 const OSC_PRESS_THRESHOLD: f32 = 0.5;
+/// Plus grand cran relatif d'une entrée OSC : celui d'un encodeur MIDI (±64). Au-delà, une valeur réseau absurde
+/// (`1e30`) ferait d'un pas de `NudgePhase` un saut de phase sans limite.
+const OSC_DELTA_MAX: f32 = 64.0;
 /// Plus grande valeur d'un CC 14 bits (2^14 − 1).
 const WIDE_CC_MAX: f32 = 16383.0;
 /// Seuil d'une position absolue qui commande une bascule.
@@ -274,7 +277,7 @@ fn read(entry: &mut Entry, event: &RawEvent) -> Option<Signal> {
         RawEvent::Osc { value: None, .. } => Some(Signal::Press),
         RawEvent::Osc { value: Some(v), .. } if v.is_finite() => match mode {
             Mode::Absolute => Some(Signal::Level(v.clamp(0.0, 1.0))),
-            Mode::Relative => Some(Signal::Delta(*v)),
+            Mode::Relative => Some(Signal::Delta(v.clamp(-OSC_DELTA_MAX, OSC_DELTA_MAX))),
             Mode::Momentary | Mode::Toggle => edge(&mut entry.high, *v >= OSC_PRESS_THRESHOLD)
                 .map(|on| if on { Signal::Press } else { Signal::Release }),
         },

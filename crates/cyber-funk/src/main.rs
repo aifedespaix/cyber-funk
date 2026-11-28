@@ -126,9 +126,13 @@ fn connect_network_controls(app: &mut App, cli: &Cli) {
     if let Some(addr) = cli.osc {
         match cf_control::OscInput::bind(addr) {
             Ok(osc) => {
-                tracing::info!(addr = %osc.local_addr(), "entrée OSC ouverte");
+                let local = osc.local_addr();
                 if let Some(mut bridge) = app.world_mut().get_resource_mut::<cf_render::ControlBridge>() {
                     bridge.set_osc(osc);
+                    tracing::info!(addr = %local, "entrée OSC ouverte");
+                } else {
+                    // Sans pont des contrôles, personne ne lirait le serveur : on le ferme plutôt que d'écouter à vide.
+                    tracing::error!(addr = %local, "entrée OSC sans pont des contrôles : fermée");
                 }
             }
             Err(error) => tracing::error!(%error, %addr, "entrée OSC impossible, le clavier et le MIDI restent actifs"),

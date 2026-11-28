@@ -239,6 +239,23 @@ fn osc_impulses_buttons_and_faders() -> Result<()> {
 }
 
 #[test]
+fn un_cran_osc_relatif_demesure_est_borne() -> Result<()> {
+    let mut m = mapper_with(vec![Binding {
+        source: InputSource::Osc {
+            address: "/enc/phase".into(),
+        },
+        action: ActionTemplate::NudgePhase { beats: 0.25 },
+        mode: Mode::Relative,
+    }])?;
+    let out = run(&mut m, &[osc("/enc/phase", Some(1e30)), osc("/enc/phase", Some(-2.0))]);
+    assert_eq!(
+        out,
+        [Action::NudgePhase { beats: 16.0 }, Action::NudgePhase { beats: -0.5 }]
+    );
+    Ok(())
+}
+
+#[test]
 fn midi_ports_are_matched_by_name() -> Result<()> {
     let mut m = mapper_with(vec![
         Binding::new(note_src(Some("X1"), 36), ActionTemplate::Go),

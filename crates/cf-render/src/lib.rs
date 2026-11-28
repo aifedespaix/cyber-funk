@@ -84,7 +84,7 @@ pub use quality::{
 };
 pub use run::{
     FRAMING_STYLES, Framing, HandoverFeed, HandoverView, Phase, RunHandover, RunOrder, RunPhase, RunPlugin,
-    RunSequenced, SceneIdle, Staging, StagingFeed, StagingView, scene_settled,
+    RunSequenced, SceneIdle, Staging, StagingFeed, StagingView, scene_settled, show_retouchable,
 };
 pub use sandbox::{DebugSandbox, SPEED_PRESETS};
 pub use schedule::{CfSet, CorePlugin};

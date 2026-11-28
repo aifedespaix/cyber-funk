@@ -19,10 +19,11 @@ mod vocab;
 
 use bevy::prelude::*;
 use bevy_egui::egui;
-use cf_render::{ShowReload, ShowRuntime};
+use cf_render::{RunPhase, RunSequenced, ShowReload, ShowRuntime, show_retouchable};
 
 use crate::mode::OperatorMode;
 use crate::prepare::{PrepConfig, Status};
+use crate::run_state::ShowRunState;
 pub(crate) use editor::LookEditor;
 
 /// Branche l'éditeur : création au démarrage, suivi du disque et envoi au show à chaque image.
@@ -38,15 +39,21 @@ fn init_editor(config: Res<PrepConfig>, mut commands: Commands) {
 }
 
 /// Suit le disque et rend au show les looks valides. Rien en Live.
+///
+/// Le mode est lu dans l'état du show (`ShowRunState`) et la phase du monde, pas dans `OperatorMode` : celui-ci est
+/// recopié pendant la passe egui, après `Update`, et dirait encore « Préparation » à la première image du show. Ce
+/// qui attend reste dans la boîte de départ jusqu'au retour en Préparation.
 fn follow(
-    mode: Res<OperatorMode>,
+    run: Res<ShowRunState>,
+    phase: Option<Res<RunPhase>>,
+    sequenced: Option<Res<RunSequenced>>,
     time: Res<Time<Real>>,
     editor: Option<ResMut<LookEditor>>,
     runtime: Option<Res<ShowRuntime>>,
     mut reloads: MessageWriter<ShowReload>,
 ) {
     let Some(mut editor) = editor else { return };
-    if *mode != OperatorMode::Preparation {
+    if !may_follow(&run, phase.as_deref(), sequenced.is_some()) {
         return;
     }
     editor.poll_disk(time.elapsed_secs_f64());
@@ -74,6 +81,12 @@ fn follow(
     if applied > 0 {
         reloads.write(ShowReload(Box::new(show)));
     }
+}
+
+/// L'éditeur peut-il relever le disque et parler au show ? L'opérateur est en Préparation et, quand un monde pilote la
+/// séquence, celui-ci est à l'attente (aucune ouverture déjà lancée).
+fn may_follow(run: &ShowRunState, phase: Option<&RunPhase>, sequenced: bool) -> bool {
+    OperatorMode::of(run) == OperatorMode::Preparation && show_retouchable(phase, sequenced)
 }
 
 /// Dessine l'onglet Looks.
@@ -105,7 +118,10 @@ pub(crate) fn draw(ui: &mut egui::Ui, editor: &mut LookEditor, mode: OperatorMod
             ui.colored_label(egui::Color32::LIGHT_RED, text);
         }
     }
-    pending_choice(ui, editor);
+    if !locked {
+        // Enregistrer écrit sur le disque et choisir rend un look au show : rien de cela pendant que le show joue.
+        pending_choice(ui, editor);
+    }
     ui.separator();
 
     egui::Panel::left("look_list")
@@ -115,7 +131,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, editor: &mut LookEditor, mode: OperatorMod
     egui::CentralPanel::default().show(ui, |ui| {
         if editor.draft().is_some() {
             toolbar(ui, editor, locked);
-            conflict_choice(ui, editor);
+            if !locked {
+                conflict_choice(ui, editor);
+            }
             summary_of_issues(ui, editor);
         }
         let Some(original) = editor.draft().cloned() else {
@@ -142,10 +160,11 @@ fn list(ui: &mut egui::Ui, editor: &mut LookEditor, locked: bool) {
         let selected = editor.selected() == Some(&id);
         let marker = if selected && editor.is_dirty() { " ●" } else { "" };
         if ui.selectable_label(selected, format!("{id}{marker}")).clicked() && !selected {
-            if editor.is_dirty() && !locked {
-                editor.pending = Some(id);
-            } else {
+            // En Live, un brouillon modifié reste ouvert : le choix (enregistrer, abandonner) attend la Préparation.
+            if !editor.is_dirty() {
                 editor.select(&id);
+            } else if !locked {
+                editor.pending = Some(id);
             }
         }
     }
@@ -221,5 +240,30 @@ fn summary_of_issues(ui: &mut egui::Ui, editor: &LookEditor) {
     );
     for issue in editor.issues() {
         ui.colored_label(egui::Color32::LIGHT_RED, format!("  {issue}"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use cf_render::Phase;
+
+    use super::*;
+
+    fn at(phase: Phase) -> RunPhase {
+        RunPhase { phase, progress: 0.0 }
+    }
+
+    #[test]
+    fn l_editeur_ne_parle_au_show_qu_en_preparation_et_monde_a_l_attente() {
+        let mut run = ShowRunState::default();
+        assert!(may_follow(&run, None, false), "sans monde, à l'arrêt");
+        // Sans monde : l'appui bascule l'état tout de suite, l'image suivante ne suit déjà plus le disque.
+        run.press(0.0);
+        assert!(!may_follow(&run, None, false));
+        // Avec un monde : l'ouverture vient de partir mais l'état de l'opérateur ne l'a pas encore vue.
+        let waiting = ShowRunState::default();
+        assert!(may_follow(&waiting, Some(&at(Phase::Waiting)), true));
+        assert!(!may_follow(&waiting, Some(&at(Phase::Starting)), true));
+        assert!(!may_follow(&waiting, Some(&at(Phase::Handover)), true));
     }
 }

@@ -103,6 +103,14 @@ pub fn scene_settled(phase: Option<&RunPhase>) -> bool {
     phase.is_none_or(RunPhase::settled)
 }
 
+/// Le show peut-il être retouché à chaud (looks édités, J8-03) ? Seulement à l'attente quand un monde pilote la
+/// séquence (`sequenced`) : pendant l'ouverture, le show, la passation ou la clôture, on ne touche pas au show qui joue.
+/// Sans séquenceur, la phase reste `Running` par défaut et ne dit rien de l'opérateur : c'est à lui de juger.
+#[must_use]
+pub fn show_retouchable(phase: Option<&RunPhase>, sequenced: bool) -> bool {
+    !sequenced || phase.is_some_and(|p| p.phase == Phase::Waiting)
+}
+
 /// Enregistre le contrat (idempotent : l'opérateur et le monde peuvent tous deux l'ajouter).
 #[derive(Debug, Default, Clone, Copy)]
 pub struct RunPlugin;

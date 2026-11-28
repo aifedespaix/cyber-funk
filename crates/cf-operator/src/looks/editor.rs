@@ -106,7 +106,9 @@ impl LookEditor {
     }
 
     /// Choisit un look : son brouillon repart de la version du disque. Les modifications non enregistrées du look
-    /// précédent sont perdues : l'appelant les a confirmées (voir [`Self::is_dirty`]).
+    /// précédent sont perdues : l'appelant les a confirmées (voir [`Self::is_dirty`]). Le show, qui suivait ce
+    /// brouillon, revient à la version enregistrée : sinon il garderait des réglages qu'aucun fichier ni aucun
+    /// formulaire ne montre plus.
     pub(crate) fn select(&mut self, id: &LookId) {
         let Some(file) = self.files.get(id) else {
             self.status = Status::Error(format!("look « {id} » introuvable dans {}", self.dir.display()));
@@ -114,6 +116,11 @@ impl LookEditor {
         };
         match read_look(&file.path) {
             Ok(look) => {
+                if self.is_dirty()
+                    && let Some(saved) = self.saved.take()
+                {
+                    self.queue(saved);
+                }
                 self.selected = Some(id.clone());
                 self.issues.clear();
                 self.conflict = None;
@@ -178,7 +185,9 @@ impl LookEditor {
 
     /// Garde le brouillon et ignore la version du disque arrivée entre-temps.
     pub(crate) fn keep_mine(&mut self) {
-        self.conflict = None;
+        if let Some(disk) = self.conflict.take() {
+            self.saved = Some(disk);
+        }
         // La version du disque devient la référence de « modifié » : enregistrer l'écrasera en connaissance de cause.
         self.status = Status::Info("Version du disque ignorée : le prochain enregistrement l'écrase".to_owned());
     }
@@ -495,5 +504,53 @@ mod tests {
         editor.take_disk();
         assert!((editor.draft().expect("brouillon").gates.cruise - 1.3).abs() < 1e-6);
         assert!(editor.conflict().is_none() && !editor.is_dirty());
+    }
+
+    #[test]
+    fn garder_ma_version_prend_le_disque_pour_reference() {
+        let (dir, path) = dir_with_look();
+        let mut editor = LookEditor::open(dir.path());
+        editor.select(&id());
+        let mut mine = editor.draft().expect("brouillon").clone();
+        mine.gates.ground_traffic = 0.1;
+        editor.set_draft(mine);
+        std::fs::write(&path, LOOK.replace("cruise: 1.0", "cruise: 1.3")).expect("édition externe");
+        let later = SystemTime::now() + std::time::Duration::from_secs(5);
+        std::fs::File::options()
+            .write(true)
+            .open(&path)
+            .and_then(|f| f.set_modified(later))
+            .expect("date");
+        editor.poll_disk(1.0);
+        editor.keep_mine();
+        assert!(editor.conflict().is_none() && editor.is_dirty());
+        // « Annuler les modifications » revient à ce qui est sur le disque, pas à la version d'avant l'édition externe.
+        editor.revert();
+        assert!((editor.draft().expect("brouillon").gates.cruise - 1.3).abs() < 1e-6);
+    }
+
+    #[test]
+    fn abandonner_un_brouillon_rend_au_show_la_version_enregistree() {
+        let (dir, _) = dir_with_look();
+        std::fs::write(dir.path().join("autre.ron"), LOOK.replace("\"essai\"", "\"autre\"")).expect("second look");
+        let mut editor = LookEditor::open(dir.path());
+        editor.select(&id());
+        let mut look = editor.draft().expect("brouillon").clone();
+        look.gates.cruise = 1.7;
+        editor.set_draft(look);
+        assert_eq!(
+            editor.take_outbox().len(),
+            1,
+            "le brouillon valide est parti vers le show"
+        );
+        // L'opérateur ouvre un autre look sans enregistrer : le show ne doit pas garder le brouillon abandonné.
+        editor.select(&LookId::new("autre").expect("slug"));
+        let out = editor.take_outbox();
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].id, id());
+        assert!(
+            (out[0].gates.cruise - 1.0).abs() < 1e-6,
+            "version enregistrée rendue au show"
+        );
     }
 }
