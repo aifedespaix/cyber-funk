@@ -45,7 +45,7 @@ struct Rig {
 impl Rig {
     fn new() -> Self {
         Self {
-            governor: Governor::new(7, [6, 6, 6]),
+            governor: Governor::new(7, [6; DistrictKind::COUNT]),
             driver: DistrictDriver::default(),
             grade: DistrictGradeState::default(),
             state: DistrictState::default(),

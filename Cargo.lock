@@ -2622,6 +2622,7 @@ dependencies = [
  "cf-render",
  "cf-show",
  "cosmic-text",
+ "insta",
  "meshopt",
  "proptest",
  "rand_core 0.10.1",

@@ -43,7 +43,7 @@ fn le_chemin_bevy_n_alloue_pas() {
     world.init_resource::<DistrictState>();
     world.init_resource::<DistrictDriver>();
     world.init_resource::<AudioFeatures>();
-    world.insert_resource(DistrictBrain(Governor::new(7, [6, 6, 6])));
+    world.insert_resource(DistrictBrain(Governor::new(7, [6; DistrictKind::COUNT])));
     world.spawn((StreamFocus, AbsolutePosition(DVec3::new(0.0, 0.0, -400_000.0))));
     let mut cars = world.query_filtered::<&mut AbsolutePosition, With<StreamFocus>>();
 

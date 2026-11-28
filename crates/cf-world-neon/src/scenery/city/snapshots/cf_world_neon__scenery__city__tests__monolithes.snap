@@ -1,0 +1,52 @@
+---
+source: crates/cf-world-neon/src/scenery/city/tests.rs
+expression: "summary(DistrictId { kind: DistrictKind::Monolith, variant: 1 }, 100..140)"
+---
+rangée 100 : 0 bâtiments, 0 pièces
+rangée 101 : 0 bâtiments, 0 pièces
+rangée 102 : 0 bâtiments, 0 pièces
+rangée 103 : 0 bâtiments, 0 pièces
+rangée 104 : 0 bâtiments, 0 pièces
+rangée 105 : 0 bâtiments, 0 pièces
+rangée 106 : 1 bâtiments, 3 pièces
+  A01 (11, 0) s=2754.2 x=144.1 R=70.6 H=176.1 lacet=3.15 N=1 palette=[3, 2] bande=Bass tempérament=1
+rangée 107 : 0 bâtiments, 0 pièces
+rangée 108 : 1 bâtiments, 7 pièces
+  A08 (11, -2) s=2798.4 x=-394.6 R=60.8 H=466.7 lacet=-0.02 N=1 palette=[0, 3] bande=Mid tempérament=2
+rangée 109 : 0 bâtiments, 0 pièces
+rangée 110 : 0 bâtiments, 0 pièces
+rangée 111 : 0 bâtiments, 0 pièces
+rangée 112 : 0 bâtiments, 0 pièces
+rangée 113 : 0 bâtiments, 0 pièces
+rangée 114 : 0 bâtiments, 0 pièces
+rangée 115 : 0 bâtiments, 0 pièces
+rangée 116 : 2 bâtiments, 11 pièces
+  A06 (12, 0) s=3016.0 x=120.3 R=95.5 H=150.0 lacet=3.14 N=1 palette=[0, 2] bande=Bass tempérament=1
+  A09 (12, -1) s=3023.3 x=-131.9 R=88.4 H=170.6 lacet=1.64 N=6 palette=[2, 0] bande=Bass tempérament=2
+rangée 117 : 0 bâtiments, 0 pièces
+rangée 118 : 0 bâtiments, 0 pièces
+rangée 119 : 0 bâtiments, 0 pièces
+rangée 120 : 0 bâtiments, 0 pièces
+rangée 121 : 0 bâtiments, 0 pièces
+rangée 122 : 0 bâtiments, 0 pièces
+rangée 123 : 0 bâtiments, 0 pièces
+rangée 124 : 1 bâtiments, 8 pièces
+  A02 (13, 1) s=3234.2 x=356.9 R=80.1 H=349.5 lacet=3.14 N=6 palette=[0, 2] bande=Bass tempérament=0
+rangée 125 : 1 bâtiments, 3 pièces
+  A05 (13, -1) s=3258.4 x=-161.0 R=54.5 H=180.3 lacet=4.65 N=1 palette=[0, 2] bande=Bass tempérament=3
+rangée 126 : 1 bâtiments, 3 pièces
+  A03 (13, -2) s=3265.7 x=-329.7 R=54.5 H=260.9 lacet=-0.01 N=1 palette=[4, 0] bande=Bass tempérament=0
+rangée 127 : 0 bâtiments, 0 pièces
+rangée 128 : 0 bâtiments, 0 pièces
+rangée 129 : 0 bâtiments, 0 pièces
+rangée 130 : 0 bâtiments, 0 pièces
+rangée 131 : 0 bâtiments, 0 pièces
+rangée 132 : 0 bâtiments, 0 pièces
+rangée 133 : 0 bâtiments, 0 pièces
+rangée 134 : 0 bâtiments, 0 pièces
+rangée 135 : 1 bâtiments, 3 pièces
+  A03 (14, 1) s=3500.9 x=363.3 R=73.2 H=254.4 lacet=4.77 N=1 palette=[3, 2] bande=Bass tempérament=2
+rangée 136 : 0 bâtiments, 0 pièces
+rangée 137 : 0 bâtiments, 0 pièces
+rangée 138 : 0 bâtiments, 0 pièces
+rangée 139 : 0 bâtiments, 0 pièces

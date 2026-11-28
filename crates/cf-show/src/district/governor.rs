@@ -61,11 +61,11 @@ impl XorShift {
 #[derive(Debug, Clone)]
 pub struct Governor {
     rng: XorShift,
-    variants: [u8; 3],
+    variants: [u8; DistrictKind::COUNT],
     current: DistrictId,
     history: Vec<DistrictId>,
     /// Dernière variante utilisée par type, pour ne jamais la répéter.
-    last_variant: [Option<u8>; 3],
+    last_variant: [Option<u8>; DistrictKind::COUNT],
     frozen: bool,
     /// Début du quartier courant ; fixé au premier instantané.
     last_change_s: Option<f64>,
@@ -82,12 +82,12 @@ impl Governor {
     /// Nouveau gouverneur dans le centre néon, variante 0. `variants_per_kind` suit l'ordre de
     /// [`DistrictKind::ALL`] ; un type à 0 variante compte pour 1.
     #[must_use]
-    pub fn new(seed: u64, variants_per_kind: [u8; 3]) -> Self {
+    pub fn new(seed: u64, variants_per_kind: [u8; DistrictKind::COUNT]) -> Self {
         let current = DistrictId {
             kind: DistrictKind::Neon,
             variant: 0,
         };
-        let mut last_variant = [None; 3];
+        let mut last_variant = [None; DistrictKind::COUNT];
         last_variant[current.kind.index()] = Some(current.variant);
         Self {
             rng: XorShift::new(seed),
@@ -316,6 +316,11 @@ fn kind_score(kind: DistrictKind, snap: &GovernorSnapshot) -> f64 {
         DistrictKind::Neon => i,
         DistrictKind::Suburb => b * (1.0 - h),
         DistrictKind::Residential => 1.0 - i,
+        // Monolithes : la masse lente (basses fortes, intensité modérée) ; Ruche : le nerveux (aigus) ; Fonderie : le
+        // pulsé mécanique (basses et intensité ensemble).
+        DistrictKind::Monolith => b * (1.0 - i * 0.5),
+        DistrictKind::Hive => h,
+        DistrictKind::Foundry => b * i,
     };
     raw.max(WEIGHT_FLOOR)
 }

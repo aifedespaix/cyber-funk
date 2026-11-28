@@ -31,6 +31,7 @@
 //! pas les `RenderLayers` aux enfants d'un tronçon.
 
 pub mod arches;
+pub mod city;
 mod config;
 pub mod districts;
 #[cfg(test)]
@@ -90,6 +91,8 @@ pub struct SceneryAssets {
     pub material: Handle<crate::facade::FacadeMaterial>,
     /// Famille des pavés des tronçons.
     pub pieces: ArchetypeId,
+    /// Famille des pavés des bâtiments procéduraux (C5), `Aabb` élargi des déformations.
+    pub city_pieces: ArchetypeId,
 }
 
 /// Le pavé unité de la ville : une boîte de 1 m d'arête dont la base est à y = 0.
