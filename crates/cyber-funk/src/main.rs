@@ -18,6 +18,7 @@ mod soak;
 mod update;
 mod wiring;
 
+use std::io::Write as _;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -53,7 +54,7 @@ fn main() -> anyhow::Result<ExitCode> {
         let text =
             std::fs::read_to_string(csv).map_err(|e| anyhow::anyhow!("CSV {} illisible : {e}", csv.display()))?;
         let verdict = soak::verdict::analyze(&text).map_err(|e| anyhow::anyhow!("{}: {e}", csv.display()))?;
-        println!("{verdict}");
+        writeln!(std::io::stdout(), "{verdict}")?;
         return Ok(if verdict.passed() {
             ExitCode::SUCCESS
         } else {
@@ -134,12 +135,12 @@ fn connect_network_controls(app: &mut App, cli: &Cli) {
         }
     }
     #[cfg(feature = "link")]
-    if cli.link {
-        if let Some(mut bridge) = app.world_mut().get_resource_mut::<cf_render::ControlBridge>() {
-            // 120 BPM : le tempo que Link propose tant qu'aucun pair n'en impose un.
-            bridge.set_link(Box::new(cf_control::AblLinkSource::new(120.0)));
-            tracing::info!("Ableton Link activé");
-        }
+    if cli.link
+        && let Some(mut bridge) = app.world_mut().get_resource_mut::<cf_render::ControlBridge>()
+    {
+        // 120 BPM : le tempo que Link propose tant qu'aucun pair n'en impose un.
+        bridge.set_link(Box::new(cf_control::AblLinkSource::new(120.0)));
+        tracing::info!("Ableton Link activé");
     }
 }
 

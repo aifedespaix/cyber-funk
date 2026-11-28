@@ -389,7 +389,7 @@ mod tests {
         let mut look = editor.draft().expect("brouillon").clone();
         look.gates.cruise = 1.5;
         editor.set_draft(look.clone());
-        assert!(editor.issues().is_empty());
+        assert_eq!(editor.issues().len(), 0);
         let out = editor.take_outbox();
         assert_eq!(out.len(), 1);
         assert!((out[0].gates.cruise - 1.5).abs() < 1e-6);
@@ -464,7 +464,7 @@ mod tests {
             .expect("date");
         editor.poll_disk(1.0);
         assert!(matches!(editor.status, Status::Error(_)));
-        assert!(editor.take_outbox().is_empty());
+        assert_eq!(editor.take_outbox().len(), 0);
         assert!(
             (editor.draft().expect("brouillon").gates.cruise - 1.0).abs() < 1e-6,
             "brouillon intact"

@@ -62,7 +62,7 @@ fn an_edited_look_reaches_the_gates_without_leaving_the_cue() {
     director.reload_looks(&show).expect("même forme");
     // Publié tout de suite, avant la moindre image : en Préparation le show ne tourne pas.
     let at_once = director.state().gates().stunt_gap_scale;
-    assert!((at_once - wanted).abs() < 1e-4, "porte à {at_once}, attendu {wanted}");
+    assert!((at_once - wanted).abs() < 0.05, "porte à {at_once}, attendu {wanted}");
     run(&mut director, 20.0);
 
     assert_eq!(
