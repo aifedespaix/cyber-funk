@@ -200,10 +200,8 @@ mod tests {
         let mut t = 10.0;
         while t <= 6.0 * 3600.0 {
             let (all, steady) = slow(t);
-            text.push_str(&format!(
-                "{t},{:.1},900,600,{all},{steady},12.0,0,0,0,0,0,3.0\n",
-                mem(t)
-            ));
+            let line = format!("{t},{:.1},900,600,{all},{steady},12.0,0,0,0,0,0,3.0\n", mem(t));
+            text.push_str(&line);
             t += 10.0;
         }
         text
