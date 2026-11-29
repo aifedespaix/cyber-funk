@@ -203,7 +203,7 @@ visuelle `Δ`.
 - [x] `proptest` : aucune emprise ne coupe un canal de circulation.
 - [x] `insta` : un tronçon à graine fixe par quartier.
 - [x] Aucune création d'entité en régime établi (réserves du streaming) ; aucun `NoFrustumCulling`.
-- [ ] Captures `docs/captures/C5/` : une vue par quartier. *(scènes 16 à 19 de `city_demo` écrites, captures non tirées : voir le journal)*
+- [x] Captures `docs/captures/C5/` : une vue par quartier (`16-monolithes`, `17-ruche`, `18-fonderie`, `19-ruche-poursuite`).
 
 ---
 
@@ -232,9 +232,9 @@ visuelle `Δ`.
 
 - [x] `proptest` caténaire : les deux ancres sont atteintes, la longueur vaut `L` (écart < 0,1 %), dégagement tenu.
 - [x] `proptest` : aucun visuel répété sur un bâtiment de moins de 30 sockets.
-- [ ] Motifs d'enseigne et balises : test du limiteur.
+- [x] Motifs d'enseigne et balises : test du limiteur (`facade/signs.rs`).
 - [x] Budgets de P2 §3.4 tenus aux trois paliers (compteurs dans le journal).
-- [ ] Captures `docs/captures/C6/` : planche des 30 visuels, une rue du quartier B avec ses câbles.
+- [x] Captures `docs/captures/C6/` : planche des 30 visuels (`20-planche`), une rue du quartier B avec ses câbles (`21-ruche-cables`).
 
 ---
 
@@ -332,7 +332,7 @@ Statuts : ⬜ à faire · 🟨 en cours (le journal dit où reprendre) · ✅ te
 | C4 | Sol, façades et matériaux | ✅ | voir `git log` (« C4 ») | À juger sur le matériel cible : lisibilité des fenêtres habitées à 20 m de l'écran, aberration des reflets (`ROAD_ABERRATION`), gain du halo du sujet sur les murs (`halo_gain`), vu-mètre des façades avec un vrai spectre, coût GPU des pièces (un lancer de boîte par pixel de fenêtre proche). Halo des **sockets** d'enseigne (P2 §1.2) : la fonction existe (`wall_halo`), elle lit les quatre tubes du bloc ; les sockets viennent en C5/C6. |
 | R1 | Contrat rythmique : qui lit quoi (phase, coups, énergie) et branchement des effets existants | ✅ | 2026-11-22 | `docs/rythme.md`. Cliquet `rhythm_contract.rs`. Voir le journal R1. |
 | R2 | Sonde de test : CLI/MCP (lancer, envoyer une `Action`, capturer, mesurer, lire le journal) et test de synchronisation musique/image | ✅ | 2026-11-22 | `docs/sonde.md`. Premier relevé (Chase, 20 s) : 54 kicks, 0 ms, verdict `Ok`, borne basse à une image près ; seuils 60/25/40 non validés. Voir le journal R2. |
-| C5+C6 | Ville : distribution, archétypes **et** habillage (un seul lot, même moteur de quartiers) | 🟨 | voir `git log` (« C5+C6 ») | C5 fait (sauf captures). C6 : logique faite (occupation, tirage, caténaires, antennes, conduites, câbles posés) ; **reste** les shaders des 30 visuels, le test du limiteur des motifs et balises, les captures C5 et C6. Voir le journal (point de reprise). |
+| C5+C6 | Ville : distribution, archétypes **et** habillage (un seul lot, même moteur de quartiers) | ✅ | voir `git log` (« C5+C6 ») | Matériel cible : cadence avec ~450 sockets habillés en Ruche (les visuels sont calculés par pixel, G02 fait 80 échantillons), lisibilité des enseignes à 20 m, bloom des hologrammes et des tags laser, ressenti des extinctions limitées. Écarts consignés au journal (superquadrique, balancement des câbles, faisceaux de la Ruche, phase propre des balises, police des enseignes). |
 | C7 | Tunnel, événements, LOD et culling | ⬜ | — | — |
 | C8 | Personnages et tenues | ⬜ | — | À rejuger après le choix du concept : le lecteur de GLB est statique, pas d'animation de squelette. |
 | C9 | Mise en scène et signatures | ⬜ | — | Après R1 (la caméra lit le contrat rythmique). |
@@ -355,6 +355,41 @@ Ordre : R1 → R2 → C5+C6 → C7 → C9 → C8 (C8 selon le concept).
 
 Une entrée par session, la plus récente en haut : date, chantier, ce qui est fait, décisions prises, critères
 non tenus et pourquoi, point de reprise si le chantier reste 🟨.
+
+### 2026-11-29 · C5+C6 Ville procédurale · ✅
+
+**Fait**
+- `cargo test --workspace` relancé en début de session : vert (la dernière correction de la session d'avant tenait).
+- `facade_deform.wesl` compile sous Bevy (rendu logiciel) : aucune erreur de shader dans les scènes 16 à 21.
+- Shaders des 30 visuels, ajoutés au bout de `facade.wesl` avant `facade_paint.wesl` : `facade_visual.wesl` (outils,
+  10 hologrammes H01–H10 et le shader hologramme commun), `facade_visual_sign.wesl` (10 enseignes N01–N10 : logo vectoriel
+  en tubes, idéogrammes procéduraux, scintillement de tube ; panneau et balise), `facade_visual_graffiti.wesl` (G01–G10 et
+  le vieillissement commun). Branchés sur les bits 27..31 des pièces d'archétype (bit 23) ; ces pièces ne vont plus à
+  `paint_wall` (garde ajoutée, test `wall_tests` mis à jour). Au-delà de 90–220 m, le motif se fond dans sa moyenne.
+- `facade/signs.rs` : `SignFlash`, une voie `FlashLimiter` par enseigne (extinctions) et une pour les balises ; niveaux
+  envoyés dans `facade.signs` (`FacadeParams::signs`). Tests : rien sans spectacle, flashs coupés ou respiration ; au plus
+  3 départs par seconde et pente ≤ `1/MIN_FADE` à 90, 128 et 174 BPM ; N02 passe entier à 90 BPM ; N10 s'éteint sur le 1.
+  Test de texte : les visuels ne lisent ni `facade.frame.y` (pouls brut) ni `facade.audio.w` (éclair).
+- Antennes : code de visuel 31 (`BEACON_CODE`) = feu d'obstacle à la pointe.
+- `city_demo` : scènes `20-planche` (`planche.rs` : 30 panneaux au-dessus de la ville, visibles dans cette scène seulement)
+  et `21-ruche-cables` ; la vue des Monolithes plonge (140 m) pour en montrer plusieurs.
+- Captures regardées : `docs/captures/C5/16..19`, `docs/captures/C6/20-planche.png` (les 30 visuels distincts et lisibles),
+  `21-ruche-cables.png` (câbles en caténaire, enseignes ∞ et hexagone sur les tours).
+
+**Décisions et écarts**
+- Enseigne allumée par défaut, chaque pas éteint = une *extinction* demandée au limiteur (et non un allumage) : un motif
+  plus rapide que 3/s perd des pas au lieu de clignoter. Une voie par enseigne (zone locale, comme WCAG compte par zone).
+- Balises synchrones (une seule voie, comme un parc d'éoliennes) : la phase `h` par antenne de P2 §2.3 n'est pas gardée.
+- Hologrammes : Fresnel nul sur un panneau plat vu de face, d'où `0,45 + 0,55·fresnel²` ; glitch multiplié par la part
+  rapide autorisée (`facade.motion.y`) ; `k(t)` partout remplacé par la voie limitée `motion.x·motion.y`.
+- Enseignes : pas de police dans le matériau de façade, les caractères sont des idéogrammes procéduraux (3 à 5 traits)
+  au nombre de ceux du texte de P1. N10 : un caractère par temps, extinction sur le 1 par son motif `0x7FFF`.
+- Graffitis : G02 `a:b` tiré par panneau (pas de section dans le shader) ; G07 longueur de coulure `fract(temps/16)`
+  (l'intégrale demande un état) ; G10 onde = somme de sinus par bande, sans rémanence ; G06 « transitoire » = voie limitée.
+- Pas de nouvelle uniforme pour la phase de mesure : `φ_bar = fract(beat/4)` côté shader comme côté Rust.
+
+**Non vérifié (rendu logiciel)** : cadence et coût GPU des visuels, bloom fin, couleurs sur projecteur, extinctions en
+mouvement (les captures sont sans spectacle : enseignes fixes, balises en veille).
 
 ### 2026-11-28 · C5+C6 Ville procédurale · 🟨
 
