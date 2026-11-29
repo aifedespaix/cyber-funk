@@ -10,7 +10,8 @@
 //! - [`speed`] : la vitesse des anneaux verrouillée au tempo ;
 //! - [`spectrogram`] : la ville-spectrogramme de l'horizon (DA §5, idée n° 2) ;
 //! - [`plan`], [`meshes`], [`material`] : les pièces d'une rangée, leurs maillages et le matériau (`hyper.wesl`) ;
-//! - [`systems`], [`cull`] : les uniformes de l'image, le culling du tunnel et le LOD des câbles.
+//! - [`systems`], [`cull`] : les uniformes de l'image, le culling du tunnel et le LOD des câbles ;
+//! - [`colossus`], [`colossus_sys`] : le colosse holographique (DA §5, idée n° 5, C9), partout dans la ville.
 //!
 //! # Culling et coût
 //!
@@ -19,6 +20,8 @@
 //! streaming (rien n'est créé en show) ; l'horizon est une entité unique de la couche de fond, créée à l'ouverture. Le
 //! matériau est préchauffé (`warm_material`) : ses deux modes (opaque, additif) existent dès l'ouverture.
 
+pub mod colossus;
+pub mod colossus_sys;
 pub mod cull;
 pub mod events;
 pub mod input;
@@ -98,6 +101,7 @@ impl Plugin for HyperPlugin {
             .add_systems(
                 Update,
                 (
+                    colossus_sys::update_colossus,
                     systems::update_hyper,
                     cull::cull_tunnel.run_if(resource_exists::<cull::HyperCullFamilies>),
                 )

@@ -53,6 +53,7 @@ pub fn setup(ecs: &mut EcsWorld, pieces: &mut PieceRegistry, block: &Handle<Mesh
         additive: true,
         ..HyperMaterial::default()
     });
+    let additive_colossus = additive.clone();
     let horizon_material = materials.add(HyperMaterial {
         additive: true,
         ..HyperMaterial::default()
@@ -131,6 +132,25 @@ pub fn setup(ecs: &mut EcsWorld, pieces: &mut PieceRegistry, block: &Handle<Mesh
         ))
         .id()
     });
+    // Le colosse (C9) : quinze capsules créées à l'ouverture, cachées ; `colossus_sys` les pose et les montre.
+    let capsule = ecs
+        .get_resource_mut::<Assets<Mesh>>()
+        .map(|mut meshes| meshes.add(Capsule3d::new(1.0, 2.0)));
+    if let Some(capsule) = capsule {
+        let bones = std::array::from_fn(|i| {
+            ecs.spawn((
+                WorldLayer,
+                Mesh3d(capsule.clone()),
+                MeshMaterial3d(additive_colossus.clone()),
+                MeshTag::new(tag(Kind::Colossus, i as u32, 0)),
+                Transform::default(),
+                Visibility::Hidden,
+                Name::new("Colosse holographique"),
+            ))
+            .id()
+        });
+        ecs.insert_resource(super::colossus_sys::ColossusRig { bones });
+    }
     ecs.insert_resource(HyperCullFamilies(families));
     ecs.insert_resource(super::cull::TubeCaps(caps));
     Some(families)

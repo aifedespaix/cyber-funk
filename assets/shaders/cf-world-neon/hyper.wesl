@@ -29,6 +29,7 @@ struct Hyper {
     ink: vec4<f32>,
     sun: vec4<f32>,
     origin: vec4<f32>,
+    colossus: vec4<f32>,
 }
 
 struct History {
@@ -50,6 +51,7 @@ const K_ARC: u32 = 6u;
 const K_TORUS: u32 = 7u;
 const K_HORIZON: u32 = 8u;
 const K_CAP: u32 = 9u;
+const K_COLOSSUS: u32 = 10u;
 // Respiration : onde de kick `a_K` et basses `a_B` (P1 §1.1), nombre de lobes `m`.
 const A_KICK: f32 = 0.08;
 const A_BASS: f32 = 0.04;
@@ -212,6 +214,12 @@ fn vertex(v: HyperVertex) -> HyperVarying {
         lp = vec3<f32>(lp.x, lp.y + n1 * amp, lp.z + n2 * amp * 0.6);
     }
     let wp = (m * vec4<f32>(lp, 1.0)).xyz;
+    if out.kind == K_COLOSSUS {
+        // Hologramme : le bord (Fresnel) se calcule au vertex, la capsule est lisse.
+        let n = normalize((m * vec4<f32>(v.normal, 0.0)).xyz);
+        let to_eye = normalize(view.world_position - wp);
+        out.uv = vec2<f32>(1.0 - abs(dot(n, to_eye)), v.uv.y);
+    }
     out.world = wp;
     out.clip = position_world_to_clip(atmo_fold(wp, view.world_from_view));
     return out;
@@ -285,6 +293,19 @@ fn fragment(in: HyperVarying, @builtin(front_facing) front: bool) -> @location(0
         let r = length(in.local.xy);
         let c = mix(hyper.magenta.rgb, hyper.cyan.rgb, r) * (1.0 - smoothstep(0.2, 1.0, r)) * 0.9 * awake();
         return vec4<f32>(c * atmo_fade(in.world, cam), 0.0);
+    }
+    if in.kind == K_COLOSSUS {
+        // Colosse (C9) : bord lumineux, lignes de balayage qui montent, dissolution par tranches de 12 m, chaque tranche
+        // s'éteint en fondu (jamais un éclat). La brume ne l'efface pas : il l'éclaire.
+        let height = max(in.world.y - hyper.colossus.z, 0.0);
+        let band = floor(height / 12.0);
+        let h = h11(band * 1.37 + 0.5);
+        let keep = smoothstep(h, h + 0.12, hyper.colossus.x * 1.12);
+        let rim = pow(clamp(in.uv.x, 0.0, 1.0), 2.5);
+        let scan = 0.65 + 0.35 * sin(height * 0.9 - hyper.frame.x * 5.0);
+        let tint = mix(hyper.cyan.rgb, hyper.magenta.rgb, clamp(height / 400.0, 0.0, 1.0));
+        let c = tint * (0.08 + 1.1 * rim) * scan * keep * hyper.colossus.y;
+        return vec4<f32>(c * (0.35 + 0.65 * atmo_fade(in.world, cam)), 0.0);
     }
     if in.kind == K_ARC {
         let core = exp(-pow(in.local.y * 2.0 / 0.25, 2.0));

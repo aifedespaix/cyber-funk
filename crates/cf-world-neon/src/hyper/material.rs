@@ -52,6 +52,8 @@ pub enum Kind {
     /// Fond du tube : un disque de la couleur de sa brume, posé à la portée de coupe quand aucune bouche n'est en vue
     /// (sinon le ciel se verrait par le bout du tube coupé).
     Cap = 9,
+    /// Capsule du colosse holographique (C9, DA §5 idée n° 5), additive.
+    Colossus = 10,
 }
 
 /// Le tag d'une pièce : sorte, graine (8 bits), tramage (4 bits).
@@ -91,6 +93,8 @@ pub struct HyperParams {
     pub sun: Vec4,
     /// xy : l'origine flottante modulo la maille de la grille de sol (x, z).
     pub origin: Vec4,
+    /// Colosse (C9). x : part des tranches encore là, y : lumière (0..1), z : altitude de ses pieds (repère rendu).
+    pub colossus: Vec4,
 }
 
 /// L'histoire de la ville-spectrogramme (64 temps × 32 bandes) et le spectre de l'image.

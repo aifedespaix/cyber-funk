@@ -61,6 +61,8 @@ pub struct HyperState {
     pub presence: f32,
     /// Zone de la rangée de la caméra.
     pub cam_zone: Option<Zone>,
+    /// Uniforme du colosse (C9), écrit par `colossus_sys` avant ce système.
+    pub colossus: Vec4,
     /// Le dernier temps vu (le temps musical de la grille).
     last_beat: f64,
     /// Rangée de la caméra à l'image précédente : un saut (coupe de plan, téléportation) pose la présence d'un coup.
@@ -239,6 +241,7 @@ pub fn update_hyper(
         slow,
     );
     params.tube.x = cut as f32;
+    params.colossus = state.colossus;
     let mut history = HyperHistory::default();
     let mut rows = [[0.0; 4]; HISTORY_VEC4];
     state.spectro.write_uniform(&mut rows);
@@ -313,5 +316,6 @@ fn params(
             0.0,
             0.0,
         ),
+        colossus: Vec4::ZERO,
     }
 }

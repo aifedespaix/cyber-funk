@@ -77,7 +77,16 @@ fn tout_ce_que_le_monde_dessine_est_dans_la_couche_monde() {
         // + 1 : les poussières d'ambiance (C3, une entité créée au démarrage).
         // + 2 : les deux fonds de tube d'Hyper-Transit (C7).
         // + 1 : la cape Verlet des tenues (C8, une entité créée au démarrage, cachée sans porteur).
-        2 + 6 + 2 + 1 + 2 + 1 + cf_world_neon::weather::haze::LAYERS.len() + pools + gantry,
+        // + 15 : les capsules du colosse holographique (C9, créées au démarrage, cachées).
+        2 + 6
+            + 2
+            + 1
+            + 2
+            + 1
+            + cf_world_neon::hyper::colossus::BONES
+            + cf_world_neon::weather::haze::LAYERS.len()
+            + pools
+            + gantry,
         "la route, le point suivi, les arches, la pluie, la brume, les poussières, les voiles de brume basse et les pools : {found:?}"
     );
     for (name, layers) in &found {

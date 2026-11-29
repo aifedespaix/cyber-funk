@@ -14,6 +14,8 @@ use crate::audio::{FilteredSignals, Stage, VisualDensity};
 
 /// Identifiant d'idée du pli.
 pub const IDEA_FOLD: &str = "rupture:fold";
+/// Bail de l'idée auprès du budget de mise en scène (s), renouvelé à chaque image.
+const IDEA_LEASE_S: f64 = 1.0;
 /// Temps de montée jusqu'à `κ_max`.
 pub const RISE_BEATS: f64 = 32.0;
 /// Ressort du retour : fréquence (Hz) et amortissement (DA §4.1, impact).
@@ -122,7 +124,6 @@ pub fn drive_fold(
     density: Option<Res<VisualDensity>>,
     signals: Option<Res<FilteredSignals>>,
     show: Option<Res<crate::CurrentShowFx>>,
-    features: Option<Res<crate::AudioFeatures>>,
     mut stage: Option<ResMut<Stage>>,
     mut driver: Local<FoldDriver>,
     mut fold: ResMut<WorldFold>,
@@ -138,8 +139,8 @@ pub fn drive_fold(
         predrop: density.predrop,
         allowed: show.as_deref().is_none_or(|s| !s.0.breathing),
     };
-    let bpm = features.as_deref().and_then(|f| f.0.bpm).unwrap_or(120.0).max(30.0);
-    let bar_s = 240.0 / f64::from(bpm);
+    // Bail de l'idée : renouvelé à chaque image tant que le pli vit, sa durée n'a pas besoin du tempo.
+    let bar_s = IDEA_LEASE_S;
     let busy = driver.busy();
     let ended = driver.update(&input, &mut |_| {
         stage
