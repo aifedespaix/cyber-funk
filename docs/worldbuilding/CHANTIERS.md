@@ -260,10 +260,10 @@ visuelle `Δ`.
 
 **Acceptation**
 
-- [ ] Chaque événement : test de déclenchement, de cooldown et de limiteur sur signaux synthétiques.
-- [ ] Test de formule de la portée de vue en tunnel courbe ; aucune entité extérieure active au milieu du tunnel.
-- [ ] Budgets de P2 §3.4 tenus ; aucun chargement d'asset ni compilation de shader pendant le show (préchargement).
-- [ ] Captures `docs/captures/C7/` : intérieur, bouche, extérieur, un événement.
+- [x] Chaque événement : test de déclenchement, de cooldown et de limiteur sur signaux synthétiques.
+- [x] Test de formule de la portée de vue en tunnel courbe ; aucune entité extérieure active au milieu du tunnel.
+- [x] Budgets de P2 §3.4 tenus ; aucun chargement d'asset ni compilation de shader pendant le show (préchargement).
+- [x] Captures `docs/captures/C7/` : intérieur, bouche, extérieur, un événement.
 
 ---
 
@@ -333,7 +333,7 @@ Statuts : ⬜ à faire · 🟨 en cours (le journal dit où reprendre) · ✅ te
 | R1 | Contrat rythmique : qui lit quoi (phase, coups, énergie) et branchement des effets existants | ✅ | 2026-11-22 | `docs/rythme.md`. Cliquet `rhythm_contract.rs`. Voir le journal R1. |
 | R2 | Sonde de test : CLI/MCP (lancer, envoyer une `Action`, capturer, mesurer, lire le journal) et test de synchronisation musique/image | ✅ | 2026-11-22 | `docs/sonde.md`. Premier relevé (Chase, 20 s) : 54 kicks, 0 ms, verdict `Ok`, borne basse à une image près ; seuils 60/25/40 non validés. Voir le journal R2. |
 | C5+C6 | Ville : distribution, archétypes **et** habillage (un seul lot, même moteur de quartiers) | ✅ | voir `git log` (« C5+C6 ») | Matériel cible : cadence avec ~450 sockets habillés en Ruche (les visuels sont calculés par pixel, G02 fait 80 échantillons), lisibilité des enseignes à 20 m, bloom des hologrammes et des tags laser, ressenti des extinctions limitées. Écarts consignés au journal (superquadrique, balancement des câbles, faisceaux de la Ruche, phase propre des balises, police des enseignes). |
-| C7 | Tunnel, événements, LOD et culling | 🟨 | — | En cours (session du 2026-11-29), voir le journal. |
+| C7 | Tunnel, événements, LOD et culling | ✅ | voir `git log` (« C7 ») | Matériel cible : coût GPU du tube (3 tubes de 768 triangles par rangée, nervures et néons calculés par pixel), lisibilité des anneaux de lumière à 20 m de l'écran, ressenti de la courbure saturée et de l'hyperdrive, éclats EV1/EV2/EV5, arcs EV3 et stroboscope **avec un spectacle** (les captures sont sans spectacle : le limiteur coupe tout éclat), fondu tramé des câbles en mouvement. Écarts consignés au journal (vitesse de la voiture non verrouillée, coup de FOV, LOD de la ville C5, silhouettes C5, cône réduit aux rangées). |
 | C8 | Personnages et tenues | ⬜ | — | À rejuger après le choix du concept : le lecteur de GLB est statique, pas d'animation de squelette. |
 | C9 | Mise en scène et signatures | ⬜ | — | Après R1 (la caméra lit le contrat rythmique). |
 
@@ -355,6 +355,65 @@ Ordre : R1 → R2 → C5+C6 → C7 → C9 → C8 (C8 selon le concept).
 
 Une entrée par session, la plus récente en haut : date, chantier, ce qui est fait, décisions prises, critères
 non tenus et pourquoi, point de reprise si le chantier reste 🟨.
+
+### 2026-11-29 · C7 Tunnel « Hyper-Transit », événements, LOD et culling · ✅
+
+**Fait**
+- Quartier du moteur existant : `DistrictKind::Tunnel` (`cf-show`, `COUNT = 7`, libellé « Hyper-Transit », déclencheur
+  `district:tunnel`), penchant du gouverneur `intensité × (0,5 + 0,5·aigus)`, six étalonnages (`district_grades.ron`,
+  test de luminance voisine tenu). Ses rangées n'ont ni couronnes ni bâtiments procéduraux ; `hyper/` les habille.
+- `scenery/districts.rs` : `DistrictPlan::span_at` (quartier, **origine** et dégradé d'origine, début du suivant) ; l'origine
+  survit à l'élagage du plan, les bouches ne bougent donc jamais sous une rangée vivante (test).
+- `hyper/layout.rs` : après le dégradé, 8 rangées de plaine, puis tube de 72 rangées (1 872 m) et plaine de 24 rangées en
+  alternance ; le segment suivant ferme le tube par une bouche. Tube octogonal/hexagonal de rayon 30 m, axe à 25 m.
+- `hyper/sight.rs` : `d_max = √(R_c·w − w²/4) + √(2·R_c·w)` avec `R_c = 1/(2κ)` (894 m au repos, 515 m en hyperdrive),
+  coupe `min(d_max, FogReach)` ; dans le tube la ville et la plaine sont coupées sauf bouche en vue ; dehors l'intérieur se
+  réduit à la coque et à une carte émissive à 2 rangées de la bouche. `hyper/cull.rs` l'applique aux racines des tronçons,
+  aux nervures et à la carte, cache les arches de Sillage au cœur du tube et pose deux **fonds de tube** (disques couleur de
+  brume) à la portée de coupe quand aucune bouche n'est en vue (sinon le ciel se voyait par le bout coupé).
+- EV1–EV5 (`hyper/trigger.rs`, `hyper/events.rs`) : bascule de Schmitt sur un score normalisé (minimum des clauses, 15 %
+  d'hystérésis), maintien, quantification au temps ou à la mesure, cooldown en temps musicaux ; tout éclat par le limiteur.
+  Inscrits au catalogue (famille « Hyper-Transit », `hyper:cascade|hyperdrive|arcs|apnea|overload`, lancés par
+  `Action::Trigger`). EV4 écrit enfin `AtmosphereLook::apnea` (crochet laissé par C3), seulement dans le quartier.
+- `hyper/speed.rs` : `v*` intégrée, lissée, rattrapée sur la grille (PLL) ; `hyper/spectrogram.rs` : 64 temps × 32 bandes.
+- Rendu : `HyperMaterial` (`hyper.wesl` + `hyper_horizon.wesl` + `atmosphere.wesl`), sortes de pièce dans le `MeshTag`.
+  Tube (section `mix(r6, r8, E_s)`, respiration par l'onde de kick et les basses, torsion, courbure), nervures, anneaux de
+  lumière et chenillard `I(z)`, néons d'arêtes ; plaine : grille de sol `fwidth`, pylônes, câbles, arcs bruités, générateur
+  plasma (tore, rayon mineur modulé, FM, charge `Q²`) ; horizon dans la couche de fond : soleil à bandes, lueur,
+  **ville-spectrogramme** (16 plans de silhouettes, du temps le plus récent au plus ancien, `H = H0·(0,3 + S)`).
+- LOD (`cf-render/culling/projected.rs`) : `px = R·h/(d·tan(fov/2))`, seuils 250/60/8, hystérésis de 15 %, fondu de 0,3 s
+  qui ne démarre jamais pendant un kick ; appliqué aux câbles de la plaine (sortie sous 2 px, tramage dans les bits 12..15
+  du tag pendant le fondu seulement).
+- Preuves : une trentaine de tests unitaires (`hyper::*`, `culling::projected`), test d'App `tests/hyper_transit.rs` (aucune entité créée
+  sur 1,2 km, au milieu du tube toutes les racines extérieures sont cachées, aucun `NoFrustumCulling`), budgets du palier bas
+  sur la pire fenêtre (plaine : 86 pylônes, 172 câbles ; tube : 196 k triangles), test de C5 toujours vert.
+- Captures regardées (`docs/captures/C7/`, `city_demo`, scènes 22 à 26) : `22-tube` (intérieur), `23-bouche` (la plaine, la
+  bouche et sa carte, le soleil, la grille), `24-plaine` (générateur, pylônes, câbles, horizon-spectrogramme), `25-apnee`
+  (EV4 : plaine éteinte, plasma et horizon à 20 %), `26-hyperdrive` (EV2 : courbure ×3, fond de tube).
+
+**Décisions et écarts**
+- Vitesse « verrouillée au tempo » : la voiture garde son allure (le pilote, les cascades et le trafic la lisent) ; ce sont
+  les anneaux de **lumière** peints sur le tube qui défilent à `v*` autour d'elle (le shader les décale de `s − s_caméra`).
+  L'étirement d'EV2 porte aussi sur ce réseau, pas sur la géométrie (sinon l'`Aabb` devrait couvrir trois fois la distance).
+- Courbure : `κ = κ0·(sin 2π·temps/16, cos 2π·temps/32)` (la formule `φ_bar/4` saute à chaque mesure), saturée à ±15 m de
+  côté et 10 m vers le bas (la route reste droite et ne perce jamais la paroi ni le plafond au-dessus de l'étage 6). La
+  coupe prend `κ0` comme borne basse de `|κ|`, et la brume du tube atteint 95 % à la portée de coupe.
+- Cône (œil, contour de la bouche) réduit à la rangée entière : une rangée couvre toute la largeur. Les enseignes de route,
+  le trafic et les repères ne sont pas coupés dans le tube (seules les rangées et les arches le sont).
+- Signaux : `z(F_B) = z_pb`, `z(F_H) = z_tr`, centroïde = brillance, `E_f`/`E_s` = moyennes de `loud` (0,3 s, 4 s). EV3 « 3
+  temps sur 4 » = part moyenne sur 4 temps ≥ 0,75. EV2 reste armé 8 mesures après sa condition (au drop, les basses
+  reviennent justement). Stroboscope `m = floor(180/BPM)` pendant EV2. Un limiteur partagé pour les éclats du tube (ils
+  couvrent l'image entière), un pour les arcs. La décharge EV5 a lieu même refusée ; seul son éclat est limité.
+- Plasma : FM lente (0,11 Hz et 0,07 Hz) pour rester loin d'un clignotement. Câbles : parabole de même flèche (pas
+  `catenary.rs`), sans balancement. Le tube n'a pas de passage de profondeur (il n'occulte pas par la pyramide).
+- Non fait, consigné : coup de FOV `Δ ≤ 6°` (la focale appartient au réalisateur) ; LOD par taille projetée de la ville C5
+  (elle garde la coupe de brume et la portée par qualité) et silhouettes d'horizon fusionnées par tronçon de C5 (l'horizon
+  d'Hyper-Transit, lui, est un seul maillage) ; points de C5 inchangés : occlusion du score de visibilité (0), 16 320 pièces
+  cachées du pool, requêtes de collision jusqu'à ~160 m ; parois du tube sans boîte de collision (la voiture vole dedans).
+
+**Non vérifié (rendu logiciel)** : cadence et coût GPU, bloom, couleurs sur projecteur ; éclats EV1/EV2/EV5, arcs EV3 et
+stroboscope à l'image (sans spectacle le limiteur les coupe : ils sont prouvés par les tests), fondu tramé des câbles et
+défilement des anneaux en mouvement.
 
 ### 2026-11-29 · C5+C6 Ville procédurale · ✅
 

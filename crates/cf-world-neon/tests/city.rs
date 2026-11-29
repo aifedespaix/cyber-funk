@@ -58,6 +58,12 @@ fn visible_pieces(app: &mut App) -> usize {
         .count()
 }
 
+/// Pièces d'Hyper-Transit (C7) par tronçon : paroi, nervures, carte, plaine, câbles, arcs, tore.
+const HYPER_PARTS: usize = {
+    let c = cf_world_neon::hyper::plan::CAPACITY;
+    (c[0] + c[1] + c[2] + c[3] + c[4] + c[5] + c[6]) as usize
+};
+
 #[test]
 fn les_pieces_sont_dans_la_couche_monde_et_coupees_a_la_brume() {
     let mut app = city(-1234.5, 0.0);
@@ -77,7 +83,7 @@ fn les_pieces_sont_dans_la_couche_monde_et_coupees_a_la_brume() {
     }
     assert_eq!(
         n,
-        CHUNKS * (MAX_PARTS + MAX_CITY_PARTS),
+        CHUNKS * (MAX_PARTS + MAX_CITY_PARTS + HYPER_PARTS),
         "toutes les pièces préallouées portent la couche et la plage"
     );
 }
@@ -128,7 +134,7 @@ fn les_pieces_d_un_troncon_sont_celles_de_sa_rangee() {
     assert!(shown > 5, "une rangée a des tours ({shown})");
     assert_eq!(
         app.world().resource::<StreamStats>().pieces_pooled as usize,
-        CHUNKS * (MAX_PARTS + MAX_CITY_PARTS)
+        CHUNKS * (MAX_PARTS + MAX_CITY_PARTS + HYPER_PARTS)
     );
 }
 

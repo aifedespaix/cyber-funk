@@ -157,6 +157,7 @@ impl Plugin for NeonWorldPlugin {
             BeamsPlugin,
             DropFxPlugin,
             intro::IntroPlugin,
+            hyper::HyperPlugin,
         ))
         // Après les plugins du monde : l'atmosphère recopie son bloc dans leurs matériaux.
         .add_plugins(AtmospherePlugin)

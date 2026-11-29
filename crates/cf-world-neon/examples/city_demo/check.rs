@@ -73,6 +73,26 @@ fn force_district(
     }
 }
 
+/// Hyper-Transit (C7) : la ville-spectrogramme reçoit 64 temps d'un spectre qui balaie les bandes (la démo n'a pas de
+/// musique), puis l'événement de la scène est lancé.
+fn enter_hyper(scene: &crate::scenes::Scene, hyper: Option<&mut cf_world_neon::hyper::systems::HyperState>) {
+    let Some(hyper) = hyper else { return };
+    for b in 0..65 {
+        let spectrum = std::array::from_fn(|i| {
+            let x = i as f32 / 31.0;
+            (0.5 + 0.5 * (x * 9.0 - b as f32 * 0.4).sin()) * (1.0 - 0.5 * x)
+        });
+        hyper.spectro.update(&spectrum, f64::from(b), 0.5);
+    }
+    if let Some(k) = scene.event {
+        let input = cf_world_neon::hyper::HyperInput {
+            beat: scene.beat,
+            ..cf_world_neon::hyper::HyperInput::default()
+        };
+        hyper.events.force(k, &input);
+    }
+}
+
 #[allow(clippy::too_many_arguments, reason = "un exemple : chaque réglage a sa ressource")]
 pub(crate) fn run_check(
     mut commands: Commands,
@@ -87,6 +107,7 @@ pub(crate) fn run_check(
     mut exit: MessageWriter<AppExit>,
     mut world: ResMut<cf_world_neon::NeonWorld>,
     mut stream: ResMut<cf_render::ChunkStream<cf_world_neon::NeonWorld>>,
+    mut hyper: Option<ResMut<cf_world_neon::hyper::systems::HyperState>>,
 ) {
     let start = *check.start.get_or_insert_with(Instant::now);
     check.hues.get_or_insert_with(|| palette_hues(&palette));
@@ -134,6 +155,7 @@ pub(crate) fn run_check(
             if let Some(kind) = scene.district {
                 force_district(&mut world, &mut stream, kind);
             }
+            enter_hyper(&scene, hyper.as_deref_mut());
             let mut signals = FilteredSignals::default().with(Target::Puddles, scene.puddles);
             // Un spectre en pente (graves forts, aigus faibles), pour les façades égaliseur (C4).
             for (i, band) in signals.spectrum.iter_mut().enumerate() {

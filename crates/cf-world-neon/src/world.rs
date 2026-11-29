@@ -39,6 +39,8 @@ pub struct NeonWorld {
     /// Famille des pavés d'immeubles, connue après [`World::setup`].
     family: Option<ArchetypeId>,
     city_family: Option<ArchetypeId>,
+    /// Les familles du quartier Hyper-Transit (C7), connues après [`World::setup`] (absentes sans rendu).
+    hyper: Option<crate::hyper::plan::HyperFamilies>,
     /// La ville (immeubles et arches) est affichée. Faux : la route seule, comme les captures de référence de la route.
     city: bool,
 }
@@ -58,6 +60,7 @@ impl NeonWorld {
             scenery: SceneryConfig::default(),
             family: None,
             city_family: None,
+            hyper: None,
             city: true,
         }
     }
@@ -217,6 +220,8 @@ impl World for NeonWorld {
             ),
         );
         self.city_family = Some(city_family);
+        // Hyper-Transit (C7) : ses familles, ses matériaux et son horizon.
+        self.hyper = crate::hyper::setup::setup(ecs, pieces, &mesh);
         let arches = ArchPool::spawn(ecs, &mesh, &material);
         ecs.insert_resource(arches);
         // Les projecteurs holographiques (X-12) : douze emplacements cachés, leur matériau vient avec le shader.
@@ -244,6 +249,10 @@ impl World for NeonWorld {
     fn plan_chunk(&self, chunk: &ChunkInfo, plan: &mut ChunkPlan) {
         if let (true, Some(family)) = (self.city, self.family) {
             scenery::plan_row(chunk.index, &self.scenery, family, self.city_family, plan);
+            if let Some(hyper) = &self.hyper {
+                let zone = crate::hyper::zone_at(self.scenery.districts(), chunk.index);
+                crate::hyper::plan::plan_hyper_row(chunk.index, zone, hyper, plan);
+            }
         }
     }
 
