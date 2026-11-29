@@ -17,7 +17,7 @@ Mis à jour au fil de la session. Détail : `docs/worldbuilding/CHANTIERS.md` (c
 | C7 Tunnel, événements, LOD et culling | ✅ (6996f6b) | Quartier `Tunnel` (tube 1,9 km / plaine), 5 événements EV1-EV5 sous limiteur (`hyper:*`), portée de vue coupée par la brume, LOD des câbles, captures `docs/captures/C7`. Ouverts : occlusion, pool de 16 320 pièces, collisions ~160 m, pas de coup de focale, LOD pas appliqué à la ville C5. |
 | C8 Personnages et tenues | ✅ (3c0a2c1) | Concept tranché : pas de foule ni squelette ; 10 tenues = variantes du matériau des pilotes (coutures lumineuses procédurales), rubans de tissu au vertex, une cape Verlet. Sous limiteur. Captures `docs/captures/C8`. Non faits : vapeur du masque, pistons, clous LED, visage étoilé. À juger : lisibilité à 20 m ; motos presque blanches dans `outfit_demo` (éclairage de démo ?). |
 | C9 Mise en scène et signatures | ✅ (d43df52) | Caméra bornée (60°/s, 180°/s²), tremblement, coup de focale + FOV d'hyperdrive, budget de mise en scène (`cf-show/src/stage.rs`), balayage temporel, pli du monde, colosse holographique. Captures `docs/captures/C9`. À juger : ~55 recalages de caméra / 10 min, lisibilité du colosse. |
-| Vague d'amélioration | en cours | revue critique C5-C9 ; points ouverts (pool de 16 320 pièces, collisions ~160 m, culling dans le tube, LOD ville) |
+| Vague d'amélioration | ✅ (42ed608) | Pool 16 320 → 9 600 pièces ; collisions ÷10 à ÷50 (Ruche 530 → 11 µs) ; trafic/enseignes/repères coupés dans le tube ; paroi du tube solide ; LOD de la ville (−35 % de pièces en Ruche) ; occlusion des façades (1 440 / 5 586). Non fait : silhouettes d'horizon (exigerait d'allouer en show). |
 | Tâches J ouvertes + corrections de revue | ✅ poussé (82231eb) | J8-03 éditeur de looks ✅, J3-05 OSC ✅, J3-04 Link partiel (test réel à faire), J9-01 verdict `--soak-report` (6 h réelles à faire) ; corrections `collides`, `dj_on_ads`, cascades opérateur ✅. Détail : `docs/ETAT-TACHES-J.md` |
 
 ## Revue critique du lot J (a2ce9eb)
@@ -58,3 +58,9 @@ Suites faites (9f1453a) : budget de mise en scène remis à zéro à la passatio
 
 Voir la dernière colonne du tableau d'état de `CHANTIERS.md` (cadence, bloom, couleurs projecteur, vraie entrée
 audio, MIDI réel, Link sur réseau local).
+
+## Branches à supprimer à la main
+
+`wip/C5-C6-ville`, `wip/taches-J`, `wip/revue-J`, `wip/C7-tunnel`, `wip/C9-mise-en-scene`, `wip/revue-C8-C9`,
+`wip/suites-revue-C8-C9`, `wip/ameliorations-perf` : sauvegardes de reprise, tout leur contenu utile est dans `main`
+(la suppression automatique a été refusée par le garde-fou).
