@@ -358,6 +358,13 @@ Ordre : R1 → R2 → C5+C6 → C7 → C9 → C8 (C8 selon le concept).
 Une entrée par session, la plus récente en haut : date, chantier, ce qui est fait, décisions prises, critères
 non tenus et pourquoi, point de reprise si le chantier reste 🟨.
 
+### 2026-11-29 · C9 Mise en scène et signatures · 🟨 (en cours)
+
+**Fait** : `cf-cinema/src/camera/` (finition entre le réalisateur et le rig : bornes angulaires, focale, tremblement,
+coup de focale, accent FOV de l'hyperdrive), repères `Beat/Bar/Phrase` calés sur la grille quand elle est fiable.
+**Point de reprise** : budget de simultanéité et « une idée par phrase » (`cf-show`), puis balayage temporel, pli du
+monde, colosse, captures, passe de cohérence DA §0.
+
 ### 2026-11-29 · C8 Personnages et tenues · ✅
 
 **Décision de concept (déléguée par le propriétaire) et raison.** Pas de foule, pas de squelette : le lecteur de GLB ne
