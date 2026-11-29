@@ -64,7 +64,12 @@ fn step_slit(
     mut stage: Option<&mut Stage>,
     forced: Option<f32>,
 ) -> super::slit::SlitFrame {
-    let beat = signals.map_or(0.0, |s| if s.grid_trust >= 0.5 { s.grid_beat } else { s.kick_beat });
+    // L'horloge continue : la grille et les kicks ne comptent pas les mêmes temps ; sauter de l'un à l'autre au seuil de
+    // confiance laissait un épisode « en cours » des centaines de temps, ou le coupait net.
+    let beat = match signals {
+        Some(s) => slit.clock.step_signals(s),
+        None => slit.clock.beat(),
+    };
     let input = SlitInput {
         dt,
         beat,
@@ -238,5 +243,44 @@ pub(super) fn update_postfx(
             }
             (false, None) => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::postfx::slit::SlitScan;
+
+    /// Revue C8-C9 : un épisode déclenché sur la grille (500 temps) puis lu sur les kicks (40 temps) quand la confiance
+    /// hésite restait « en cours » jusqu'à ce que les kicks rattrapent la grille (des minutes de capture, aucun nouvel
+    /// épisode). Avec l'horloge continue, il finit à l'heure.
+    #[test]
+    fn le_balayage_finit_a_l_heure_quand_la_confiance_hesite() {
+        let mut slit = SlitScan::default();
+        let dt = 1.0 / 60.0;
+        let (mut started, mut late) = (false, 0);
+        for i in 0..(60 * 40) {
+            let t = f64::from(i) * f64::from(dt);
+            let trust = if t < 3.0 || (t * 2.0).floor() as i64 % 2 == 0 {
+                0.9
+            } else {
+                0.3
+            };
+            let mut signals = FilteredSignals::default();
+            signals.grid_beat = 500.0 + t * 2.0;
+            signals.kick_beat = 40.0 + t * 2.0;
+            signals.grid_trust = trust;
+            let mut features = cf_analysis::AudioFeatures::default();
+            features.bpm = Some(120.0);
+            features.z_tr = if t < 3.0 { 3.0 } else { 0.0 };
+            let audio = AudioFeatures(features);
+            let frame = step_slit(&mut slit, dt, Some(&signals), Some(&audio), 0, 0, true, None, None);
+            started |= frame.capture;
+            if t > 20.0 && frame.capture {
+                late += 1;
+            }
+        }
+        assert!(started, "le balayage n'est jamais parti");
+        assert_eq!(late, 0, "capture encore en cours après 20 s");
     }
 }

@@ -102,16 +102,45 @@ pub struct RuptureOverride {
 /// Avance l'horloge et la phrase du budget de mise en scène.
 fn update_stage(time: Res<Time<Real>>, signals: Res<FilteredSignals>, mut stage: ResMut<Stage>) {
     stage.now = time.elapsed_secs_f64();
-    let beat = if signals.grid_trust >= 0.5 {
-        signals.grid_beat
+    stage.phrase = phrase(&signals);
+}
+
+/// Numéro de la phrase (16 temps) : sur l'horloge de danse, qui ne saute ni ne recule quand la confiance dans la
+/// grille passe le seuil. Lire la grille ou les kicks selon `grid_trust ≥ 0,5` faisait sauter la phrase (la grille
+/// compte les silences, pas les kicks) : « une idée par phrase » ne tenait plus quand la confiance hésitait.
+fn phrase(signals: &FilteredSignals) -> u64 {
+    let beat = signals.dance_beat();
+    if beat.is_finite() {
+        (beat.max(0.0) / 16.0).floor() as u64
     } else {
-        f64::from(signals.kick_count)
-    };
-    stage.phrase = (beat.max(0.0) / 16.0).floor() as u64;
+        0
+    }
 }
 
 fn publish_density(show: Option<Res<CurrentShow>>, mut density: ResMut<VisualDensity>) {
     if let Some(show) = show {
         density.0 = show.0.density;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// La grille compte 500 temps, les kicks 40 : une confiance qui hésite autour de 0,5 ne change pas de phrase.
+    #[test]
+    fn la_phrase_ne_saute_pas_quand_la_confiance_hesite() {
+        let mut s = FilteredSignals::default();
+        s.grid_beat = 500.0;
+        s.kick_count = 40;
+        s.dance = 100.0;
+        let mut seen = Vec::new();
+        for trust in [0.49, 0.51, 0.2, 0.9] {
+            s.grid_trust = trust;
+            seen.push(phrase(&s));
+        }
+        assert!(seen.iter().all(|p| *p == 6), "{seen:?}");
+        s.dance = f64::NAN;
+        assert_eq!(phrase(&s), 0);
     }
 }

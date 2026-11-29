@@ -12,6 +12,7 @@
 //! La matrice par défaut (`default_routing.ron`) reproduit P2 §2.3 ; on peut la remplacer par un fichier
 //! ([`RoutingMatrix::load`]), validé au chargement.
 
+mod beat_clock;
 mod chain;
 mod engine;
 mod matrix;
@@ -20,6 +21,7 @@ mod signals;
 mod trust;
 mod types;
 
+pub use beat_clock::BeatClock;
 pub use engine::RoutingEngine;
 pub use matrix::{RoutingError, RoutingMatrix};
 pub use plugin::{RoutingPlugin, RuptureOverride, Stage, VisualDensity};

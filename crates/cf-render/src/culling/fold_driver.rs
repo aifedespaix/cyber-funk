@@ -10,7 +10,7 @@ use cf_show::density::DensityBand;
 use cf_show::stage::FxFamily;
 
 use super::fold::{FoldTuning, WorldFold};
-use crate::audio::{FilteredSignals, Stage, VisualDensity};
+use crate::audio::{BeatClock, FilteredSignals, Stage, VisualDensity};
 
 /// Identifiant d'idée du pli.
 pub const IDEA_FOLD: &str = "rupture:fold";
@@ -23,6 +23,8 @@ const RETURN_HZ: f32 = 1.0;
 const RETURN_ZETA: f32 = 0.4;
 /// Le retour est fini sous ces seuils (part de `κ_max`, et par seconde).
 const REST: f32 = 2e-3;
+/// Pas d'intégration maximal (s), « stable aux pas de 50 ms ».
+const MAX_DT_S: f32 = 0.05;
 
 /// Phase du pli.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -74,7 +76,13 @@ impl FoldDriver {
     /// Avance d'une image. `may_start(secondes)` est consulté au début d'une montée ; `on_end` est appelé quand le
     /// monde est revenu à plat.
     pub fn update(&mut self, input: &FoldInput, may_start: &mut dyn FnMut(f64) -> bool) -> bool {
-        let dt = input.dt.max(0.0);
+        // Le ressort semi-implicite n'est stable que sous `dt < 2/ω ≈ 0,32 s` : une suite d'images longues (gel, capture
+        // de répétition) faisait croître la vitesse sans borne jusqu'au NaN. Au-delà de `MAX_DT_S`, le pli ralentit.
+        let dt = if input.dt.is_finite() {
+            input.dt.clamp(0.0, MAX_DT_S)
+        } else {
+            0.0
+        };
         let mut ended = false;
         match self.phase {
             Phase::Flat => {
@@ -85,7 +93,9 @@ impl FoldDriver {
             Phase::Rising { since } => {
                 let u = ((input.beat - since) / RISE_BEATS).clamp(0.0, 1.0) as f32;
                 let target = ease_in_out_cubic(u);
-                self.velocity = if dt > 0.0 { (target - self.amount) / dt } else { 0.0 };
+                if dt > 1e-4 {
+                    self.velocity = (target - self.amount) / dt;
+                }
                 self.amount = target;
                 if !(input.rising || input.predrop) || !input.allowed {
                     self.phase = Phase::Returning;
@@ -125,13 +135,15 @@ pub fn drive_fold(
     signals: Option<Res<FilteredSignals>>,
     show: Option<Res<crate::CurrentShowFx>>,
     (mut stage, forced): (Option<ResMut<Stage>>, Option<Res<crate::audio::RuptureOverride>>),
-    mut driver: Local<FoldDriver>,
+    (mut driver, mut clock): (Local<FoldDriver>, Local<BeatClock>),
     mut fold: ResMut<WorldFold>,
 ) {
     let density = density.map_or_else(Default::default, |d| d.0);
-    let beat = signals
-        .as_deref()
-        .map_or(0.0, |s| if s.grid_trust >= 0.5 { s.grid_beat } else { s.kick_beat });
+    // L'horloge continue : lire la grille ou les kicks selon le seuil de confiance faisait sauter la montée (revue C8-C9).
+    let beat = match signals.as_deref() {
+        Some(s) => clock.step_signals(s),
+        None => clock.beat(),
+    };
     let input = FoldInput {
         dt: time.delta_secs(),
         beat,
@@ -202,6 +214,24 @@ mod tests {
         let min = down.iter().copied().fold(f32::MAX, f32::min);
         assert!((-0.3..-0.05).contains(&min), "rebond sous-amorti attendu : {min}");
         assert!(!d.busy() && d.amount() == 0.0, "le pli revient à plat");
+    }
+
+    /// Revue C8-C9 : à 2 images par seconde (gel, capture de répétition), le ressort du retour divergeait jusqu'au NaN.
+    #[test]
+    fn des_images_longues_ne_font_pas_diverger_le_retour() {
+        let mut d = FoldDriver::default();
+        run(&mut d, 1000, 0, true, false);
+        for i in 0..400 {
+            let input = FoldInput {
+                dt: 0.5,
+                beat: 100.0 + f64::from(i),
+                ..FoldInput::default()
+            };
+            d.update(&input, &mut |_| true);
+            assert!(d.amount().is_finite() && d.velocity.is_finite(), "image {i}");
+            assert!((-0.3..=1.0).contains(&d.amount()));
+        }
+        assert!(!d.busy(), "le pli revient à plat");
     }
 
     #[test]
