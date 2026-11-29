@@ -248,7 +248,7 @@ fn instantane_d_un_troncon_par_quartier() {
 fn budgets_de_p2_tenus_aux_trois_paliers() {
     use super::archetypes::compose;
     use super::dressing::dress;
-    use super::dressing::place::CABLE_WIDTH_M;
+    use super::dressing::place::{CABLE_SEGMENTS, CABLE_WIDTH_M};
     use super::row::frame_of;
     // (palier, niveau de qualité, bâtiments, sockets, câbles, triangles)
     let tiers = [
@@ -279,7 +279,7 @@ fn budgets_de_p2_tenus_aux_trois_paliers() {
                         .iter()
                         .filter(|p| (p.size[0] - CABLE_WIDTH_M).abs() < 1e-6 && p.size[2] > p.size[0])
                         .count();
-                    c[2] += cable_segments.div_ceil(super::dressing::place::CABLE_SEGMENTS);
+                    c[2] += cable_segments.div_ceil(CABLE_SEGMENTS);
                     c[3] += 12 * parts.city_parts().len();
                 }
                 for k in 0..4 {

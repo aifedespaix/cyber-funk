@@ -199,11 +199,11 @@ visuelle `Δ`.
 
 **Acceptation**
 
-- [ ] `proptest` : aucun archétype répété dans un voisinage 5×5 ; une cellule régénérée seule est identique.
-- [ ] `proptest` : aucune emprise ne coupe un canal de circulation.
-- [ ] `insta` : un tronçon à graine fixe par quartier.
-- [ ] Aucune création d'entité en régime établi (réserves du streaming) ; aucun `NoFrustumCulling`.
-- [ ] Captures `docs/captures/C5/` : une vue par quartier.
+- [x] `proptest` : aucun archétype répété dans un voisinage 5×5 ; une cellule régénérée seule est identique.
+- [x] `proptest` : aucune emprise ne coupe un canal de circulation.
+- [x] `insta` : un tronçon à graine fixe par quartier.
+- [x] Aucune création d'entité en régime établi (réserves du streaming) ; aucun `NoFrustumCulling`.
+- [ ] Captures `docs/captures/C5/` : une vue par quartier. *(scènes 16 à 19 de `city_demo` écrites, captures non tirées : voir le journal)*
 
 ---
 
@@ -230,10 +230,10 @@ visuelle `Δ`.
 
 **Acceptation**
 
-- [ ] `proptest` caténaire : les deux ancres sont atteintes, la longueur vaut `L` (écart < 0,1 %), dégagement tenu.
-- [ ] `proptest` : aucun visuel répété sur un bâtiment de moins de 30 sockets.
+- [x] `proptest` caténaire : les deux ancres sont atteintes, la longueur vaut `L` (écart < 0,1 %), dégagement tenu.
+- [x] `proptest` : aucun visuel répété sur un bâtiment de moins de 30 sockets.
 - [ ] Motifs d'enseigne et balises : test du limiteur.
-- [ ] Budgets de P2 §3.4 tenus aux trois paliers (compteurs dans le journal).
+- [x] Budgets de P2 §3.4 tenus aux trois paliers (compteurs dans le journal).
 - [ ] Captures `docs/captures/C6/` : planche des 30 visuels, une rue du quartier B avec ses câbles.
 
 ---
@@ -332,7 +332,7 @@ Statuts : ⬜ à faire · 🟨 en cours (le journal dit où reprendre) · ✅ te
 | C4 | Sol, façades et matériaux | ✅ | voir `git log` (« C4 ») | À juger sur le matériel cible : lisibilité des fenêtres habitées à 20 m de l'écran, aberration des reflets (`ROAD_ABERRATION`), gain du halo du sujet sur les murs (`halo_gain`), vu-mètre des façades avec un vrai spectre, coût GPU des pièces (un lancer de boîte par pixel de fenêtre proche). Halo des **sockets** d'enseigne (P2 §1.2) : la fonction existe (`wall_halo`), elle lit les quatre tubes du bloc ; les sockets viennent en C5/C6. |
 | R1 | Contrat rythmique : qui lit quoi (phase, coups, énergie) et branchement des effets existants | ✅ | 2026-11-22 | `docs/rythme.md`. Cliquet `rhythm_contract.rs`. Voir le journal R1. |
 | R2 | Sonde de test : CLI/MCP (lancer, envoyer une `Action`, capturer, mesurer, lire le journal) et test de synchronisation musique/image | ✅ | 2026-11-22 | `docs/sonde.md`. Premier relevé (Chase, 20 s) : 54 kicks, 0 ms, verdict `Ok`, borne basse à une image près ; seuils 60/25/40 non validés. Voir le journal R2. |
-| C5+C6 | Ville : distribution, archétypes **et** habillage (un seul lot, même moteur de quartiers) | 🟨 | — | Les critères de C5 puis de C6 restent distincts. |
+| C5+C6 | Ville : distribution, archétypes **et** habillage (un seul lot, même moteur de quartiers) | 🟨 | voir `git log` (« C5+C6 ») | C5 fait (sauf captures). C6 : logique faite (occupation, tirage, caténaires, antennes, conduites, câbles posés) ; **reste** les shaders des 30 visuels, le test du limiteur des motifs et balises, les captures C5 et C6. Voir le journal (point de reprise). |
 | C7 | Tunnel, événements, LOD et culling | ⬜ | — | — |
 | C8 | Personnages et tenues | ⬜ | — | À rejuger après le choix du concept : le lecteur de GLB est statique, pas d'animation de squelette. |
 | C9 | Mise en scène et signatures | ⬜ | — | Après R1 (la caméra lit le contrat rythmique). |
@@ -355,6 +355,64 @@ Ordre : R1 → R2 → C5+C6 → C7 → C9 → C8 (C8 selon le concept).
 
 Une entrée par session, la plus récente en haut : date, chantier, ce qui est fait, décisions prises, critères
 non tenus et pourquoi, point de reprise si le chantier reste 🟨.
+
+### 2026-11-28 · C5+C6 Ville procédurale · 🟨
+
+**Fait (C5)**
+- `rng.rs` : `lowbias32`, étiquettes FNV-1a (`label`), hiérarchie `Seed` (`child`, `index`, `cell`, `draw`, `below`),
+  `monde → quartier(type, variante) → cellule(i, j) → socket(type, k) → détail(n)`.
+- Trois quartiers ajoutés au moteur existant : `DistrictKind::{Monolith, Hive, Foundry}` (`cf-show`, `COUNT = 6`,
+  `is_procedural`), étalonnages (`district_grades.ron`, 6 variantes chacun, tests de luminance tenus), penchant sonore du
+  gouverneur (Monolithes : basses lentes ; Ruche : aigus ; Fonderie : basses × intensité), déclencheurs `district:*`.
+- `scenery/city/` : `cells.rs` (Voronoï sur grille perturbée, cercle inscrit sur 5×5, canaux : couloir de la route,
+  avenues, couloirs de drones, zones dégagées ; présence, hauteur en amphithéâtre, contraste, `π_q[(i + 3j + o_q) mod
+  10]`, orientation, variations), `archetypes/` (30 archétypes en pavés unités, sockets déclarés des 5 types),
+  `row.rs` (bâtiments d'une rangée triés par distance à la route, pièces `CityPart`, boîtes de collision).
+- Rendu : seconde famille du streaming « immeubles procéduraux » (même pavé, même matériau : un lot), 192 pièces par
+  rangée, `Aabb` élargi posé à la main (`DEFORM_HALF_EXTENTS`) + `NoAutoAabb`, aucun `NoFrustumCulling`.
+- `facade_deform.wesl` (dessin et passage de profondeur) : bruit radial (A06, A10, C01), onde de kick par étage (A02,
+  B01, B02, C03), torsion (A01, A08, A09). Tag des pièces d'archétype : bit 23 ; façade égaliseur explicite (bit 22, A07,
+  B02, B10) ; étage de ceinture sur 6 bits.
+- En quartier procédural les couronnes de Sillage s'effacent ; quartier néon par défaut : golden inchangé.
+
+**Fait (C6, logique)** : `dressing/` (catalogue des 30 visuels et motifs de 16 pas, visibilité, occupation `p_type(q)`,
+`K_max` 16/8/4, suite `(a0 + n·pas) mod 30` et ses contraintes), `catenary.rs` (Newton, ≤ 8 pas), câbles posés en six
+segments entre voisins 3×3 (portée 8–60 m, degré ≤ 3, dégagement 7 m), antennes (disque de Poisson), conduites (chemin
+de Manhattan), panneaux des visuels (pavés minces, tempérament enseigne/écran/étage teinté en attendant leurs shaders,
+rang du visuel + 1 dans les bits 27..31).
+
+**Preuves** : proptests (5×5, régénération, canaux, rue entre emprises, pièces dans l'emprise, caténaire, visuels sans
+doublon, hologrammes à 40 m, graffitis bas) ; instantanés `insta` (un tronçon par quartier, budgets) ; test d'App
+`tests/city_procedural.rs` (aucune entité créée en 300 images par quartier, aucun `NoFrustumCulling`, `Aabb` élargi).
+
+**Budgets P2 §3.4** (pire fenêtre de 18 rangées sur 200, instantané `budgets`) : Ruche haut 127 bâtiments, 445 sockets,
+118 câbles, 24 k triangles ; moyen 101 / 361 / 96 / 18 k ; bas 76 / 229 / 45 / 12 k. Fonderie haut 30 / 66 / 4 / 4,4 k.
+Monolithes haut 7 / 13 / 0 / 0,6 k. Tout sous les plafonds (600/4000/1500/2,5 M ; 350/1800/600/1,2 M ; 200/700/200/0,5 M).
+
+**Décisions et écarts**
+- Portée latérale bornée par quartier (480 / 180 / 360 m) et `x1 = min(12·c_q, portée)` (sinon pas d'amphithéâtre
+  chez les Monolithes) ; avenues `w_av = max(2·w_rue, 12 m)` ; couloir de drones à 160 m (P2 ne donne pas ces valeurs).
+- Portails du tunnel non testés (le tunnel est C7) ; occlusion du score de visibilité non calculée (0).
+- Superquadrique non faite (un pavé n'a que 8 sommets) : la morphose se réduit à la torsion. A08 : six tranches
+  tournées de 15° et vrillées au vertex.
+- Flèche de la caténaire mesurée au point de pente égale à la corde (au sommet pour des ancres de même hauteur) : au
+  sommet `x_v`, un câble très incliné aurait une flèche nulle. Balancement au vertex non fait ; faisceaux de la Ruche non tirés.
+- Habillage : chaque bâtiment reçoit une part égale de la place restante de la rangée après les corps (le lointain n'est
+  pas dépouillé). Le degré des ancres n'est compté que du côté qui pose le câble.
+- Le pool compte 85 × 192 pièces procédurales de plus (16 320 entités cachées hors quartier procédural).
+- Collisions : la recherche s'élargit de `city_reach_m` (jusqu'à ~160 m en Monolithes) : coût des requêtes à surveiller.
+- Tests du gouverneur adaptés aux six types (le favori dépasse la part uniforme, aucun type n'est exclu).
+
+**Non tenu / reste (point de reprise)**
+1. Captures C5 : `CF_CHECK=1 CF_SCENES=16-,17-,18-,19- CF_SNAPSHOT_DIR=docs/captures/C5 xvfb-run -a cargo run -p
+   cf-world-neon --example city_demo --features demo` (scènes écrites, jamais lancées : disque partagé plein puis
+   artefacts du compilateur écrasés par les autres agents). Le shader `facade_deform.wesl` n'a donc pas encore été
+   compilé par Bevy : à vérifier en premier.
+2. C6 : shaders des 30 visuels (hologramme commun de P1 §3.1, motifs 16 pas lus par `motif_step`, graffitis UV G01–G10)
+   dans le matériau de façade, branchés sur les bits 27..31 des pièces d'archétype (dans `facade.wesl`, ne pas les
+   envoyer à `paint_wall` quand le bit 23 est levé).
+3. C6 : motifs et balises (`step(0,9, fract(t/1,6 + h))`) passés par le `FlashLimiter` (voie `facade.motion`), avec
+   leur test ; captures C6 (planche des 30 visuels, rue de la Ruche avec câbles).
 
 ### 2026-11-16 · C4 Sol, façades et matériaux · ✅ (suite et fin)
 
