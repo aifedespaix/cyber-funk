@@ -13,7 +13,7 @@ Mis à jour au fil de la session. Détail : `docs/worldbuilding/CHANTIERS.md` (c
 
 | Chantier | Statut | Notes |
 |---|---|---|
-| C5+C6 Ville procédurale (distribution, archétypes, habillage) | en cours | agent dédié, pousse sur `main` |
+| C5+C6 Ville procédurale (distribution, archétypes, habillage) | 🟨 poussé (dea4166) | 3 quartiers (Monolithes, Ruche, Fonderie), Voronoï, 30 archétypes, déformations, sockets, caténaires ; budgets tenus. **Reste** : shaders des 30 visuels, limiteur des motifs/balises, captures (`facade_deform.wesl` jamais compilé par Bevy). Reprise en cours. |
 | Tâches J ouvertes + corrections de revue | ✅ poussé (82231eb) | J8-03 éditeur de looks ✅, J3-05 OSC ✅, J3-04 Link partiel (test réel à faire), J9-01 verdict `--soak-report` (6 h réelles à faire) ; corrections `collides`, `dj_on_ads`, cascades opérateur ✅. Détail : `docs/ETAT-TACHES-J.md` |
 
 ## Revue critique du lot J (a2ce9eb)
