@@ -155,7 +155,7 @@ pub(super) fn compose(local: usize, f: &Frame, s: &mut Shape) {
         // B09 Citerne Squat : sphère (deux pavés croisés) sur trépied, cabanes en couronne.
         8 => {
             let hs = h * 0.5;
-            let ball = 0.8 * r;
+            let ball = 0.8 * r.min(0.6 * h);
             for k in 0..3 {
                 let (x, z) = polar(0.45 * r, turn(4.0 * k as f32));
                 s.ground(x, z, 0.08 * r, hs, 0.08 * r, 0.0);

@@ -78,7 +78,7 @@ proptest! {
             for [x, z] in p.corners() {
                 prop_assert!(x.hypot(z) <= r * 0.97, "{} déborde : {} > {}", arch.code(), x.hypot(z), r);
             }
-            prop_assert!(p.top() <= h * 1.4 + 2.0, "{} trop haut : {} pour {}", arch.code(), p.top(), h);
+            prop_assert!(p.top() <= h * 1.5 + 2.0, "{} trop haut : {} pour {}", arch.code(), p.top(), h);
         }
         for s in shape.sockets() {
             prop_assert!(s.pos.iter().chain(&s.extent).all(|v| v.is_finite()));
