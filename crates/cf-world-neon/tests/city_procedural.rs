@@ -7,6 +7,7 @@
 use std::time::Duration;
 
 use bevy::camera::primitives::Aabb;
+// Le composant n'est importé que pour vérifier qu'aucune pièce ne le porte : leur `Aabb` est élargi à la main.
 use bevy::camera::visibility::NoFrustumCulling;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
