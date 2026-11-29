@@ -100,9 +100,25 @@ pub struct RuptureOverride {
 }
 
 /// Avance l'horloge et la phrase du budget de mise en scène.
-fn update_stage(time: Res<Time<Real>>, signals: Res<FilteredSignals>, mut stage: ResMut<Stage>) {
+///
+/// À chaque changement de créneau DJ (`slot_seq`), le budget repart de zéro : un nouveau DJ ouvre un nouveau set, sa
+/// fraîcheur des familles et sa phrase ne doivent rien devoir au précédent. Le premier créneau vu ne remet rien à zéro.
+fn update_stage(
+    time: Res<Time<Real>>,
+    signals: Res<FilteredSignals>,
+    show: Option<Res<CurrentShow>>,
+    mut last_slot: Local<Option<u32>>,
+    mut stage: ResMut<Stage>,
+) {
     stage.now = time.elapsed_secs_f64();
     stage.phrase = phrase(&signals);
+    if let Some(show) = show {
+        let seq = show.0.slot_seq;
+        if last_slot.is_some_and(|prev| prev != seq) {
+            stage.budget.reset();
+        }
+        *last_slot = Some(seq);
+    }
 }
 
 /// Numéro de la phrase (16 temps) : sur l'horloge de danse, qui ne saute ni ne recule quand la confiance dans la
@@ -126,6 +142,37 @@ fn publish_density(show: Option<Res<CurrentShow>>, mut density: ResMut<VisualDen
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cf_show::stage::FxFamily;
+
+    #[test]
+    fn le_budget_repart_de_zero_a_la_passation_de_dj() {
+        let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+        let looks = cf_show::load::LookLibrary::load_dir(&assets.join("looks")).expect("looks");
+        let loaded = cf_show::load::LoadedShow::load(&assets.join("shows/demo.ron"), &looks).expect("show");
+        let director =
+            cf_show::director::ShowDirector::<rand_pcg::Pcg32>::new(&loaded, cf_show::drop::DropTitles::empty(), 1)
+                .expect("chef");
+        let mut app = App::new();
+        app.init_resource::<Stage>()
+            .init_resource::<FilteredSignals>()
+            .init_resource::<Time<Real>>()
+            .insert_resource(CurrentShow(director.state().clone()))
+            .add_systems(Update, update_stage);
+        app.update();
+        {
+            let mut stage = app.world_mut().resource_mut::<Stage>();
+            assert!(stage.try_idea("fold", &[FxFamily::Geometry], 1000.0));
+        }
+        // Même créneau : rien ne bouge.
+        app.update();
+        assert_eq!(app.world().resource::<Stage>().budget.active(0.0), 1);
+        // Passation : le budget est vide et la phrase est libre.
+        app.world_mut().resource_mut::<CurrentShow>().0.slot_seq += 1;
+        app.update();
+        let stage = app.world().resource::<Stage>();
+        assert_eq!(stage.budget.active(0.0), 0);
+        assert_eq!(stage.budget.idea(0.0), None);
+    }
 
     /// La grille compte 500 temps, les kicks 40 : une confiance qui hésite autour de 0,5 ne change pas de phrase.
     #[test]
