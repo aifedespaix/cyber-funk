@@ -13,7 +13,8 @@ Mis à jour au fil de la session. Détail : `docs/worldbuilding/CHANTIERS.md` (c
 
 | Chantier | Statut | Notes |
 |---|---|---|
-| C5+C6 Ville procédurale (distribution, archétypes, habillage) | 🟨 poussé (dea4166) | 3 quartiers (Monolithes, Ruche, Fonderie), Voronoï, 30 archétypes, déformations, sockets, caténaires ; budgets tenus. **Reste** : shaders des 30 visuels, limiteur des motifs/balises, captures (`facade_deform.wesl` jamais compilé par Bevy). Reprise en cours. |
+| C5+C6 Ville procédurale (distribution, archétypes, habillage) | ✅ (457a428) | 3 quartiers, 30 archétypes, 30 visuels (hologrammes, enseignes, graffitis), caténaires, enseignes et balises par le limiteur, captures `docs/captures/C5`, `C6`. À juger sur matériel : coût GPU des visuels en Ruche, bloom, couleurs. |
+| C7 Tunnel, événements, LOD et culling | en cours | agent dédié |
 | Tâches J ouvertes + corrections de revue | ✅ poussé (82231eb) | J8-03 éditeur de looks ✅, J3-05 OSC ✅, J3-04 Link partiel (test réel à faire), J9-01 verdict `--soak-report` (6 h réelles à faire) ; corrections `collides`, `dj_on_ads`, cascades opérateur ✅. Détail : `docs/ETAT-TACHES-J.md` |
 
 ## Revue critique du lot J (a2ce9eb)
@@ -31,7 +32,6 @@ sauvegardé sur les branches `wip/C5-C6-ville` et `wip/taches-J` ; ils ont été
 
 ## Reste à faire (ordre prévu)
 
-1. C7 Tunnel « Hyper-Transit », événements, LOD et culling.
 2. C8 Personnages et tenues (lecteur GLB statique : pas d'animation de squelette).
 3. C9 Mise en scène et signatures.
 4. J9-04 guide opérateur : relecture humaine ; J9-05 campagne de perf : **machine cible requise**.
