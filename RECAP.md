@@ -33,6 +33,13 @@ Mis à jour au fil de la session. Détail : `docs/worldbuilding/CHANTIERS.md` (c
 Les deux agents ont été coupés par la limite hebdomadaire d'API (2026-11-27). Leur travail non vérifié est
 sauvegardé sur les branches `wip/C5-C6-ville` et `wip/taches-J` ; ils ont été relancés le 2026-11-28.
 
+## Revue critique C8-C9 (d5a057f)
+
+7 bugs corrigés : saut du temps musical au seuil `grid_trust` (nouvelle horloge continue `BeatClock`), pli qui
+divergeait en NaN sur images longues, os du colosse deux fois trop longs, saut de lumière du colosse hors limiteur,
+cape non reposée au recyclage de moto, vent aberrant à la renaissance, NaN de caméra. Détail : `docs/REVUE-C8-C9.md`.
+Suites en cours : remise à zéro du budget de mise en scène au changement de DJ, captures du colosse à refaire.
+
 ## Plan visuel C1-C9 : terminé
 
 ## Reste à faire
