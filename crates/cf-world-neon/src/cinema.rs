@@ -120,6 +120,8 @@ pub fn fill_cinema_world(world: &mut CinemaWorld, input: &CinemaInput<'_>) {
         bpm: f.bpm,
         pulse: input.signals.kick_wave.pulse(KICK_PULSE_TAU_S),
         bass: f.bass,
+        grid_beat: input.signals.grid_beat,
+        grid_trust: input.signals.grid_trust,
     };
     world.section = section;
     world.intensity = f.intensity;

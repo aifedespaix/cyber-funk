@@ -210,6 +210,11 @@ pub struct BeatView {
     pub pulse: f32,
     /// Énergie des basses, lissée 0 → 1 (le `beat.bass` de Sillage).
     pub bass: f32,
+    /// Temps musical de la grille (4 par mesure, ne recule jamais ; `FilteredSignals::grid_beat`).
+    pub grid_beat: f64,
+    /// Confiance dans la grille, 0..1 (`FilteredSignals::grid_trust`). Assez haute, les repères `Beat`, `Bar` et `Phrase`
+    /// suivent la grille plutôt que les kicks (contrat rythmique R1, recalage C9).
+    pub grid_trust: f32,
 }
 
 /// Le spectacle vu par le réalisateur (ce qu'il lit du `ShowState`). Recopié à chaque image : `Copy`, sans allocation.

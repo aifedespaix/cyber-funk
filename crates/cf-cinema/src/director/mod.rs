@@ -149,6 +149,25 @@ impl CinemaDirector {
         slot.spec.and_then(|i| self.catalog.get(i)).map(|s| s.id())
     }
 
+    /// Mode calme (transitions lentes, pas de coupe « waouh ») : la finition de la caméra n'y ajoute aucun accent.
+    #[must_use]
+    pub const fn calm(&self) -> bool {
+        self.calm
+    }
+
+    /// Le plan à l'antenne est un plan long (durée maximale ≥ [`crate::camera::LONG_SHOT_S`]) : pas de tremblement.
+    #[must_use]
+    pub fn long_shot(&self) -> bool {
+        let slot = if self.transition.active {
+            &self.incoming
+        } else {
+            &self.current
+        };
+        slot.spec
+            .and_then(|i| self.catalog.get(i))
+            .is_some_and(|s| s.max_seconds() >= crate::camera::LONG_SHOT_S)
+    }
+
     /// Nombre de coupes franches depuis le début (voir `cf_render::ShotCuts`).
     #[must_use]
     pub const fn cut_count(&self) -> u64 {

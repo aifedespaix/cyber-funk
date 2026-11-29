@@ -16,6 +16,20 @@ use crate::types::TransitionKind;
 use crate::world::CinemaFrame;
 
 impl CinemaDirector {
+    /// Coupe demandée hors du réalisateur, par la finition de la caméra (`camera`) quand la pose voulue s'écarte trop pour
+    /// être suivie dans les bornes : admise si le plafond de cadence le permet, et comptée comme toute coupe (la
+    /// persistance du post-process se vide).
+    pub fn try_cut(&mut self, now: f64) -> bool {
+        if self.limiter.try_cut(now) {
+            self.stats.cuts += 1;
+            self.cut_count += 1;
+            true
+        } else {
+            self.stats.cuts_held += 1;
+            false
+        }
+    }
+
     /// Une transition `Cut` demandée à `now` : admise si le plafond le permet, sinon un fondu (une envolée pour les longs
     /// trajets). Les autres entrées ne sont pas des coupes.
     pub(super) fn cap_cut(&mut self, kind: TransitionKind, now: f64, distance: f64) -> TransitionKind {

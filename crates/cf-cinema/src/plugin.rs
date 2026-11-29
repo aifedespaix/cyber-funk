@@ -11,7 +11,10 @@
 use std::marker::PhantomData;
 
 use bevy::prelude::*;
+use cf_render::audio::{FilteredSignals, Target};
 use cf_render::{CameraPose, CfSet, DebugTimeline, ShowRuntime, SimClock, Subjects};
+
+use crate::camera::{CameraAccents, CameraFinish, FinishInput};
 
 use crate::choreo::{NoShow, ShowSide};
 use crate::director::CinemaDirector;
@@ -61,6 +64,8 @@ impl Plugin for CinemaPlugin {
         app.insert_resource(CinemaDirector::new(shots::catalog(), self.calm, self.seed))
             .init_resource::<CinemaWorld>()
             .init_resource::<CameraPose>()
+            .init_resource::<CameraFinish>()
+            .init_resource::<CameraAccents>()
             .add_message::<LaunchMeteor>()
             .add_message::<ShotOrder>()
             .configure_sets(Update, CinemaSet.in_set(CfSet::Direct));
@@ -82,6 +87,8 @@ impl<W: Obstacles + Resource> Plugin for CinemaWorldPlugin<W> {
     fn build(&self, app: &mut App) {
         app.init_resource::<CinemaWorld>()
             .init_resource::<CameraPose>()
+            .init_resource::<CameraFinish>()
+            .init_resource::<CameraAccents>()
             .add_message::<LaunchMeteor>()
             .add_message::<ShotOrder>()
             // `CinemaSet` est déjà dans `CfSet::Direct` (voir `CinemaPlugin`) : le redire ferait une arête redondante, que
@@ -108,7 +115,16 @@ fn track_shots(
     }
 }
 
-/// `CfSet::Direct` : la pose de l'image. Démarre depuis la pose actuelle de la caméra au premier appel.
+/// Ce que la finition de la caméra lit en plus du réalisateur (regroupé : un système Bevy a seize paramètres au plus).
+type FinishParams<'w, 's> = (
+    ResMut<'w, CameraFinish>,
+    Option<Res<'w, FilteredSignals>>,
+    Option<Res<'w, CameraAccents>>,
+    Local<'s, (u32, bool)>,
+);
+
+/// `CfSet::Direct` : la pose de l'image. Démarre depuis la pose actuelle de la caméra au premier appel. La pose du
+/// réalisateur passe par la finition (bornes, tremblement, coup de focale, voir [`crate::camera`]) avant le rig.
 #[allow(clippy::too_many_arguments)] // Paramètres de système Bevy : chacun est une ressource distincte.
 fn direct<W: Obstacles + Resource>(
     world: Res<CinemaWorld>,
@@ -121,6 +137,7 @@ fn direct<W: Obstacles + Resource>(
     mut launches: MessageWriter<LaunchMeteor>,
     mut orders: MessageReader<ShotOrder>,
     cuts: Option<ResMut<cf_render::ShotCuts>>,
+    (mut finish, signals, accents, mut seen): FinishParams,
 ) {
     let (Some(obstacles), Some(mut director)) = (obstacles, director) else {
         return;
@@ -148,10 +165,33 @@ fn direct<W: Obstacles + Resource>(
         let from = *pose;
         director.start_with(&from, &frame, show);
     }
-    let next = *director.update_with(&frame, show);
+    let wanted = *director.update_with(&frame, show);
     if director.take_meteor_launch() {
         launches.write(LaunchMeteor);
     }
+    let signals = signals.as_deref().copied().unwrap_or_default();
+    let (seen_cuts, was_whip) = *seen;
+    let whip = director.transition() == Some(crate::types::TransitionKind::Whip);
+    let input = FinishInput {
+        dt: world.dt,
+        time: world.time,
+        cut: director.stats().cuts != seen_cuts,
+        whip: whip && !was_whip,
+        kick: if signals.kick_now {
+            signals.get(Target::CameraShake).max(0.6)
+        } else {
+            0.0
+        },
+        car_shake: director.take_shake(),
+        fov_kick: signals.get(Target::CameraFov),
+        accent_fov_deg: accents.map_or(0.0, |a| a.fov_deg),
+        bpm: world.beat.bpm,
+        quiet: director.calm() || world.show.breathing || director.long_shot(),
+        drop_now: world.show.drop_now,
+    };
+    let time = world.time;
+    let next = *finish.apply_with(&wanted, &input, &mut || director.try_cut(time));
+    *seen = (director.stats().cuts, whip);
     if *pose != next {
         *pose = next;
     }

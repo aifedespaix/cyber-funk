@@ -24,6 +24,7 @@
 //! l'œil. Donc : `strobe` n'est jamais tiré quand les flashs sont coupés ou en respiration, et **toutes** les coupes
 //! (transitions `Cut` comme sauts de pose d'un plan) sont plafonnées à [`MAX_CUTS_PER_SECOND`] par seconde glissante.
 
+pub mod camera;
 pub mod car_sync;
 pub mod choreo;
 pub mod cues;

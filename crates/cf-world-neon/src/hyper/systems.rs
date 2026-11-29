@@ -97,7 +97,8 @@ pub fn update_hyper(
     assets: Option<Res<HyperAssets>>,
     mut materials: Option<ResMut<Assets<HyperMaterial>>>,
     mut atmosphere: Option<ResMut<AtmosphereLook>>,
-    fog: Option<Res<FogReach>>,
+    // Regroupés : un système Bevy a seize paramètres au plus.
+    (fog, accents): (Option<Res<FogReach>>, Option<ResMut<cf_cinema::camera::CameraAccents>>),
     mut state: ResMut<HyperState>,
     mut visibility: Query<&mut Visibility>,
 ) {
@@ -158,6 +159,14 @@ pub fn update_hyper(
     let target = if zone.is_hyper() && !deep { 1.0 } else { 0.0 };
     let step = dt / PRESENCE_FADE_S;
     state.presence += (target - state.presence).clamp(-step, step);
+    // Coup de FOV de l'hyperdrive (P1 §1, EV2, `Δ ≤ 6°`, laissé par C7) : c'est un mouvement de focale, la finition de la
+    // caméra le borne à 20°/s (C9).
+    if let Some(mut accents) = accents {
+        let fov_deg = cf_cinema::camera::ACCENT_FOV_MAX_DEG * fx.hyper * state.presence;
+        if (accents.fov_deg - fov_deg).abs() > 1e-4 {
+            accents.fov_deg = fov_deg;
+        }
+    }
     if state.last_index.is_some_and(|last| (last - index).abs() > 4) {
         state.presence = target;
     }

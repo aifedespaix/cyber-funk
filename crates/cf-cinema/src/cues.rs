@@ -20,6 +20,12 @@ const BREAK_LEVEL: f32 = 0.3;
 const BREAK_DROP: f32 = 0.18;
 const BREAK_ARMED_ABOVE: f32 = 0.5;
 
+/// Au-dessus de cette confiance, les temps viennent de la grille ; ils reviennent aux kicks sous [`GRID_TRUST_EXIT`]
+/// (hystérésis : la confiance glisse, la source ne doit pas battre).
+pub const GRID_TRUST_ENTER: f32 = 0.6;
+/// Voir [`GRID_TRUST_ENTER`].
+pub const GRID_TRUST_EXIT: f32 = 0.4;
+
 /// Au plus un repère de chaque genre par image (sept genres).
 pub const MAX_CUES: usize = 7;
 
@@ -78,6 +84,8 @@ impl CueList {
 pub struct CueTracker {
     cues: CueList,
     count: Option<u32>,
+    /// Les temps viennent de la grille (sinon des kicks).
+    on_grid: bool,
     last_kick: f64,
     synth_at: f64,
     synth_count: u32,
@@ -93,6 +101,7 @@ impl Default for CueTracker {
         Self {
             cues: CueList::default(),
             count: None,
+            on_grid: false,
             last_kick: f64::NEG_INFINITY,
             synth_at: 0.0,
             synth_count: 0,
@@ -117,7 +126,23 @@ impl CueTracker {
         if !world.live {
             return self.cues;
         }
-        let count = world.beat.count;
+        // Contrat rythmique (R1) : le montage est du Mouvement, il suit la grille quand elle est fiable ; sans elle, les
+        // kicks. Au changement de source, on repart de la valeur courante sans fabriquer de temps.
+        let trust = world.beat.grid_trust;
+        let on_grid = if self.on_grid {
+            trust >= GRID_TRUST_EXIT
+        } else {
+            trust >= GRID_TRUST_ENTER
+        } && world.beat.grid_beat.is_finite();
+        let count = if on_grid {
+            world.beat.grid_beat.max(0.0).floor().min(f64::from(u32::MAX)) as u32
+        } else {
+            world.beat.count
+        };
+        if on_grid != self.on_grid {
+            self.on_grid = on_grid;
+            self.count = Some(count);
+        }
         let previous = *self.count.get_or_insert(count);
         if count != previous {
             self.count = Some(count);
@@ -225,6 +250,27 @@ mod tests {
         assert!(cues.has(CueKind::Beat) && !cues.has(CueKind::Bar));
         let cues = tracker.update(&world(1.5, 20));
         assert!(cues.has(CueKind::Bar) && !cues.has(CueKind::Phrase));
+    }
+
+    #[test]
+    fn une_grille_fiable_donne_les_temps_et_les_kicks_n_y_font_rien() {
+        let mut tracker = CueTracker::default();
+        let grid = |time: f64, kicks: u32, beat: f64, trust: f32| {
+            let mut w = world(time, kicks);
+            w.beat.grid_beat = beat;
+            w.beat.grid_trust = trust;
+            w
+        };
+        // Passage sur la grille : aucun temps fabriqué au changement de source.
+        assert_eq!(tracker.update(&grid(0.0, 5, 15.1, 0.9)).as_slice(), &[]);
+        // Un kick hors grille (contretemps) ne coupe pas.
+        assert!(!tracker.update(&grid(0.1, 6, 15.8, 0.9)).has(CueKind::Beat));
+        let cues = tracker.update(&grid(0.3, 6, 16.02, 0.9));
+        assert!(cues.has(CueKind::Beat) && cues.has(CueKind::Bar) && cues.has(CueKind::Phrase));
+        // La confiance glisse à 0,5 : on reste sur la grille (hystérésis) ; à 0,3, retour aux kicks sans temps fabriqué.
+        assert!(tracker.update(&grid(0.8, 9, 17.1, 0.5)).has(CueKind::Beat));
+        assert_eq!(tracker.update(&grid(0.9, 10, 17.3, 0.3)).as_slice(), &[]);
+        assert!(tracker.update(&grid(1.0, 11, 17.5, 0.3)).has(CueKind::Beat));
     }
 
     #[test]

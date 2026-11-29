@@ -71,6 +71,31 @@ pub fn smootherstep(x: f32) -> f32 {
     t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
 }
 
+/// Mouvement de caméra complet (DA §4.1) : `u < .5 ? 4u³ : 1 − (−2u + 2)³/2`, entrée bornée.
+#[must_use]
+pub fn ease_in_out_cubic(u: f32) -> f32 {
+    let u = u.clamp(0.0, 1.0);
+    if u < 0.5 {
+        4.0 * u * u * u
+    } else {
+        1.0 - (-2.0 * u + 2.0).powi(3) / 2.0
+    }
+}
+
+/// Arrivée d'un élément (DA §4.1) : `1 − 2^(−10u)`, ramenée à 1 exactement en `u = 1`.
+#[must_use]
+pub fn ease_out_expo(u: f32) -> f32 {
+    let u = u.clamp(0.0, 1.0);
+    if u >= 1.0 { 1.0 } else { 1.0 - 2f32.powf(-10.0 * u) }
+}
+
+/// Sortie d'un élément (DA §4.1) : `u³`.
+#[must_use]
+pub fn ease_in_cubic(u: f32) -> f32 {
+    let u = u.clamp(0.0, 1.0);
+    u * u * u
+}
+
 /// La pose est-elle utilisable (aucun NaN ni infini) ?
 #[must_use]
 pub fn is_finite(pose: &CameraPose) -> bool {
@@ -136,5 +161,15 @@ mod tests {
         assert!(smoothstep(-1.0).abs() < 1e-9 && (smoothstep(2.0) - 1.0).abs() < 1e-9);
         assert!((smootherstep(0.5) - 0.5).abs() < 1e-6);
         assert!((follow(1.0, 0.0)).abs() < 1e-9);
+        for f in [ease_in_out_cubic, ease_out_expo, ease_in_cubic] {
+            assert!(f(-1.0).abs() < 1e-6 && (f(2.0) - 1.0).abs() < 1e-6);
+            let mut prev = 0.0;
+            for i in 0..=100 {
+                let v = f(i as f32 / 100.0);
+                assert!(v >= prev - 1e-6, "courbe non monotone");
+                prev = v;
+            }
+        }
+        assert!((ease_in_out_cubic(0.5) - 0.5).abs() < 1e-6);
     }
 }
