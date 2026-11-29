@@ -333,3 +333,41 @@ fn le_reservoir_couvre_la_pire_fenetre() {
     );
     assert!((CITY_POOL as usize) < window * MAX_CITY_PARTS * 6 / 10);
 }
+
+/// Revue C5-C7 : l'index des collisions (`hits`) rend les bâtiments gardés par la rangée de leur site sans refaire la
+/// rangée ; il suppose qu'une rangée ne tronque jamais ses bâtiments (`MAX_CITY_BUILDINGS`) ni leurs corps
+/// (`MAX_CITY_PARTS`), sinon un bâtiment non dessiné serait percuté. Vérifié sur chaque quartier seul et sur les
+/// dégradés (deux quartiers dans la même rangée), toutes variantes.
+#[test]
+fn une_rangee_ne_tronque_jamais_ses_batiments() {
+    use super::archetypes::compose;
+    use super::row::frame_of;
+    let check = |config: &SceneryConfig, rows: std::ops::Range<i64>, what: &str| {
+        for index in rows {
+            let mut out = [Building::EMPTY; MAX_CITY_BUILDINGS];
+            let n = buildings_of_row(index, config, &mut out);
+            assert!(n < MAX_CITY_BUILDINGS, "{what} : rangée {index} pleine");
+            let parts: usize = out[..n]
+                .iter()
+                .map(|b| compose(b.arch, &frame_of(b)).pieces().len())
+                .sum();
+            assert!(parts <= MAX_CITY_PARTS, "{what} : rangée {index}, {parts} pièces de corps");
+        }
+    };
+    for kind in PROCEDURAL {
+        for variant in 0u8..6 {
+            check(&config_of(DistrictId { kind, variant }), -1_500..1_500, &format!("{kind:?} {variant}"));
+        }
+    }
+    for (a, b) in [(1, 0), (1, 2), (0, 2)] {
+        for variant in 0u8..6 {
+            let mut config = SceneryConfig::default();
+            config.set_districts_active(true);
+            let from = DistrictId { kind: PROCEDURAL[a], variant };
+            let to = DistrictId { kind: PROCEDURAL[b], variant: (variant + 3) % 6 };
+            assert!(config.push_district(-1_000_000, -999_000, from, 0));
+            assert!(config.push_district(-999_000, 100, to, 60));
+            check(&config, 80..200, &format!("{from:?} → {to:?}"));
+        }
+    }
+}

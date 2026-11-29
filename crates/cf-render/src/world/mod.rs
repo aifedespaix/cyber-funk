@@ -51,6 +51,12 @@ pub trait World: Resource + Component<Mutability = Mutable> + Sized {
     /// Identifiant stable, référencé par les looks (`world: "neon"`).
     const ID: &'static str;
 
+    /// Re-tirages au plus par passe du streaming ([`ChunkStream::replan`], [`ChunkStream::replan_all`]), les plus
+    /// proches du point suivi d'abord ; les tronçons qui entrent dans la fenêtre sont toujours remplis tout de suite.
+    /// Un monde dont le plan d'un tronçon coûte cher (la ville procédurale) étale ainsi un `replan_all` sur plusieurs
+    /// images au lieu d'un accroc. Sans borne par défaut.
+    const REPLANS_PER_PASS: usize = usize::MAX;
+
     /// Ce que le monde lit dans l'ECS pour lister ses sujets (`()` s'il n'en a pas besoin). Lecture seule : la liste
     /// des sujets ne modifie rien et peut tourner en parallèle d'autres systèmes.
     type SubjectParam: ReadOnlySystemParam + 'static;
@@ -80,7 +86,7 @@ pub trait World: Resource + Component<Mutability = Mutable> + Sized {
     ///
     /// [`Replan::Keep`] (cas normal) : seuls les tronçons à venir en tiennent compte ; ils entrent au loin, dans la
     /// brume, et le changement arrive sans saut. [`Replan::All`] : les tronçons vivants sont re-tirés tout de suite
-    /// (réservé à ce qui doit changer à l'image près, au prix d'un changement visible).
+    /// (au prix d'un changement visible ; au plus `REPLANS_PER_PASS` par image).
     fn apply_gates(&mut self, gates: &ShowGates) -> Replan;
 
     /// Liste les sujets filmables de l'image (positions absolues). Appelé une fois par image, entre
@@ -99,7 +105,7 @@ pub enum Replan {
     /// Ils restent tels quels ; les tronçons à venir suivent les nouvelles portes.
     #[default]
     Keep,
-    /// Ils sont tous re-tirés dans l'image.
+    /// Ils sont tous re-tirés (au plus [`World::REPLANS_PER_PASS`] par image).
     All,
 }
 

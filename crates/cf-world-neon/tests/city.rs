@@ -237,6 +237,10 @@ fn la_qualite_retire_d_abord_les_couronnes_lointaines() {
     let changed = app.world_mut().resource_mut::<NeonWorld>().set_quality(3);
     assert!(changed);
     app.world_mut().resource_mut::<ChunkStream<NeonWorld>>().replan_all();
+    // Le re-tirage s'étale (`NeonWorld::REPLANS_PER_PASS` rangées par image).
+    while app.world().resource::<ChunkStream<NeonWorld>>().replans_pending() > 0 {
+        app.update();
+    }
     app.update();
     let reduced = visible_pieces(&mut app);
     assert!(reduced < full, "{reduced} pièces au plus bas niveau contre {full}");

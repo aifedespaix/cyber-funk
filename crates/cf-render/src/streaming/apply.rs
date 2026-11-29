@@ -71,6 +71,31 @@ pub(super) fn apply_plan<W>(
     (used, short)
 }
 
+/// Promeut au plus `budget` re-tirages en attente en remplissages de la passe, du tronçon du point suivi (à `distance`
+/// m le long de la route) vers les bords : un `replan_all` (qualité, zones dégagées) s'étale sur plusieurs images, le
+/// premier plan d'abord. Un tronçon qui entre (déjà à remplir) solde son re-tirage sans entamer le budget. Sans
+/// allocation.
+pub(super) fn promote_replans<W>(stream: &mut ChunkStream<W>, distance: f64, budget: usize) {
+    for (dirty, pending) in stream.dirty.iter().zip(stream.pending.iter_mut()) {
+        *pending &= !*dirty;
+    }
+    let mut left = budget;
+    let center = stream.window.layout().chunk_at(distance);
+    let count = stream.live.len() as i64;
+    for d in 0..=count {
+        for index in [center + d, center - d - 1] {
+            if left == 0 {
+                return;
+            }
+            let Some(slot) = stream.slot_of(index) else { continue };
+            if std::mem::take(&mut stream.pending[slot]) {
+                stream.dirty[slot] = true;
+                left -= 1;
+            }
+        }
+    }
+}
+
 /// Affiche une pièce avec la pose et le tag du plan.
 fn show(piece: &Piece, mut transform: Mut<Transform>, mut visibility: Mut<Visibility>, mut tag: Mut<MeshTag>) {
     *transform = piece.transform;

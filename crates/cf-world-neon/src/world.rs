@@ -171,6 +171,10 @@ impl NeonWorld {
 
 impl World for NeonWorld {
     const ID: &'static str = "neon";
+    /// Une rangée de la Ruche coûte ~0,2 ms en debug (occlusion des sockets comprise) : un `replan_all` des 85 rangées
+    /// faisait un accroc de ~16 ms (qualité, zones dégagées). Huit par image : ~1,5 ms, la fenêtre en ~11 images, le
+    /// premier plan d'abord.
+    const REPLANS_PER_PASS: usize = 8;
     type SubjectParam = (
         Option<Res<'static, TrafficDirector>>,
         Option<Res<'static, crate::signs::SignRoadRes>>,

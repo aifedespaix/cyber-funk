@@ -19,7 +19,7 @@ use crate::world::{LiveChunks, World};
 
 #[path = "apply.rs"]
 mod apply;
-use apply::apply_plan;
+use apply::{apply_plan, promote_replans};
 
 /// Racine d'un tronçon (un emplacement de la fenêtre). Porte la position absolue du tronçon.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,7 +74,10 @@ pub struct ChunkStream<W> {
     /// Pièces, par bloc de `per_chunk` : `[emplacement][famille][rang]`.
     pieces: Vec<Entity>,
     live: Vec<Option<i64>>,
+    /// À remplir à cette passe : tronçon entrant, ou re-tirage promu par [`promote_replans`].
     dirty: Vec<bool>,
+    /// Re-tirages demandés, pas encore faits (au plus `W::REPLANS_PER_PASS` par passe).
+    pending: Vec<bool>,
     used: Vec<u32>,
     filled: Vec<u32>,
     plan: ChunkPlan,
@@ -157,6 +160,7 @@ impl<W: World> ChunkStream<W> {
             pieces,
             live: vec![None; count],
             dirty: vec![false; count],
+            pending: vec![false; count],
             used: vec![0; count],
             filled: Vec::with_capacity(count),
             plan: ChunkPlan::new(registry),
@@ -244,17 +248,24 @@ impl<W> ChunkStream<W> {
     /// Re-tire le tronçon `index` à la prochaine passe du streaming (s'il est vivant). Renvoie `false` sinon.
     pub fn replan(&mut self, index: i64) -> bool {
         let Some(slot) = self.slot_of(index) else { return false };
-        if let Some(dirty) = self.dirty.get_mut(slot) {
-            *dirty = true;
+        if let Some(pending) = self.pending.get_mut(slot) {
+            *pending = true;
         }
         true
     }
 
-    /// Re-tire tous les tronçons vivants à la prochaine passe du streaming.
+    /// Re-tire tous les tronçons vivants, à partir de la prochaine passe du streaming (au plus
+    /// [`World::REPLANS_PER_PASS`] par passe, les plus proches du point suivi d'abord).
     pub fn replan_all(&mut self) {
-        for (dirty, live) in self.dirty.iter_mut().zip(&self.live) {
-            *dirty |= live.is_some();
+        for (pending, live) in self.pending.iter_mut().zip(&self.live) {
+            *pending |= live.is_some();
         }
+    }
+
+    /// Re-tirages demandés et pas encore faits.
+    #[must_use]
+    pub fn replans_pending(&self) -> usize {
+        self.pending.iter().filter(|&&p| p).count()
     }
 }
 
@@ -302,6 +313,7 @@ pub(crate) fn stream_chunks<W: World>(
             *dirty = true;
         }
     });
+    promote_replans(stream_ref, distance, W::REPLANS_PER_PASS);
 
     // Familles partagées : tout emplacement à remplir rend d'abord ses pièces, pour que le réservoir couvre la fenêtre
     // entière quel que soit l'ordre des remplissages (un tronçon qui entre ne manque pas des pièces d'un tronçon qui

@@ -20,8 +20,10 @@ use crate::rng::Seed;
 use crate::scenery::SceneryConfig;
 use crate::scenery::layout::{Hitbox, SPACING_M};
 
-/// Quartiers distincts au plus autour d'un point (un dégradé en met deux ; trois couvrent un segment très court).
-const MAX_IDS: usize = 4;
+/// Quartiers distincts au plus autour d'un point (un dégradé en met deux ; trois couvrent un segment très court). Large :
+/// la marge `z` d'une requête de façade allonge la plage de rangées, et une suite de quartiers courts (relèves de DJ
+/// rapprochées) peut en mettre davantage ; au-delà, le surplus serait ignoré (jamais de panique en show).
+const MAX_IDS: usize = 8;
 
 /// La rangée qui range un site à l'abscisse curviligne `s` (m) : `s ∈ [26·r − 13, 26·r + 13)`.
 fn row_of(s: f64) -> i64 {
@@ -76,8 +78,7 @@ pub fn visit_hitboxes(
             if !PROCEDURAL.contains(&id.kind) || ids.contains(&Some(id)) {
                 continue;
             }
-            // Plein : impossible sur 13 rangées (un segment de quartier en compte des dizaines) ; le surplus est ignoré.
-            debug_assert!(ids.contains(&None), "plus de {MAX_IDS} quartiers autour de s = {s}");
+            // Plein : le surplus est ignoré (voir `MAX_IDS`).
             if let Some(slot) = ids.iter_mut().find(|slot| slot.is_none()) {
                 *slot = Some(id);
             }

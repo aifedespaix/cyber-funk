@@ -202,3 +202,83 @@ fn un_monde_mal_regle_reste_vide_sans_paniquer() {
     assert!(app.world().get_resource::<ChunkStream<BrokenWorld>>().is_none());
     assert_eq!(app.world().resource::<Subjects>().as_slice().len(), 0);
 }
+
+/// Un monde d'une boîte par tronçon dont les re-tirages sont bornés à 4 par passe.
+#[derive(Resource, Clone, Default)]
+struct SlowWorld {
+    family: Option<cf_render::streaming::ArchetypeId>,
+}
+
+impl World for SlowWorld {
+    const ID: &'static str = "slow";
+    const REPLANS_PER_PASS: usize = 4;
+    type SubjectParam = ();
+
+    fn layout(&self) -> StreamLayout {
+        StreamLayout {
+            chunk_length_m: 26.0,
+            behind: 3,
+            ahead: 8,
+            seed: 0,
+        }
+    }
+
+    fn setup(&mut self, _: &mut EcsWorld, pieces: &mut PieceRegistry) -> Result<(), WorldError> {
+        self.family = Some(pieces.add("boîte", 1, Transform::default()));
+        Ok(())
+    }
+
+    fn plan_chunk(&self, _: &ChunkInfo, plan: &mut ChunkPlan) {
+        if let Some(family) = self.family {
+            plan.push(family, Transform::default(), 0);
+        }
+    }
+
+    fn apply_gates(&mut self, _: &ShowGates) -> Replan {
+        Replan::Keep
+    }
+
+    fn subjects(&self, _: &SubjectContext<'_>, &(): &SystemParamItem<'_, '_, ()>, _: &mut SubjectSink<'_>) {}
+}
+
+/// Revue C5-C7 : un `replan_all` s'étale (4 tronçons par passe, le premier plan d'abord) ; un tronçon qui entre
+/// pendant ce temps est rempli tout de suite, et chaque tronçon n'est re-tiré qu'une fois.
+#[test]
+fn replan_all_s_etale_le_premier_plan_d_abord() {
+    let mut app = app(SlowWorld::default());
+    let car = app.world_mut().spawn((StreamFocus, AbsolutePosition::default())).id();
+    let z0 = -26.0 * 20.0 - 13.0;
+    drive(&mut app, car, z0);
+    drive(&mut app, car, z0);
+    assert_eq!(app.world().resource::<StreamStats>().chunks_filled, 0);
+    let count = app.world().resource::<ChunkStream<SlowWorld>>().layout().count() as usize;
+    app.world_mut().resource_mut::<ChunkStream<SlowWorld>>().replan_all();
+    drive(&mut app, car, z0);
+    let stream = app.world().resource::<ChunkStream<SlowWorld>>();
+    let mut first: Vec<i64> = stream.filled().map(|c| c.index).collect();
+    first.sort_unstable();
+    assert_eq!(first, vec![18, 19, 20, 21], "le tronçon de la voiture et ses voisins d'abord");
+    assert_eq!(stream.replans_pending(), count - 4);
+    let mut seen = first;
+    // La voiture avance d'un tronçon : le 29 entre (rempli en plus du budget), le 17 sort sans être re-tiré.
+    drive(&mut app, car, z0 - 26.0);
+    let entered: Vec<i64> = app
+        .world()
+        .resource::<ChunkStream<SlowWorld>>()
+        .filled()
+        .map(|c| c.index)
+        .collect();
+    assert_eq!(entered.len(), 5, "{entered:?}");
+    assert!(entered.contains(&29));
+    seen.extend(entered);
+    for _ in 0..10 {
+        drive(&mut app, car, z0 - 26.0);
+        seen.extend(app.world().resource::<ChunkStream<SlowWorld>>().filled().map(|c| c.index));
+    }
+    assert_eq!(app.world().resource::<ChunkStream<SlowWorld>>().replans_pending(), 0);
+    let mut unique = seen.clone();
+    unique.sort_unstable();
+    unique.dedup();
+    assert_eq!(unique.len(), seen.len(), "un tronçon re-tiré deux fois : {seen:?}");
+    assert_eq!(seen.len(), count, "toute la fenêtre une fois (le 17 sorti, le 29 entré)");
+}
