@@ -30,11 +30,14 @@ pub enum DistrictKind {
     Hive,
     /// Fonderie (quartier C) : cœur industriel, tuyaux, cuves, torchères, réponse pulsée.
     Foundry,
+    /// Hyper-Transit (P1 §1, C7) : le quartier tunnel. Une plaine synthwave (pylônes à arcs, générateur plasma,
+    /// horizon-spectre, soleil à bandes, grille de sol) que la route traverse en tube polygonal d'anneaux néon.
+    Tunnel,
 }
 
 impl DistrictKind {
     /// Nombre de types.
-    pub const COUNT: usize = 6;
+    pub const COUNT: usize = 7;
 
     /// Les types, dans l'ordre des indices de `variants_per_kind`.
     pub const ALL: [DistrictKind; Self::COUNT] = [
@@ -44,6 +47,7 @@ impl DistrictKind {
         Self::Monolith,
         Self::Hive,
         Self::Foundry,
+        Self::Tunnel,
     ];
 
     /// Les quartiers de la ville procédurale (C5) : leurs immeubles viennent des archétypes, pas des couronnes de Sillage.
@@ -62,6 +66,7 @@ impl DistrictKind {
             Self::Monolith => "Monolithes",
             Self::Hive => "Ruche",
             Self::Foundry => "Fonderie",
+            Self::Tunnel => "Hyper-Transit",
         }
     }
 
@@ -75,6 +80,7 @@ impl DistrictKind {
             Self::Monolith => "monolith",
             Self::Hive => "hive",
             Self::Foundry => "foundry",
+            Self::Tunnel => "tunnel",
         }
     }
 
@@ -88,6 +94,7 @@ impl DistrictKind {
             Self::Monolith => 3,
             Self::Hive => 4,
             Self::Foundry => 5,
+            Self::Tunnel => 6,
         }
     }
 }

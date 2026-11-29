@@ -313,7 +313,7 @@ fn ron_hors_bornes_refuse() {
     let list = |first: &str| format!("[{first}, {row}, {row}, {row}, {row}, {row}]");
     let text = |first: &str| {
         format!(
-            "(neon: {0}, suburb: {1}, residential: {1}, monolith: {1}, hive: {1}, foundry: {1})",
+            "(neon: {0}, suburb: {1}, residential: {1}, monolith: {1}, hive: {1}, foundry: {1}, tunnel: {1})",
             list(first),
             list(row)
         )
@@ -325,7 +325,7 @@ fn ron_hors_bornes_refuse() {
     ));
     assert!(matches!(GradeLibrary::from_ron("("), Err(PaletteError::GradesRon(_))));
     let short = format!(
-        "(neon: [{row}], suburb: {0}, residential: {0}, monolith: {0}, hive: {0}, foundry: {0})",
+        "(neon: [{row}], suburb: {0}, residential: {0}, monolith: {0}, hive: {0}, foundry: {0}, tunnel: {0})",
         list(row)
     );
     assert!(matches!(

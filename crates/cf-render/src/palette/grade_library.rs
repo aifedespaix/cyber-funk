@@ -49,6 +49,7 @@ struct GradeFile {
     monolith: Vec<GradeRow>,
     hive: Vec<GradeRow>,
     foundry: Vec<GradeRow>,
+    tunnel: Vec<GradeRow>,
 }
 
 fn kind_name(kind: DistrictKind) -> &'static str {
@@ -89,6 +90,7 @@ impl GradeLibrary {
             file.monolith,
             file.hive,
             file.foundry,
+            file.tunnel,
         ];
         let mut kinds: [Vec<DistrictGrade>; DistrictKind::COUNT] = Default::default();
         for ((kind, rows), slot) in DistrictKind::ALL.into_iter().zip(rows).zip(&mut kinds) {

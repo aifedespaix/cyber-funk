@@ -6,6 +6,7 @@
 //! | 2. Occlusion | GPU, `OcclusionCulling` | [`occlusion`] | les objets cachés derrière d'autres |
 //! | 3. Simulation | processeur | [`lod`] | l'animation des objets hors champ ou lointains |
 //! | 4. Distance / LOD | processeur, `VisibilityRange` | [`range`] | les objets au-delà de la brume, les détails au loin |
+//! | 4 bis. Taille projetée | processeur | [`projected`] | niveaux de détail à hystérésis et fondu tramé (P2 §3.4) |
 //!
 //! Le culling économise du **calcul** (processeur et GPU). La **mémoire** se tient ailleurs : le streaming du monde
 //! et ses pools gardent le nombre d'entités et de buffers constant (voir [`crate::streaming`]).
@@ -32,12 +33,14 @@
 pub mod bounds;
 pub mod lod;
 mod occlusion;
+pub mod projected;
 pub mod range;
 
 use bevy::prelude::*;
 
 pub use bounds::{aabb_encloses_mesh, displaced_bounds, follow_camera_bounds, mesh_aabb, padded};
 pub use lod::{Cadence, LodBands, LodClock, SimulationLod};
+pub use projected::{LodState, THIN_OUT_PX, level_with_hysteresis, projected_px};
 pub use range::{FOG_FULL_M, lod_ranges, until_fog};
 
 use crate::schedule::CfSet;

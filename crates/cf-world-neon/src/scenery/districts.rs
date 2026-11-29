@@ -27,6 +27,24 @@ struct Segment {
     start: i64,
     id: DistrictId,
     blend_rows: u32,
+    /// Début d'origine du segment, que [`DistrictPlan::prune`] ne remet pas à `i64::MIN` : le tunnel (C7) y ancre ses
+    /// bouches, qui ne doivent pas bouger quand les segments d'avant sont retirés.
+    origin: i64,
+    /// Dégradé d'origine, gardé pour la même raison.
+    origin_blend: u32,
+}
+
+/// Ce qu'une rangée sait de son segment (voir [`DistrictPlan::span_at`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DistrictSpan {
+    /// Le quartier du segment (sans mélange).
+    pub id: DistrictId,
+    /// Début d'origine du segment (`i64::MIN` pour le segment du plan par défaut).
+    pub origin: i64,
+    /// Longueur de son dégradé d'entrée d'origine, en rangées (gardée après élagage, comme `origin`).
+    pub blend_rows: u32,
+    /// Début du segment suivant, s'il est déjà planifié.
+    pub next_start: Option<i64>,
 }
 
 /// La suite des quartiers le long de la route. Défaut : un seul segment `Neon` variante 0 partout.
@@ -46,6 +64,8 @@ impl Default for DistrictPlan {
                     variant: 0,
                 },
                 blend_rows: 0,
+                origin: i64::MIN,
+                origin_blend: 0,
             }],
         }
     }
@@ -66,7 +86,23 @@ impl DistrictPlan {
                 variant: 0,
             },
             blend_rows: 0,
+            origin: i64::MIN,
+            origin_blend: 0,
         })
+    }
+
+    /// Le segment de la rangée `index` : son quartier, son origine, son dégradé et le début du suivant. Pur, sans
+    /// allocation.
+    #[must_use]
+    pub fn span_at(&self, index: i64) -> DistrictSpan {
+        let k = self.segment_of(index);
+        let seg = self.segment(k);
+        DistrictSpan {
+            id: seg.id,
+            origin: seg.origin,
+            blend_rows: seg.origin_blend,
+            next_start: self.segments.get(k + 1).map(|next| next.start),
+        }
     }
 
     /// Le quartier de la rangée `index`, sans mélange (la cible du segment, dégradé terminé ou non).
@@ -151,6 +187,8 @@ impl DistrictPlan {
             start: from_index,
             id,
             blend_rows,
+            origin: from_index,
+            origin_blend: blend_rows,
         });
         true
     }
@@ -256,7 +294,8 @@ pub fn district_look(kind: DistrictKind) -> DistrictLook {
         },
         // Quartiers procéduraux (C5) : leurs immeubles viennent des archétypes (`scenery::city`), pas des couronnes ; ces
         // réglages ne servent qu'aux emplacements historiques d'une zone de dégradé, qui sont tous laissés vides.
-        DistrictKind::Monolith | DistrictKind::Hive | DistrictKind::Foundry => DistrictLook {
+        // Hyper-Transit (C7) non plus n'a pas de couronnes : la plaine et le tube de `crate::hyper` les remplacent.
+        DistrictKind::Monolith | DistrictKind::Hive | DistrictKind::Foundry | DistrictKind::Tunnel => DistrictLook {
             height_scale: 1.0,
             skip_chance: 1.0,
             temper_weights: temper_weights(),

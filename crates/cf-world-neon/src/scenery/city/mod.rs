@@ -114,7 +114,8 @@ pub fn tuning(kind: DistrictKind) -> Option<&'static DistrictTuning> {
         DistrictKind::Monolith => Some(&MONOLITH),
         DistrictKind::Hive => Some(&HIVE),
         DistrictKind::Foundry => Some(&FOUNDRY),
-        DistrictKind::Neon | DistrictKind::Suburb | DistrictKind::Residential => None,
+        // Hyper-Transit (C7) n'a pas d'immeubles : son décor est celui de `crate::hyper`.
+        DistrictKind::Neon | DistrictKind::Suburb | DistrictKind::Residential | DistrictKind::Tunnel => None,
     }
 }
 

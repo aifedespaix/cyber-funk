@@ -50,7 +50,7 @@ use bevy::prelude::*;
 use cf_render::streaming::ArchetypeId;
 
 pub use config::{Clearing, FAR_BY_QUALITY, SceneryConfig};
-pub use districts::{DistrictLook, DistrictPlan, LEAD_ROWS, district_look};
+pub use districts::{DistrictLook, DistrictPlan, DistrictSpan, LEAD_ROWS, district_look};
 pub use graffiti_plan::{GraffitiLibrary, MAX_ROW_PROJECTORS, Projector, ProjectorList, row_projectors};
 pub use layout::{
     BASE_DEPTH_M, FLOOR_HEIGHT_M, Hitbox, MAX_PARTS, Part, Row, SPACING_M, SpotAnchor, TINT_CYCLE_LEN, Tier,

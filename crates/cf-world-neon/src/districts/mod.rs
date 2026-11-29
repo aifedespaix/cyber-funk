@@ -82,6 +82,7 @@ pub fn trigger_id(kind: DistrictKind) -> &'static str {
         DistrictKind::Monolith => "district:monolith",
         DistrictKind::Hive => "district:hive",
         DistrictKind::Foundry => "district:foundry",
+        DistrictKind::Tunnel => "district:tunnel",
     }
 }
 

@@ -6,7 +6,7 @@ use super::{
 };
 use cf_analysis::Section;
 
-const VARIANTS: [u8; DistrictKind::COUNT] = [6, 7, 8, 6, 6, 6];
+const VARIANTS: [u8; DistrictKind::COUNT] = [6, 7, 8, 6, 6, 6, 6];
 
 fn snap(now_s: f64) -> GovernorSnapshot {
     GovernorSnapshot {

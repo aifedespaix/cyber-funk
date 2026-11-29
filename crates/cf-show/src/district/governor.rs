@@ -321,6 +321,8 @@ fn kind_score(kind: DistrictKind, snap: &GovernorSnapshot) -> f64 {
         DistrictKind::Monolith => b * (1.0 - i * 0.5),
         DistrictKind::Hive => h,
         DistrictKind::Foundry => b * i,
+        // Hyper-Transit : la fuite en avant, une musique pleine et brillante (intensité et aigus ensemble).
+        DistrictKind::Tunnel => i * (0.5 + 0.5 * h),
     };
     raw.max(WEIGHT_FLOOR)
 }

@@ -50,6 +50,7 @@ pub mod facade;
 pub mod feeds;
 pub mod gantry;
 pub mod graffiti;
+pub mod hyper;
 pub mod intro;
 pub mod landmarks;
 pub mod meteors;

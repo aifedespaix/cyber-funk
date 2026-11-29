@@ -14,6 +14,7 @@
 // Monolith (A, béton, peu d'émissif) : désaturé, glace en avant, luminosité à peine baissée.
 // Hive (B, slums techwear) : saturé, rose et menthe en avant, teinte vers le magenta.
 // Foundry (C, industriel) : chaud, ambre très en avant, rose, teinte vers l'orange.
+// Tunnel (Hyper-Transit, C7) : synthwave, glace (cyan) et rose (magenta) en avant, ambre retenu, saturé.
 (
     neon: [
         (hue_deg: 0.0, saturation: 1.0, lightness: 1.0, mint: 1.0, rose: 1.0, amber: 1.0, ice: 1.0),
@@ -65,5 +66,13 @@
         (hue_deg: -9.0, saturation: 1.0, lightness: 1.02, mint: 0.98, rose: 1.05, amber: 1.04, ice: 0.98),
         (hue_deg: -4.0, saturation: 0.99, lightness: 1.02, mint: 0.98, rose: 1.02, amber: 1.06, ice: 0.98),
         (hue_deg: -9.0, saturation: 1.0, lightness: 1.02, mint: 0.98, rose: 1.03, amber: 1.05, ice: 0.98),
+    ],
+    tunnel: [
+        (hue_deg: 0.0, saturation: 1.03, lightness: 1.0, mint: 0.99, rose: 1.02, amber: 0.98, ice: 1.03),
+        (hue_deg: 5.0, saturation: 1.04, lightness: 1.0, mint: 0.99, rose: 1.03, amber: 0.98, ice: 1.02),
+        (hue_deg: -5.0, saturation: 1.03, lightness: 1.0, mint: 0.99, rose: 1.02, amber: 0.98, ice: 1.04),
+        (hue_deg: 6.0, saturation: 1.04, lightness: 1.0, mint: 0.99, rose: 1.04, amber: 0.98, ice: 1.02),
+        (hue_deg: -3.0, saturation: 1.04, lightness: 1.0, mint: 0.99, rose: 1.02, amber: 0.98, ice: 1.04),
+        (hue_deg: 2.0, saturation: 1.02, lightness: 1.0, mint: 0.99, rose: 1.03, amber: 0.98, ice: 1.03),
     ],
 )
