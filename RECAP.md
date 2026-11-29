@@ -38,7 +38,8 @@ sauvegardé sur les branches `wip/C5-C6-ville` et `wip/taches-J` ; ils ont été
 7 bugs corrigés : saut du temps musical au seuil `grid_trust` (nouvelle horloge continue `BeatClock`), pli qui
 divergeait en NaN sur images longues, os du colosse deux fois trop longs, saut de lumière du colosse hors limiteur,
 cape non reposée au recyclage de moto, vent aberrant à la renaissance, NaN de caméra. Détail : `docs/REVUE-C8-C9.md`.
-Suites en cours : remise à zéro du budget de mise en scène au changement de DJ, captures du colosse à refaire.
+Suites faites (9f1453a) : budget de mise en scène remis à zéro à la passation de DJ (testé), captures du colosse refaites
+(scène 31 rapprochée).
 
 ## Plan visuel C1-C9 : terminé
 
