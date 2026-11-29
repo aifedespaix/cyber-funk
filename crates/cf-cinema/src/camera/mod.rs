@@ -178,7 +178,16 @@ impl CameraFinish {
         may_cut: &mut dyn FnMut() -> bool,
     ) -> &CameraPose {
         let m = self.tuning.motion;
-        let accent = input.accent_fov_deg.clamp(0.0, ACCENT_FOV_MAX_DEG);
+        // Une pose voulue non finie (sujet perdu, division par un `dt` nul en amont) n'est pas suivie : un recalage
+        // sur elle (coupe, démarrage) rendrait la caméra NaN jusqu'à la coupe suivante. On garde la dernière pose.
+        if !(target.rotation.is_finite() && target.position.is_finite() && target.fov_deg.is_finite()) {
+            return &self.out;
+        }
+        let accent = if input.accent_fov_deg.is_finite() {
+            input.accent_fov_deg.clamp(0.0, ACCENT_FOV_MAX_DEG)
+        } else {
+            0.0
+        };
         let fov_target = target.fov_deg + accent;
         if input.drop_now {
             let beat = input.bpm.filter(|b| *b > 0.0).map_or(0.5, |b| 60.0 / b);

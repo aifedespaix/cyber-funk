@@ -292,6 +292,9 @@ pub(crate) fn update_outfits(
             rig.generation = Some(moto.motion.generation);
             rig.style = draw(lowbias32(rig.seed ^ moto.motion.generation));
             rig.dirty = true;
+            // Revue C8-C9 : la moto renaît ailleurs ; sa vitesse d'avant (et le saut, s'il fait moins de 20 m) ferait un
+            // vent de plusieurs centaines de m/s sur la cape pendant une image.
+            rig.motion = Motion::default();
         }
         if let Some(forced) = tuning.force_style
             && rig.style != forced % STYLE_COUNT

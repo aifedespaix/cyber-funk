@@ -34,6 +34,8 @@ pub struct CapeState {
     material: Handle<ClothMaterial>,
     meshes: Vec<((u8, u8), Handle<Mesh>)>,
     owner: Option<Entity>,
+    /// Tenue du porteur quand la cape lui a été posée : une moto qui renaît garde son entité mais change de tenue.
+    owner_style: Option<usize>,
     cape: Option<Cape>,
 }
 
@@ -65,6 +67,7 @@ pub(crate) fn setup_cape(commands: &mut Commands, meshes: &mut Assets<Mesh>, clo
         material,
         meshes: grids,
         owner: None,
+        owner_style: None,
         cape: None,
     });
 }
@@ -84,8 +87,13 @@ pub(crate) fn update_cape(
     input: &OutfitInput<'_>,
     cloths: &mut Assets<ClothMaterial>,
 ) {
-    if candidate != state.owner {
+    // Revue C8-C9 : le porteur seul ne suffit pas. Le parc recycle ses motos (même entité, nouvelle génération, nouvelle
+    // tenue) : la cape gardait la grille et la longueur de l'ancienne tenue, (8, 8) sur un kimono à (6, 10).
+    let style_of = |e: Entity| rigs.get(e).ok().map(|(_, rig, _)| rig.style);
+    let candidate_style = candidate.and_then(style_of);
+    if candidate != state.owner || candidate_style != state.owner_style {
         state.owner = candidate;
+        state.owner_style = candidate_style;
         state.cape = None;
         let mut visibility = Visibility::Hidden;
         if let Some((_, rig, _)) = candidate.and_then(|e| rigs.get(e).ok())
@@ -153,4 +161,75 @@ pub(crate) fn update_cape(
     p.accel = Vec4::new(0.0, 0.0, 0.0, rows as f32);
     p.base = Vec3::from(s.base).lerp(Vec3::from(s.accent), 0.3).extend(1.0);
     p.edge = (Vec3::from(s.accent) * 0.5).extend(0.12);
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+    use crate::rider::outfit::frame::RiderFrame;
+    use crate::rider::outfit::style::STYLES;
+
+    #[derive(Resource)]
+    struct Candidate(Entity);
+
+    fn setup(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut cloths: ResMut<Assets<ClothMaterial>>) {
+        setup_cape(&mut commands, &mut meshes, &mut cloths);
+    }
+
+    fn step(
+        mut commands: Commands,
+        candidate: Res<Candidate>,
+        mut state: ResMut<CapeState>,
+        rigs: Rigs,
+        bodies: Bodies,
+        mut cloths: ResMut<Assets<ClothMaterial>>,
+    ) {
+        let input = OutfitInput {
+            dt_s: 1.0 / 60.0,
+            ..OutfitInput::default()
+        };
+        update_cape(
+            &mut commands,
+            &mut state,
+            Some(candidate.0),
+            &rigs,
+            &bodies,
+            &OutfitDrive::default(),
+            &input,
+            &mut cloths,
+        );
+    }
+
+    fn style_with(dims: (u8, u8)) -> usize {
+        STYLES
+            .iter()
+            .position(|s| s.cloth.cape == Some(dims))
+            .unwrap_or_else(|| unreachable!("aucune tenue à cape {dims:?}"))
+    }
+
+    /// Revue C8-C9 : une moto recyclée par le parc (même entité) qui passe du masque à gaz (8 × 8) au kimono (6 × 10)
+    /// gardait la grille de l'ancienne tenue.
+    #[test]
+    fn une_moto_qui_change_de_tenue_change_de_cape() {
+        let mut world = World::new();
+        world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<Assets<ClothMaterial>>();
+        world.run_system_once(setup).expect("ouverture");
+        let body = world
+            .spawn((GlobalTransform::IDENTITY, InheritedVisibility::VISIBLE))
+            .id();
+        let frame = RiderFrame::measure(&[[0.0, 0.0, 0.0], [0.3, 1.6, 0.2], [-0.3, 0.8, -0.2]], 1.0).expect("repère");
+        let mut rig = OutfitRig::new(1, Handle::default(), (body, 1.0), frame, true);
+        rig.style = style_with((8, 8));
+        let rider = world.spawn(rig).id();
+        world.insert_resource(Candidate(rider));
+        world.run_system_once(step).expect("image 1");
+        let size = |w: &World| w.resource::<CapeState>().cape.as_ref().map(Cape::size);
+        assert_eq!(size(&world), Some((8, 8)));
+        world.get_mut::<OutfitRig>(rider).expect("pilote").style = style_with((6, 10));
+        world.run_system_once(step).expect("image 2");
+        assert_eq!(size(&world), Some((6, 10)));
+    }
 }

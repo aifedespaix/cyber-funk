@@ -27,9 +27,9 @@ pub use config::{AudioConfig, InputBackendChoice, OutputChoice};
 pub use latency::{LatencyLine, MAX_LATENCY_MS};
 pub use rhythm::{DemoRhythmPlugin, RhythmInputs};
 pub use routing::{
-    Curve, Detector, FilteredSignals, KICK_NEVER_S, KICK_PULSE_TAU_S, KickWave, LimiterLane, Quantize, Route,
-    RoutingEngine, RoutingError, RoutingMatrix, RoutingPlugin, RuptureOverride, Slew, Smooth, Source, Stage, Target,
-    VisualDensity, visual_phase,
+    BeatClock, Curve, Detector, FilteredSignals, KICK_NEVER_S, KICK_PULSE_TAU_S, KickWave, LimiterLane, Quantize,
+    Route, RoutingEngine, RoutingError, RoutingMatrix, RoutingPlugin, RuptureOverride, Slew, Smooth, Source, Stage,
+    Target, VisualDensity, visual_phase,
 };
 pub use runtime::AudioRuntime;
 pub use types::{
