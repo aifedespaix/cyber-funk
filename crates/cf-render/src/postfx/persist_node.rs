@@ -74,7 +74,7 @@ pub(crate) fn build_render(app: &mut App) {
 }
 
 #[derive(Resource)]
-struct PersistPipelines {
+pub(crate) struct PersistPipelines {
     layout: BindGroupLayoutDescriptor,
     sampler: Sampler,
     update: CachedRenderPipelineId,
@@ -135,7 +135,7 @@ fn init_pipelines(
 
 /// Les deux textures d'historique d'une vue, avec la taille pour laquelle elles ont été créées.
 #[derive(Component)]
-struct History {
+pub(crate) struct History {
     _textures: [Texture; 2],
     views: [TextureView; 2],
     size: UVec2,
@@ -185,7 +185,7 @@ fn prepare_history(
     }
 }
 
-fn run_persistence(
+pub(crate) fn run_persistence(
     view: ViewQuery<
         (
             &ViewTarget,

@@ -131,7 +131,7 @@ fn vertex(v: DustVertex) -> DustVarying {
         gain *= 0.7 + 0.6 * mix(a, b, smoothstep(0.0, 1.0, fract(beat3)));
     }
     var out: DustVarying;
-    out.clip = position_world_to_clip(world);
+    out.clip = position_world_to_clip(atmo_fold(world, view.world_from_view));
     out.corner = v.corner;
     out.color = light * gain;
     return out;

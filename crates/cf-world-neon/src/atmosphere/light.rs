@@ -314,6 +314,8 @@ pub struct SceneLightParams {
     pub spectrum: [Vec4; SPECTRUM_BANDS / 4],
     /// Surfaces (C4) : `x` frémissement des flaques, `y` saturation des néons, `z` calme, `w` détail.
     pub surface: Vec4,
+    /// Pli du monde (C9) : `x` courbure `κ`, `y` enroulement `1/R`, `z` `z_max`, `w` pente latérale `T`.
+    pub fold: Vec4,
 }
 
 impl SceneLight {

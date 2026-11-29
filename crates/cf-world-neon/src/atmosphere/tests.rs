@@ -35,7 +35,7 @@ fn les_constantes_du_shader_sont_celles_du_miroir_rust() {
 fn le_bloc_du_shader_suit_l_ordre_des_uniformes() {
     let fields = [
         "dir_key", "c_key", "c_fill", "dir_rim", "c_rim", "fog", "c_fog", "rayleigh", "kick_age", "shell", "source",
-        "tube_pos", "tube_col", "spectrum",
+        "tube_pos", "tube_col", "spectrum", "surface", "fold",
     ];
     let block_end = ATMOSPHERE_WESL.rfind("@binding(9)").unwrap_or(0);
     let block = &ATMOSPHERE_WESL[..block_end];
@@ -67,6 +67,36 @@ fn tous_les_shaders_du_monde_appellent_l_atmosphere() {
     ] {
         let text = std::fs::read_to_string(format!("{dir}{file}")).unwrap_or_default();
         assert!(text.contains(call), "{file} n'appelle pas `{call}`");
+    }
+}
+
+#[test]
+fn tous_les_vertex_du_monde_se_plient() {
+    // Pli du monde (C9) : chaque vertex d'un matériau qui porte `SceneLight` passe par `atmo_fold` avant la projection.
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/shaders/cf-world-neon/");
+    for file in [
+        "facade.wesl",
+        "facade_prepass.wesl",
+        "fold_vertex.wesl",
+        "hyper.wesl",
+        "landmark_common.wesl",
+        "landmark_arcade.wesl",
+        "landmark_arch.wesl",
+        "landmark_beam.wesl",
+        "landmark_error_sign.wesl",
+        "landmark_matrix_sprouts.wesl",
+        "landmark_mecha_panel.wesl",
+        "rider_cloth.wesl",
+        "traffic_vehicle.wesl",
+        "atmosphere_dust.wesl",
+    ] {
+        let text = std::fs::read_to_string(format!("{dir}{file}")).unwrap_or_default();
+        let calls = text.matches("position_world_to_clip(").count();
+        let folded = text.matches("position_world_to_clip(atmo_fold(").count();
+        assert!(
+            calls > 0 && calls == folded,
+            "{file} : {folded} appels pliés sur {calls}"
+        );
     }
 }
 

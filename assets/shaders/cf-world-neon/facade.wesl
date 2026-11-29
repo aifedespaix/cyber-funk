@@ -201,7 +201,7 @@ fn vertex(v: FacadeVertex) -> FacadeVarying {
     out.cascade = tower_offset(m[3].xz);
     let to_cam = view.world_position - m[3].xyz;
     out.cam_l = vec3<f32>(dot(to_cam, m[0].xyz) / out.size.x, dot(to_cam, m[1].xyz) / out.size.y, dot(to_cam, m[2].xyz) / out.size.z);
-    out.clip = position_world_to_clip(wp.xyz);
+    out.clip = position_world_to_clip(atmo_fold(wp.xyz, view.world_from_view));
     return out;
 }
 

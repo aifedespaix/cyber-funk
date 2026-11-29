@@ -23,7 +23,7 @@ fn vertex(v: PlaneIn) -> PanelOut {
     out.local = v.position * (p.a.xyz * 2.0);
     out.normal = v.normal;
     out.world = wp.xyz;
-    out.clip = position_world_to_clip(wp.xyz);
+    out.clip = position_world_to_clip(atmo_fold(wp.xyz, view.world_from_view));
     return out;
 }
 

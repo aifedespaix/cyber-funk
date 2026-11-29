@@ -42,7 +42,7 @@ fn vertex(vertex_in: Vertex) -> VertexOutput {
     wp.y *= 1.0 - smoothstep(300.0 * vista, 440.0 * vista, distance(wp.xz, view.world_position.xz));
     wp = collapse_apply(wp, m[3].xz, facade.weather.w, facade.frame.x, facade.motion.w < 0.5 && facade.motion.y > 0.0);
     out.world_position = wp;
-    out.position = position_world_to_clip(wp.xyz);
+    out.position = position_world_to_clip(atmo_fold(wp.xyz, view.world_from_view));
 @if(VERTEX_UVS_A)
     out.uv = vertex.uv;
 @if(NORMAL_PREPASS_OR_DEFERRED_PREPASS && VERTEX_NORMALS)

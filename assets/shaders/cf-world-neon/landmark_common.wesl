@@ -156,6 +156,6 @@ fn plane_vertex(v: PlaneIn) -> PlaneOut {
     var wp = m * vec4<f32>(v.position, 1.0);
     wp.y *= city_grow(wp.xyz);
     out.world = wp.xyz;
-    out.clip = position_world_to_clip(wp.xyz);
+    out.clip = position_world_to_clip(atmo_fold(wp.xyz, view.world_from_view));
     return out;
 }

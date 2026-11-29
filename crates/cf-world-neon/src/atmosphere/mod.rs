@@ -27,6 +27,7 @@
 //! le scintillement sont coupés en respiration (règle 7) ; shaders embarqués et matériau préchauffé (règle 8).
 
 pub mod dust;
+pub mod fold;
 pub mod formula;
 pub mod light;
 pub mod modulation;
@@ -64,6 +65,7 @@ impl Plugin for AtmospherePlugin {
                 .warm_material::<DustMaterial>("poussières");
             if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
                 dust::embed_shader(&mut shaders);
+                fold::embed_shader(&mut shaders);
             }
         } else {
             app.init_asset::<DustMaterial>();

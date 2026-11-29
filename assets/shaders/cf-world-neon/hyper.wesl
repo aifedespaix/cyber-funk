@@ -187,7 +187,7 @@ fn vertex(v: HyperVertex) -> HyperVarying {
         var wp = (m * vec4<f32>(lp, 1.0)).xyz;
         wp = vec3<f32>(wp.xy + bend(dz), wp.z);
         out.world = wp;
-        out.clip = position_world_to_clip(wp);
+        out.clip = position_world_to_clip(atmo_fold(wp, view.world_from_view));
         return out;
     }
     if out.kind == K_TORUS {
@@ -213,7 +213,7 @@ fn vertex(v: HyperVertex) -> HyperVarying {
     }
     let wp = (m * vec4<f32>(lp, 1.0)).xyz;
     out.world = wp;
-    out.clip = position_world_to_clip(wp);
+    out.clip = position_world_to_clip(atmo_fold(wp, view.world_from_view));
     return out;
 }
 

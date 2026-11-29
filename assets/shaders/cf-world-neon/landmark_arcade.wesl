@@ -35,7 +35,7 @@ fn vertex(v: HoloIn) -> HoloOut {
     out.uv = v.uv;
     out.layer = v.layer.x;
     out.world = wp.xyz;
-    out.clip = position_world_to_clip(wp.xyz);
+    out.clip = position_world_to_clip(atmo_fold(wp.xyz, view.world_from_view));
     return out;
 }
 

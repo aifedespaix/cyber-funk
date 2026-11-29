@@ -116,7 +116,7 @@ fn vertex(v: ClothVertex) -> ClothVarying {
     out.world = (m * vec4<f32>(local, 1.0)).xyz;
     out.normal = normalize(rot * n);
     out.uv = v.uv;
-    out.clip = position_world_to_clip(out.world);
+    out.clip = position_world_to_clip(atmo_fold(out.world, view.world_from_view));
     return out;
 }
 

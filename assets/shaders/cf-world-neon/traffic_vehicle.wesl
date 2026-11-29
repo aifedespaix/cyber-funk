@@ -79,7 +79,7 @@ fn vertex(v: Vertex) -> VertexOut {
     var out: VertexOut;
     let world_from_local = get_world_from_local(v.instance_index);
     let world = world_from_local * vec4<f32>(v.position, 1.0);
-    out.clip = position_world_to_clip(world.xyz);
+    out.clip = position_world_to_clip(atmo_fold(world.xyz, view.world_from_view));
     out.world_normal = mesh_normal_local_to_world(v.normal, v.instance_index);
     out.world = world.xyz;
     let tag = get_tag(v.instance_index);

@@ -7,12 +7,14 @@ use bevy::prelude::*;
 use cf_analysis::Section;
 use cf_show::limiter::Rgb;
 
+use super::SlitUniforms;
 use super::bloom::{bloom_intensity, bloom_mip, bloom_settings, bloom_strength, bloom_tail};
 use super::finish::{grain_frame, grain_gain};
+use super::slit::SlitInput;
 use super::{
     CurrentShowFx, GradeUniforms, GrainUniforms, LensWeather, PersistUniforms, PostFxSettings, PostFxState, ShotCuts,
 };
-use crate::audio::FilteredSignals;
+use crate::audio::{FilteredSignals, Stage};
 use crate::{AudioFeatures, Compositor, LayerTargets};
 
 /// Aberration chromatique au sommet d'un kick (`pulse × 0.006` de `PostFX.setPulse`).
@@ -33,6 +35,7 @@ pub(super) fn equip_compositor(
             GradeUniforms::default(),
             GrainUniforms::default(),
             PersistUniforms::default(),
+            SlitUniforms::default(),
             // Le `NeutralToneMapping` de Sillage est l'opérateur « Khronos PBR Neutral ».
             Tonemapping::KhronosPbrNeutral,
             // Le ciel en dégradé sombre est le premier à se baguer en 8 bits.
@@ -43,6 +46,38 @@ pub(super) fn equip_compositor(
 
 fn to_vec3(rgb: Rgb) -> Vec3 {
     Vec3::new(rgb.r, rgb.g, rgb.b)
+}
+
+/// Identifiant d'idée du balayage temporel (budget de mise en scène).
+pub const IDEA_SLIT: &str = "rupture:slit-scan";
+
+/// Balayage temporel (DA §5, idée n° 4) : une idée, elle passe par le budget de mise en scène (C9).
+#[allow(clippy::too_many_arguments, reason = "les sources de l'image, chacune lue une fois")]
+fn step_slit(
+    slit: &mut super::slit::SlitScan,
+    dt: f32,
+    signals: Option<&FilteredSignals>,
+    audio: Option<&AudioFeatures>,
+    cuts: u64,
+    quality: u8,
+    allowed: bool,
+    mut stage: Option<&mut Stage>,
+) -> super::slit::SlitFrame {
+    let beat = signals.map_or(0.0, |s| if s.grid_trust >= 0.5 { s.grid_beat } else { s.kick_beat });
+    let input = SlitInput {
+        dt,
+        beat,
+        z_tr: audio.map_or(0.0, |a| a.z_tr),
+        cuts,
+        quality,
+        allowed,
+    };
+    let bpm = audio.and_then(|a| a.bpm).unwrap_or(120.0);
+    slit.update(&input, bpm, &mut |seconds| {
+        stage
+            .as_deref_mut()
+            .is_none_or(|s| s.try_idea(IDEA_SLIT, &[cf_show::stage::FxFamily::PostFx], seconds))
+    })
 }
 
 /// Fait avancer les effets du spectacle (et leur limiteur) et les gouttes, puis écrit les uniformes et le bloom du
@@ -63,12 +98,13 @@ pub(super) fn update_postfx(
     signals: Option<Res<FilteredSignals>>,
     targets: Option<Res<LayerTargets>>,
     cuts: Option<Res<ShotCuts>>,
+    mut stage: Option<ResMut<Stage>>,
     mut compositors: Query<
         (
             Entity,
             &mut GradeUniforms,
             &mut GrainUniforms,
-            &mut PersistUniforms,
+            (&mut PersistUniforms, &mut SlitUniforms),
             Option<&mut Bloom>,
         ),
         With<Compositor>,
@@ -91,7 +127,7 @@ pub(super) fn update_postfx(
     let quality = settings.quality;
     // Paliers (DA §3.1, règle 5) : rayons au plein seulement, halation et persistance jusqu'au palier 1.
     let persist = state.persistence.update(
-        cuts.map_or(0, |c| c.0),
+        cuts.as_deref().map_or(0, |c| c.0),
         show.map_or(0.0, |s| s.heat),
         weather.speed_ratio,
         dt,
@@ -99,6 +135,16 @@ pub(super) fn update_postfx(
         false,
     );
 
+    let slit = step_slit(
+        &mut state.slit,
+        dt,
+        signals.as_deref(),
+        audio.as_deref(),
+        cuts.as_deref().map_or(0, |c| c.0),
+        quality,
+        show.is_none_or(|s| !s.breathing),
+        stage.as_deref_mut(),
+    );
     let fx = &state.show_fx;
     // Respiration : la séparation RVB tombe à presque rien, même celle du kick.
     let base = if show.is_some_and(|s| s.breathing) {
@@ -123,7 +169,16 @@ pub(super) fn update_postfx(
     // Coupée : ses 8 échantillons en anneau dessinent 8 copies décalées des hautes lumières (effet de duplication).
     let halation = 0.0;
     let rays = if quality == 0 { 1.0 } else { 0.0 };
-    for (entity, mut grade, mut grain, mut persistence, bloom) in &mut compositors {
+    for (entity, mut grade, mut grain, (mut persistence, mut slit_uniforms), bloom) in &mut compositors {
+        let next = SlitUniforms {
+            amount: slit.amount,
+            max_delay: slit.max_delay,
+            head: slit.head,
+            capture: u32::from(slit.capture),
+        };
+        if *slit_uniforms != next {
+            *slit_uniforms = next;
+        }
         *grain = GrainUniforms {
             gain: grain_gain(state.peak_mix),
             frame: grain_frame(now),

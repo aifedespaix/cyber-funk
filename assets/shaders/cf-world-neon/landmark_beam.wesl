@@ -23,7 +23,7 @@ fn vertex(v: BeamIn) -> BeamOut {
     var out: BeamOut;
     out.t = v.position.z;
     out.world = wp.xyz;
-    out.clip = position_world_to_clip(wp.xyz);
+    out.clip = position_world_to_clip(atmo_fold(wp.xyz, view.world_from_view));
     return out;
 }
 

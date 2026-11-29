@@ -66,6 +66,14 @@ fn vec(c: LinearRgb) -> Vec3 {
     Vec3::new(c.r, c.g, c.b)
 }
 
+/// Paramètres de plus du système de lumière (regroupés : un système Bevy a seize paramètres au plus).
+type LightExtras<'w, 's> = (
+    Local<'s, FogModulation>,
+    Option<Res<'w, QualityLevers>>,
+    Local<'s, Option<f32>>,
+    Option<Res<'w, cf_render::culling::WorldFold>>,
+);
+
 /// Ce que l'atmosphère lit du point suivi : sa position absolue et, si c'est la voiture, son état.
 type Focus = (&'static AbsolutePosition, Option<&'static CarState>);
 
@@ -86,7 +94,7 @@ pub(super) fn update_scene_light(
     field: Option<Res<CityField>>,
     focus: Query<Focus, With<StreamFocus>>,
     // Regroupés : un système Bevy a seize paramètres au plus.
-    (mut modulation, levers, mut detail): (Local<FogModulation>, Option<Res<QualityLevers>>, Local<Option<f32>>),
+    (mut modulation, levers, mut detail, fold): LightExtras,
     mut uniform: ResMut<SceneLightUniform>,
     mut reach: ResMut<FogReach>,
 ) {
@@ -164,11 +172,9 @@ pub(super) fn update_scene_light(
             surface,
         },
     );
-    uniform.set_if_neq(SceneLightUniform(light.params(
-        origin.origin(),
-        tuning.light.tube_gain,
-        tuning.light.calm_energy,
-    )));
+    let mut params = light.params(origin.origin(), tuning.light.tube_gain, tuning.light.calm_energy);
+    params.fold = super::fold::fold_uniform(&fold.as_deref().copied().unwrap_or_default());
+    uniform.set_if_neq(SceneLightUniform(params));
 }
 
 /// `CfSet::Present` : recopie le bloc de l'image dans chaque matériau `M` du monde. Un matériau déjà à jour n'est pas

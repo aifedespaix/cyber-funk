@@ -104,8 +104,9 @@ pub struct SignMaterial {
 crate::atmosphere::systems::scene_lit!(SignMaterial);
 
 impl Material for SignMaterial {
+    /// Le vertex standard plié (pli du monde, C9) : les enseignes se courbent avec les façades qui les portent.
     fn vertex_shader() -> ShaderRef {
-        ShaderRef::Default
+        ShaderRef::Handle(crate::atmosphere::fold::FOLD_VERTEX_SHADER)
     }
 
     fn fragment_shader() -> ShaderRef {

@@ -45,6 +45,9 @@ struct SceneLight {
     // (1 pendant un break : les flaques deviennent un miroir net), w : détail des surfaces (1 plein, 0 en qualité basse :
     // fenêtres habitées en aplat, reflets sans aberration).
     surface: vec4<f32>,
+    // Pli du monde (C9, DA §5 idée n° 3). x : courbure κ (1/m), y : enroulement 1/R (1/m), z : z_max (m), w : pente
+    // latérale T. κ = 1/R = 0 : rien ne bouge.
+    fold: vec4<f32>,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(9) var<uniform> scene: SceneLight;
@@ -154,4 +157,31 @@ fn atmo_fog(col: vec3<f32>, p: vec3<f32>, cam: vec3<f32>) -> vec3<f32> {
 // Point d'entrée des shaders additifs (hologrammes, faisceaux) : la lumière émise est seulement atténuée.
 fn atmo_fade(p: vec3<f32>, cam: vec3<f32>) -> f32 {
     return mix(1.0, atmo_transmit(p, cam), scene.fog.w);
+}
+
+// Pli du monde (C9) : `y += κ·min(z, z_max)²` en repère caméra, puis l'enroulement latéral
+// `(x, y) ← (R·sin(x_e/R) + (x − x_e), y + R·(1 − cos(x_e/R)))`, `x_e = clamp(x, ±z_max·T)`. La profondeur ne change pas.
+// À appeler au vertex, juste avant `position_world_to_clip`, avec `view.world_from_view`. Miroir Rust :
+// `cf_render::culling::fold::fold_view` (le culling élargit le frustum de la flèche maximale).
+fn atmo_fold(p: vec3<f32>, world_from_view: mat4x4<f32>) -> vec3<f32> {
+    let kappa = scene.fold.x;
+    let inv_r = scene.fold.y;
+    if kappa == 0.0 && inv_r == 0.0 {
+        return p;
+    }
+    let right = normalize(world_from_view[0].xyz);
+    let up = normalize(world_from_view[1].xyz);
+    let back = normalize(world_from_view[2].xyz);
+    let d = p - world_from_view[3].xyz;
+    let depth = clamp(-dot(d, back), 0.0, scene.fold.z);
+    var lift = kappa * depth * depth;
+    var dx = 0.0;
+    if inv_r != 0.0 {
+        let reach = scene.fold.z * scene.fold.w;
+        let xe = clamp(dot(d, right), -reach, reach);
+        let a = xe * inv_r;
+        dx = sin(a) / inv_r - xe;
+        lift += (1.0 - cos(a)) / inv_r;
+    }
+    return p + right * dx + up * lift;
 }

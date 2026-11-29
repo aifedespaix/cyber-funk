@@ -43,6 +43,8 @@ mod node;
 mod persist_node;
 pub mod persistence;
 mod show_fx;
+pub mod slit;
+mod slit_node;
 mod systems;
 
 use bevy::prelude::*;
@@ -59,6 +61,7 @@ pub use lens::Lens;
 pub use node::{GRADE_PASS_LABEL, GRAIN_PASS_LABEL};
 pub use persist_node::{PERSIST_PASS_LABEL, PersistUniforms};
 pub use show_fx::{FlashPalette, ShowFx, ShowFxInput};
+pub use slit_node::{SLIT_PASS_LABEL, SlitUniforms};
 
 use crate::CfSet;
 
@@ -113,6 +116,7 @@ pub struct PostFxState {
     show_fx: ShowFx,
     lens: Lens,
     persistence: persistence::Persistence,
+    slit: slit::SlitScan,
     transient: cf_analysis::filters::AttackRelease,
     peak_mix: f32,
     last_time: Option<f64>,
@@ -124,6 +128,7 @@ impl Default for PostFxState {
             show_fx: ShowFx::default(),
             lens: Lens::default(),
             persistence: persistence::Persistence::default(),
+            slit: slit::SlitScan::default(),
             // `env(TR ; 2 ms, 90 ms)` de l'aberration ciblée.
             transient: cf_analysis::filters::AttackRelease::new(0.002, 0.09),
             peak_mix: 0.0,
@@ -167,12 +172,18 @@ impl Plugin for PostFxPlugin {
             UniformComponentPlugin::<GrainUniforms>::default(),
             ExtractComponentPlugin::<PersistUniforms>::default(),
             UniformComponentPlugin::<PersistUniforms>::default(),
+            ExtractComponentPlugin::<SlitUniforms>::default(),
+            UniformComponentPlugin::<SlitUniforms>::default(),
         ));
         if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
             let shader = Shader::from_wgsl(node::GRADE_SOURCE, "cf-render/grade.wgsl");
             let persist = Shader::from_wgsl(persist_node::PERSIST_SOURCE, "cf-render/persist.wgsl");
             if let Err(error) = shaders.insert(persist_node::PERSIST_SHADER.id(), persist) {
                 tracing::error!(%error, "shader de persistance non enregistré");
+            }
+            let slit = Shader::from_wgsl(slit_node::SLIT_SOURCE, "cf-render/slit.wgsl");
+            if let Err(error) = shaders.insert(slit_node::SLIT_SHADER.id(), slit) {
+                tracing::error!(%error, "shader du balayage temporel non enregistré");
             }
             let grain = Shader::from_wgsl(node::GRAIN_SOURCE, "cf-render/grain.wgsl");
             if let Err(error) = shaders.insert(node::GRAIN_SHADER.id(), grain) {
@@ -186,6 +197,7 @@ impl Plugin for PostFxPlugin {
         }
         node::build_render(app);
         persist_node::build_render(app);
+        slit_node::build_render(app);
         app.init_resource::<PostFxSettings>()
             .init_resource::<LensWeather>()
             .init_resource::<ShotCuts>()

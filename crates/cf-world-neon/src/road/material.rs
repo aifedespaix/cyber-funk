@@ -85,6 +85,11 @@ pub struct RoadMaterial {
 crate::atmosphere::systems::scene_lit!(RoadMaterial);
 
 impl Material for RoadMaterial {
+    /// Le vertex standard plié (pli du monde, C9) : la route se courbe vers le ciel.
+    fn vertex_shader() -> ShaderRef {
+        ShaderRef::Handle(crate::atmosphere::fold::FOLD_VERTEX_SHADER)
+    }
+
     fn fragment_shader() -> ShaderRef {
         ShaderRef::Handle(ROAD_SHADER)
     }

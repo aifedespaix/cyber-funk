@@ -31,6 +31,8 @@
 //! dessinables par `ViewVisibility` ; l'occlusion, qui se joue dans le GPU, n'y paraît pas.
 
 pub mod bounds;
+pub mod fold;
+pub mod fold_driver;
 pub mod lod;
 mod occlusion;
 pub mod projected;
@@ -39,6 +41,7 @@ pub mod range;
 use bevy::prelude::*;
 
 pub use bounds::{aabb_encloses_mesh, displaced_bounds, follow_camera_bounds, mesh_aabb, padded};
+pub use fold::{FoldTuning, WorldFold};
 pub use lod::{Cadence, LodBands, LodClock, SimulationLod};
 pub use projected::{LodState, THIN_OUT_PX, level_with_hysteresis, projected_px};
 pub use range::{FOG_FULL_M, lod_ranges, until_fog};
@@ -97,6 +100,14 @@ impl Plugin for CullingPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(self.settings)
             .init_resource::<LodClock>()
+            .init_resource::<WorldFold>()
+            .add_systems(Update, fold_driver::drive_fold.in_set(CfSet::Simulate))
+            .add_systems(
+                PostUpdate,
+                fold::widen_frusta
+                    .after(bevy::camera::visibility::VisibilitySystems::UpdateFrusta)
+                    .before(bevy::camera::visibility::VisibilitySystems::CheckVisibility),
+            )
             .configure_sets(Update, CullingSet::Lod.in_set(CfSet::Simulate).after(WorldSet::Chunks))
             .configure_sets(Update, CullingSet::Occlusion.in_set(CfSet::Present))
             .add_systems(Update, lod::update_simulation_lod.in_set(CullingSet::Lod))

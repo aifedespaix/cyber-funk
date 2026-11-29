@@ -79,7 +79,7 @@ fn vertex(v: VoxelIn) -> VoxelOut {
     out.away = away;
     out.shade = 0.6 + 0.4 * abs(v.normal.y) + 0.15 * abs(v.normal.x);
     out.world = wp.xyz;
-    out.clip = position_world_to_clip(wp.xyz);
+    out.clip = position_world_to_clip(atmo_fold(wp.xyz, view.world_from_view));
     return out;
 }
 

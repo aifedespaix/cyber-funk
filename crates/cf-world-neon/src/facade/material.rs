@@ -64,7 +64,10 @@ pub(crate) const PREPASS_SOURCE: &str = concat!(
 ",
     include_str!("../../../../assets/shaders/cf-world-neon/facade_collapse.wesl"),
     "\n",
-    include_str!("../../../../assets/shaders/cf-world-neon/facade_deform.wesl")
+    include_str!("../../../../assets/shaders/cf-world-neon/facade_deform.wesl"),
+    "\n",
+    // Le pli du monde (C9) : le passage de profondeur se plie comme l'image, sinon l'occlusion se tromperait.
+    include_str!("../../../../assets/shaders/cf-world-neon/atmosphere.wesl")
 );
 /// Chemin logique du passage de profondeur.
 pub(crate) const PREPASS_SHADER_PATH: &str = "cf-world-neon/facade_prepass.wesl";
