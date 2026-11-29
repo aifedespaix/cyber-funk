@@ -128,7 +128,7 @@ suivie : la dernière pose est gardée. L'accent de focale non fini compte pour 
 
 - **Le budget de mise en scène n'est jamais remis à zéro au changement de DJ** (`StageBudget::reset` n'est jamais
   appelé). Les échéances sont en secondes absolues et la fraîcheur des familles sur 16 mesures n'a pas à repartir de zéro
-  à une passation. Ce n'est pas un bug. Ce sera à brancher si l'on veut un « nouveau set » explicite.
+  à une passation. Pas un bug en soi ; branché depuis (voir « Suite » en bas).
 - **Changement de voiture par l'opérateur** (`car/switch.rs`, hors C8) : `dress_riders` crée alors un `ClothMaterial` et
   des entités de rubans pour le nouveau conducteur. C'est une création d'asset en show (règle 8), mais déclenchée à la
   main, rare, jamais par image, et sans fuite (les rubans partent avec les pièces de la voiture). Un vrai préchargement
@@ -143,7 +143,17 @@ suivie : la dernière pose est gardée. L'accent de focale non fini compte pour 
 - **`Commands` sur l'entité de la cape après la disparition du corps du porteur** : les motos ne sont jamais
   despawnées (parc préalloué) et le conducteur ne porte pas de cape. Le cas ne peut donc pas se produire.
 
-## Non vérifié
+## Captures refaites
 
-Le rendu visuel (proportions du colosse corrigées, pli) n'a pas été recapturé : pas d'écran dans cette session. Les
-captures `docs/captures/C9/04-colosse.png` et `05-colosse-detail.png` montrent encore l'ancienne échelle des os.
+`docs/captures/C9/04-colosse.png` et `05-colosse-detail.png` ont été recapturées après le commit `d5a057f` (échelle des os
+corrigée), avec `city_demo` sous Xvfb et lavapipe : `CF_CHECK=1 CF_SCENES=30-,31- CF_SNAPSHOT_DIR=... xvfb-run -a cargo run -p
+cf-world-neon --example city_demo --features demo`. La scène `31-colosse-detail` est nouvelle (le colosse vu de 340 m).
+Regardées : à 1,7 km (`04`), la silhouette est plus fine et plus haute qu'avant, sans chevauchement de membres ; de
+près (`05`), la figure est debout, les pieds posés sur la plaine, aux proportions du squelette validé. La lisibilité reste
+modeste en rendu logiciel (rose pâle, lignes de balayage). Le pli du monde n'a pas été recapturé (non touché).
+
+## Suite : budget remis à zéro à la passation de DJ
+
+Écarté plus haut comme « pas un bug », le budget repart maintenant de zéro à chaque changement de créneau
+(`slot_seq`), dans `update_stage` de `cf-render` (`StageBudget::reset`). Test :
+`audio::routing::plugin::tests::le_budget_repart_de_zero_a_la_passation_de_dj`.

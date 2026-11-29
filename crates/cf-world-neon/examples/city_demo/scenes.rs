@@ -297,7 +297,7 @@ pub(crate) const SCENES: [Scene; 31] = [
         name: "31-colosse-detail",
         district: Some(DistrictKind::Tunnel),
         car_z: -83.0 * 26.0,
-        view: Some(([0.0, 10.0, -250.0], [0.42, 0.12, -1.0])),
+        view: Some(([571.0, 10.0, -1360.0], [0.42, 0.12, -1.0])),
         colossus: Some(1.0),
         settle: 30,
         ..BASE
