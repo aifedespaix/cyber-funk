@@ -307,9 +307,10 @@ impl HyperEvents {
             .map_or(0.0, |since| (-(beat - since).max(0.0) / 8.0).exp() as f32);
         // Stroboscope pendant l'hyperdrive : `m = floor(180/BPM)` éclats par temps au plus (≤ 3/s), le limiteur tranche.
         if self.fx.hyper > 0.3 {
-            let m = (180.0 / input.bpm.max(1.0)).floor().max(1.0) as f64;
-            if self.last_beat.is_finite() && (beat * m).floor() > (self.last_beat * m).floor() {
-                let duty = 0.3 * bar_s / 4.0 / m as f32;
+            let m = (180.0 / input.bpm.max(1.0)).floor().max(1.0);
+            let per_beat = f64::from(m);
+            if self.last_beat.is_finite() && (beat * per_beat).floor() > (self.last_beat * per_beat).floor() {
+                let duty = 0.3 * bar_s / 4.0 / m;
                 self.flash(Owner::Strobe, duty.max(MIN_FADE), input.now_s);
             }
         }

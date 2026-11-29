@@ -67,8 +67,9 @@ pub fn zone_at(plan: &DistrictPlan, index: i64) -> Zone {
     if span.id.kind != DistrictKind::Tunnel {
         return Zone::Elsewhere;
     }
-    // Le segment du plan par défaut n'a pas d'origine : on compte depuis la rangée 0.
-    let origin = if span.origin == i64::MIN { 0 } else { span.origin };
+    // Le segment du plan par défaut n'a pas d'origine, et un segment posé « depuis toujours » (démos, tests : très loin
+    // dans le passé) non plus : on compte alors depuis la rangée 0.
+    let origin = if span.origin < i64::MIN / 2 { 0 } else { span.origin };
     let lead = origin.saturating_add(i64::from(span.blend_rows) + APPROACH_ROWS);
     if index < lead {
         return Zone::Plain;
@@ -178,8 +179,8 @@ mod tests {
         let before: Vec<Zone> = (0..300).map(|i| zone_at(config.districts(), i)).collect();
         // Le segment néon d'avant est retiré : le tunnel devient le premier segment.
         assert!(config.prune_districts(60));
-        for (i, zone) in before.iter().enumerate().skip(60) {
-            assert_eq!(zone_at(config.districts(), i as i64), *zone, "rangée {i}");
+        for (i, zone) in (60..).zip(before.iter().skip(60)) {
+            assert_eq!(zone_at(config.districts(), i), *zone, "rangée {i}");
         }
         assert!(config.push_district(300, 400, neon, 4));
     }

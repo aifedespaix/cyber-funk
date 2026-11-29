@@ -191,7 +191,7 @@ mod tests {
             }
             beat += 0.05;
         }
-        assert!(!fires.is_empty());
+        assert_ne!(fires.len(), 0, "aucun départ");
         for f in &fires {
             assert!((f / 4.0).fract() < 0.05 / 4.0 + 1e-9, "départ hors de la mesure : {f}");
         }
