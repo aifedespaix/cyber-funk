@@ -19,6 +19,7 @@ pub mod load;
 pub mod model;
 pub mod persist;
 pub mod sim;
+pub mod stage;
 pub mod time_scale;
 pub mod validate;
 pub mod wait;

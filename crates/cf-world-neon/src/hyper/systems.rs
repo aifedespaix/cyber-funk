@@ -81,6 +81,34 @@ fn camera(pose: Option<&CameraPose>, focus: DVec3) -> DVec3 {
     pose.map_or(focus, |p| p.position)
 }
 
+/// La brume, l'accent de focale et le budget de mise en scène (regroupés : seize paramètres au plus).
+type StageParams<'w> = (
+    Option<Res<'w, FogReach>>,
+    Option<ResMut<'w, cf_cinema::camera::CameraAccents>>,
+    Option<ResMut<'w, cf_render::audio::Stage>>,
+);
+
+/// Les familles d'effets d'une idée du quartier (DA §4.2).
+fn idea_families(id: &str) -> &'static [cf_show::stage::FxFamily] {
+    use cf_show::stage::FxFamily::{Camera, Emissive, Geometry};
+    if id == super::events::IDEA_HYPERDRIVE {
+        &[Geometry, Camera]
+    } else {
+        &[Emissive]
+    }
+}
+
+/// Coup de FOV de l'hyperdrive (P1 §1, EV2, `Δ ≤ 6°`, laissé par C7) : c'est un mouvement de focale, la finition de la
+/// caméra le borne à 20°/s (C9). `amount` : enveloppe d'EV2 × présence du quartier.
+fn publish_fov_accent(accents: Option<ResMut<cf_cinema::camera::CameraAccents>>, amount: f32) {
+    if let Some(mut accents) = accents {
+        let fov_deg = cf_cinema::camera::ACCENT_FOV_MAX_DEG * amount.clamp(0.0, 1.0);
+        if (accents.fov_deg - fov_deg).abs() > 1e-4 {
+            accents.fov_deg = fov_deg;
+        }
+    }
+}
+
 /// `CfSet::Simulate` : avance les événements, la vitesse des anneaux, la ville-spectrogramme, et remplit les matériaux.
 #[allow(clippy::too_many_arguments)] // Les paramètres d'un système Bevy : ressources.
 pub fn update_hyper(
@@ -98,7 +126,7 @@ pub fn update_hyper(
     mut materials: Option<ResMut<Assets<HyperMaterial>>>,
     mut atmosphere: Option<ResMut<AtmosphereLook>>,
     // Regroupés : un système Bevy a seize paramètres au plus.
-    (fog, accents): (Option<Res<FogReach>>, Option<ResMut<cf_cinema::camera::CameraAccents>>),
+    (fog, accents, mut stage): StageParams,
     mut state: ResMut<HyperState>,
     mut visibility: Query<&mut Visibility>,
 ) {
@@ -125,7 +153,12 @@ pub fn update_hyper(
     if let Some(k) = take_trigger(runtime) {
         state.events.force(k, &input);
     }
-    let fx = *state.events.update(&input);
+    // EV2 et EV3 sont des idées : elles passent par le budget de mise en scène (une idée par phrase, C9).
+    let fx = *state.events.update_with(&input, &mut |id, seconds| {
+        stage
+            .as_deref_mut()
+            .is_none_or(|s| s.try_idea(id, idea_families(id), seconds))
+    });
     if show_fx.as_deref().is_some_and(|s| s.0.drop.is_some()) {
         state.spectro.clear();
     }
@@ -159,14 +192,7 @@ pub fn update_hyper(
     let target = if zone.is_hyper() && !deep { 1.0 } else { 0.0 };
     let step = dt / PRESENCE_FADE_S;
     state.presence += (target - state.presence).clamp(-step, step);
-    // Coup de FOV de l'hyperdrive (P1 §1, EV2, `Δ ≤ 6°`, laissé par C7) : c'est un mouvement de focale, la finition de la
-    // caméra le borne à 20°/s (C9).
-    if let Some(mut accents) = accents {
-        let fov_deg = cf_cinema::camera::ACCENT_FOV_MAX_DEG * fx.hyper * state.presence;
-        if (accents.fov_deg - fov_deg).abs() > 1e-4 {
-            accents.fov_deg = fov_deg;
-        }
-    }
+    publish_fov_accent(accents, fx.hyper * state.presence);
     if state.last_index.is_some_and(|last| (last - index).abs() > 4) {
         state.presence = target;
     }

@@ -268,3 +268,36 @@ fn forcer_un_evenement_reste_limite() {
     ev.update(&input);
     assert_eq!(ev.fx().cascade, 0.0, "sans spectacle, même forcée, l'onde reste sombre");
 }
+
+#[test]
+fn ev2_refuse_par_le_budget_de_mise_en_scene_ne_tire_pas() {
+    // Une autre idée tient la phrase (C9, DA §4.2) : la frappe passe sans hyperdrive, et l'idée a bien été demandée.
+    let bpm = 128.0;
+    let mut ev = HyperEvents::default();
+    let signal = build_then_drop(26.0 * 4.0 + 2.0);
+    let mut asked = Vec::new();
+    for i in 0..(70.0 / DT) as usize {
+        let t = f64::from(DT) * i as f64;
+        let beat = t * f64::from(bpm) / 60.0;
+        let input = HyperInput {
+            dt_s: DT,
+            now_s: t,
+            beat,
+            bpm,
+            policy: SHOW,
+            ..signal(t, beat)
+        };
+        let fx = *ev.update_with(&input, &mut |id, seconds| {
+            asked.push((id, seconds));
+            false
+        });
+        assert!(
+            fx.hyper == 0.0 && fx.hyper_flash == 0.0,
+            "hyperdrive malgré le refus à {beat}"
+        );
+    }
+    assert!(
+        asked.iter().any(|(id, s)| *id == IDEA_HYPERDRIVE && *s > 10.0),
+        "{asked:?}"
+    );
+}

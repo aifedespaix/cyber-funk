@@ -80,6 +80,11 @@ pub struct HyperInput {
     pub policy: Option<(bool, bool)>,
 }
 
+/// Identifiant d'idée d'EV2 (budget de mise en scène).
+pub const IDEA_HYPERDRIVE: &str = "hyper:hyperdrive";
+/// Identifiant d'idée d'EV3.
+pub const IDEA_ARCS: &str = "hyper:arcs";
+
 /// Qui porte l'éclat du limiteur du tube.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Owner {
@@ -263,6 +268,17 @@ impl HyperEvents {
 
     /// Avance d'une image.
     pub fn update(&mut self, input: &HyperInput) -> &HyperFx {
+        self.update_with(input, &mut |_, _| true)
+    }
+
+    /// Comme [`Self::update`], avec le budget de mise en scène (DA §4.2, C9) : `may_start(id, secondes)` est consulté
+    /// quand EV2 ou EV3 va commencer, les deux « idées » du quartier (une idée par phrase). EV1 (accent de kick), EV4
+    /// (réponse au break) et EV5 (cycle de charge) sont des réactions, pas des idées : ils n'y passent pas.
+    pub fn update_with(
+        &mut self,
+        input: &HyperInput,
+        may_start: &mut dyn FnMut(&'static str, f64) -> bool,
+    ) -> &HyperFx {
         let dt = input.dt_s.max(0.0);
         let (flashes, breathing) = input.policy.unwrap_or((false, true));
         self.tube.set_policy(flashes, breathing);
@@ -297,7 +313,8 @@ impl HyperEvents {
         }
         let fire = above(self.fast - self.slow, 0.35).min(above(input.bass, 0.7));
         let armed = beat <= self.armed_until;
-        if self.fire.update(if armed { fire } else { 0.0 }, beat) {
+        if self.fire.update(if armed { fire } else { 0.0 }, beat) && may_start(IDEA_HYPERDRIVE, f64::from(8.0 * bar_s))
+        {
             self.armed_until = f64::NEG_INFINITY;
             self.start_hyper(beat, input.now_s);
         }
@@ -319,7 +336,7 @@ impl HyperEvents {
         let beat_s = bar_s / 4.0;
         let hot = if input.z_high > 2.5 { 1.0 } else { 0.0 };
         ema(&mut self.hat_share, hot, dt, 4.0 * beat_s);
-        if self.arcs.update(self.hat_share / 0.75, beat) {
+        if self.arcs.update(self.hat_share / 0.75, beat) && may_start(IDEA_ARCS, f64::from(2.0 * bar_s)) {
             self.storm_until = beat + 8.0;
         }
         if beat < self.storm_until && self.last_beat.is_finite() && beat.floor() > self.last_beat.floor() {

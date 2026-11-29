@@ -24,10 +24,11 @@ impl Plugin for RoutingPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<FilteredSignals>()
             .init_resource::<VisualDensity>()
+            .init_resource::<Stage>()
             .insert_resource(RoutingEngine::new(&RoutingMatrix::default_matrix()))
             .add_systems(
                 Update,
-                (route_signals, publish_density)
+                (route_signals, publish_density, update_stage)
                     .chain()
                     .in_set(CfSet::Show)
                     .after(crate::show::run_show),
@@ -60,6 +61,40 @@ fn route_signals(
     for _ in kicks.read() {
         signals.register_kick();
     }
+}
+
+/// Le budget de mise en scène de l'image (DA §4.2, règles 2 et 4 : trois familles d'effets au plus, une idée par
+/// phrase), partagé par les événements de quartier et les idées de rupture (C9). Écrit en `CfSet::Show` (l'heure et la
+/// phrase), consulté par ceux qui veulent commencer un effet ; sans grille, la phrase suit les kicks.
+#[derive(Resource, Debug, Clone, Default)]
+pub struct Stage {
+    /// Le budget (`cf-show`).
+    pub budget: cf_show::stage::StageBudget,
+    /// Horloge (s) de l'image.
+    pub now: f64,
+    /// Numéro de la phrase (16 temps) de l'image.
+    pub phrase: u64,
+}
+
+impl Stage {
+    /// Demande l'idée `id` pendant `seconds`, avec ses familles : vrai si elle peut commencer (ou continuer).
+    pub fn try_idea(&mut self, id: &'static str, families: &[cf_show::stage::FxFamily], seconds: f64) -> bool {
+        let (now, phrase) = (self.now, self.phrase);
+        self.budget
+            .request_idea(id, families, phrase, now, now + seconds.max(0.0))
+            .is_ok()
+    }
+}
+
+/// Avance l'horloge et la phrase du budget de mise en scène.
+fn update_stage(time: Res<Time<Real>>, signals: Res<FilteredSignals>, mut stage: ResMut<Stage>) {
+    stage.now = time.elapsed_secs_f64();
+    let beat = if signals.grid_trust >= 0.5 {
+        signals.grid_beat
+    } else {
+        f64::from(signals.kick_count)
+    };
+    stage.phrase = (beat.max(0.0) / 16.0).floor() as u64;
 }
 
 fn publish_density(show: Option<Res<CurrentShow>>, mut density: ResMut<VisualDensity>) {
