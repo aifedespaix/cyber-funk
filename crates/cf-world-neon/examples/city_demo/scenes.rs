@@ -66,7 +66,7 @@ const BASE: Scene = Scene {
     colossus: None,
 };
 
-pub(crate) const SCENES: [Scene; 30] = [
+pub(crate) const SCENES: [Scene; 31] = [
     Scene {
         name: "1-depart",
         ..BASE
@@ -289,6 +289,15 @@ pub(crate) const SCENES: [Scene; 30] = [
         district: Some(DistrictKind::Tunnel),
         car_z: -83.0 * 26.0,
         view: Some(([0.0, 10.0, 10.0], [0.42, 0.12, -1.0])),
+        colossus: Some(1.0),
+        settle: 30,
+        ..BASE
+    },
+    Scene {
+        name: "31-colosse-detail",
+        district: Some(DistrictKind::Tunnel),
+        car_z: -83.0 * 26.0,
+        view: Some(([0.0, 10.0, -250.0], [0.42, 0.12, -1.0])),
         colossus: Some(1.0),
         settle: 30,
         ..BASE
