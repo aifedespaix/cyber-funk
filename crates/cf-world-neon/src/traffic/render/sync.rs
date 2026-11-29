@@ -47,7 +47,10 @@ pub(crate) fn sync_fleet(
     mut motos: ResMut<Assets<RiderPaintMaterial>>,
     mut bodies: Query<BodyItem<'_>, (With<TrafficBody>, Without<TrafficTrail>)>,
     mut trails: Query<BodyItem<'_>, (With<TrafficTrail>, Without<TrafficBody>)>,
+    cut: Option<Res<crate::hyper::cull::TubeCut>>,
 ) {
+    // Au cœur du tube, un véhicule d'une rangée coupée n'est pas dessiné (sa simulation continue).
+    let cut = cut.as_deref().filter(|c| !c.is_clear());
     for craft in director.fleet.crafts() {
         let id = craft.id;
         let index = usize::from(id);
@@ -80,6 +83,7 @@ pub(crate) fn sync_fleet(
         };
 
         let reborn = shown.generation != craft.generation || shown.body != Some(body);
+        let culled = cut.is_some_and(|c| c.hides(craft.position.z));
         let tag = MeshTag::new(pack_tag(craft.tint, craft.flash));
         if let Ok((mut position, mut transform, mut visibility, mut body_tag)) = bodies.get_mut(body) {
             position.set_if_neq(AbsolutePosition(craft.position));
@@ -98,7 +102,11 @@ pub(crate) fn sync_fleet(
                     }
                 }
             }
-            visibility.set_if_neq(Visibility::Inherited);
+            visibility.set_if_neq(if culled {
+                Visibility::Hidden
+            } else {
+                Visibility::Inherited
+            });
         }
 
         let trail_visible = craft.pose.trail_scale != Vec3::ZERO;
@@ -113,7 +121,7 @@ pub(crate) fn sync_fleet(
                     *trail_tag = tag;
                 }
             }
-            visibility.set_if_neq(if trail_visible {
+            visibility.set_if_neq(if trail_visible && !culled {
                 Visibility::Inherited
             } else {
                 Visibility::Hidden

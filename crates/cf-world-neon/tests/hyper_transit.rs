@@ -11,10 +11,13 @@ use bevy::camera::visibility::NoFrustumCulling;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use cf_render::streaming::StreamedPiece;
-use cf_render::{ChunkStream, CorePlugin};
+use cf_render::{AbsolutePosition, ChunkStream, CorePlugin};
 use cf_show::district::{DistrictId, DistrictKind};
+use cf_world_neon::hyper::cull::TubeCut;
 use cf_world_neon::hyper::layout::{APPROACH_ROWS, TUBE_ROWS};
 use cf_world_neon::hyper::{Zone, zone_at};
+use cf_world_neon::signs::rig::SignUnitIndex;
+use cf_world_neon::traffic::render::TrafficBody;
 use cf_world_neon::{ChasePlugin, NeonWorld, NeonWorldPlugin, RunnerConfig};
 
 const SPEED: f64 = 120.0;
@@ -97,6 +100,29 @@ fn le_tube_se_recycle_et_coupe_l_exterieur_en_son_milieu() {
     }
     assert!(outside > 0, "la fenêtre déborde du tube : le test a une valeur");
     assert!(tube_shown > 20, "le tube proche reste dessiné ({tube_shown})");
+    // Ce qui n'est pas une pièce de tronçon suit la même coupe : véhicules et enseignes de route des rangées coupées
+    // sont cachés (C7 les laissait dessinés).
+    let cut = app.world().resource::<TubeCut>().clone();
+    assert!(!cut.hides(focus.z), "la rangée de la voiture n'est pas coupée");
+    assert!(
+        cut.hides(focus.z - 1_500.0) && cut.hides(focus.z + 1_500.0),
+        "hors fenêtre : coupé"
+    );
+    // Sans spectacle, la flotte et les enseignes restent au repos (cachées) : la boucle garde le contrat quand il y en a,
+    // la coupe elle-même est prouvée par `cull::tests::la_coupe_cache_ce_que_cachent_les_rangees`.
+    let mut shown = app
+        .world_mut()
+        .query_filtered::<(&AbsolutePosition, &Visibility), Or<(With<TrafficBody>, With<SignUnitIndex>)>>();
+    for (position, visibility) in shown.iter(app.world()) {
+        if cut.hides(position.0.z) {
+            assert_eq!(
+                *visibility,
+                Visibility::Hidden,
+                "objet dessiné dans une rangée coupée en {}",
+                position.0
+            );
+        }
+    }
     // Aucune pièce sans culling : l'`Aabb` élargi des déformations suffit (règle 6).
     let mut unculled = app
         .world_mut()

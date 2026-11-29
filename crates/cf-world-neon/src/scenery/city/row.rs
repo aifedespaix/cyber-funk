@@ -17,8 +17,14 @@ use crate::scenery::layout::{SPACING_M, Tier};
 
 /// Bâtiments procéduraux au plus par rangée.
 pub const MAX_CITY_BUILDINGS: usize = 32;
-/// Pièces procédurales au plus par rangée (capacité de la famille de pièces du streaming).
+/// Pièces procédurales au plus par rangée (plafond par tronçon de la famille de pièces du streaming).
 pub const MAX_CITY_PARTS: usize = 192;
+/// Pièces procédurales préallouées pour toute la fenêtre du streaming (famille partagée, voir
+/// `PieceRegistry::add_shared`). Mesuré sur 85 rangées consécutives (la fenêtre de `world.rs`), 6 000 rangées par
+/// variante, les 6 variantes des trois quartiers : la pire fenêtre est dans la Ruche, 9 031 pièces (moyenne 85 à 92 par
+/// rangée, 192 au plus) ; Fonderie 1 581, Monolithes 189. 9 600 = 50 rangées pleines, 6 % de marge. Avant : 85 × 192 =
+/// 16 320 pièces réservées, cachées hors quartier procédural (test `le_reservoir_couvre_la_pire_fenetre`).
+pub const CITY_POOL: u32 = 9_600;
 /// Sites candidats examinés au plus par rangée et par quartier.
 const MAX_CANDIDATES: usize = 64;
 

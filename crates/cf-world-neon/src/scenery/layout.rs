@@ -8,8 +8,7 @@
 //! en dépendent (voir `tests/golden/scenery.json`). Deux mondes de graines différentes ont donc la même ville ; ce
 //! qui change d'un monde à l'autre, ce sont les événements, pas les immeubles.
 
-use super::city::row::{buildings_of_row, place};
-use super::city::{Building, CityPart, MAX_CITY_BUILDINGS, MAX_CITY_PARTS};
+use super::city::{CityPart, MAX_CITY_BUILDINGS, MAX_CITY_PARTS};
 use super::config::SceneryConfig;
 use super::districts::{district_look, weighted_temper};
 use super::graffiti_plan::{self, Projector};
@@ -18,6 +17,9 @@ use crate::facade::temper_of;
 use crate::rng::hash;
 use crate::route::is_near_bridge;
 use cf_show::district::DistrictKind;
+
+#[path = "layout_city.rs"]
+mod city_rows;
 
 /// Distance entre deux rangées, en m (`SPACING`). Égale à la longueur d'un tronçon du streaming.
 pub const SPACING_M: f64 = 26.0;
@@ -184,39 +186,6 @@ impl Row {
         &self.city[..self.city_count]
     }
 
-    /// Pose les bâtiments procéduraux (corps d'abord, du plus proche au plus lointain), puis leur habillage (C6) : chaque
-    /// bâtiment reçoit une part égale de la place restante, pour que le lointain ne soit pas dépouillé.
-    fn generate_city(&mut self, config: &SceneryConfig) {
-        use super::city::{archetypes::compose, dressing, row::frame_of};
-        let mut buildings = [Building::EMPTY; MAX_CITY_BUILDINGS];
-        let mut count = buildings_of_row(self.index, config, &mut buildings);
-        for (k, b) in buildings[..count].iter().enumerate() {
-            let shape = compose(b.arch, &frame_of(b));
-            if self.city_count + shape.pieces().len() > MAX_CITY_PARTS {
-                count = k;
-                break;
-            }
-            let (city, used) = (&mut self.city, &mut self.city_count);
-            let mut emit = |part: CityPart| {
-                city.get_mut(*used)
-                    .map(|slot| (*slot, *used) = (part, *used + 1))
-                    .is_some()
-            };
-            let bounds = place(b, self.index, &mut emit);
-            if bounds[4] > 0.0 {
-                let (x, z) = (f64::midpoint(bounds[0], bounds[1]), f64::midpoint(bounds[2], bounds[3]));
-                self.push_hitbox(x, z, bounds[1] - bounds[0], bounds[3] - bounds[2], bounds[4]);
-            }
-        }
-        dressing::place::dress_row(
-            &buildings[..count],
-            config,
-            self.index,
-            &mut self.city,
-            &mut self.city_count,
-        );
-    }
-
     fn push_part(&mut self, part: Part) {
         // `MAX_PARTS` = emplacements × pièces : une tour n'en a jamais plus, la garde ne sert qu'à ne pas paniquer.
         if let Some(slot) = self.parts.get_mut(self.part_count) {
@@ -239,6 +208,15 @@ impl Row {
     /// Génère la ville de la rangée `index` (`layout` de `scenery.ts`, pour une rangée).
     #[must_use]
     pub fn generate(index: i64, config: &SceneryConfig) -> Self {
+        let mut row = Self::generate_sillage(index, config);
+        row.generate_city(config);
+        row
+    }
+
+    /// La rangée sans ses bâtiments procéduraux (emplacements de Sillage seulement) : ce que régénèrent les requêtes de
+    /// collision, qui trouvent la ville procédurale par son index de cellules (`city::hits`).
+    #[must_use]
+    pub fn generate_sillage(index: i64, config: &SceneryConfig) -> Self {
         let mut row = Self {
             index,
             parts: [Part::default(); MAX_PARTS],
@@ -255,7 +233,6 @@ impl Row {
         for slot in 0..SLOTS {
             row.generate_slot(slot, config);
         }
-        row.generate_city(config);
         row
     }
 

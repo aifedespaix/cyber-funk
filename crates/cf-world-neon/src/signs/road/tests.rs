@@ -90,9 +90,12 @@ fn un_panneau_apparait_en_fondu_devant_et_disparait_derriere() {
         }
     });
     // Un panneau lointain apparaît presque transparent (fondu), et finit par être pleinement opaque.
-    let (k, _) = first_visible
-        .iter()
-        .find(|(k, _)| **k > 3)
+    // Le premier emplacement vu après les tout premiers (déterministe : l'ordre d'une `HashMap` ne l'est pas, et un
+    // panneau tiré au hasard pouvait n'avoir été vu qu'à la fin du trajet, encore en fondu).
+    let k = first_visible
+        .keys()
+        .filter(|k| **k > 3)
+        .min()
         .unwrap_or_else(|| panic!("aucun panneau"));
     assert!(max_opacity[k] > 0.99, "opacité maximale {}", max_opacity[k]);
     for (k, ahead) in &first_visible {

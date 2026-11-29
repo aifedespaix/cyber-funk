@@ -252,6 +252,7 @@ pub(crate) fn apply_stage(
     mut roots: Query<(&mut AbsolutePosition, &mut Transform, &mut Visibility), Without<ChildOf>>,
     mut parts: Query<(&mut Transform, &mut Visibility), With<ChildOf>>,
     mut bodies: Query<&mut MeshTag>,
+    cut: Option<Res<crate::hyper::cull::TubeCut>>,
 ) {
     let mut stage = handle.lock();
     let active = stage.active().copied();
@@ -292,6 +293,16 @@ pub(crate) fn apply_stage(
     }
     let Some(active) = active else { return };
     let kind_rig = &rig.kinds[active.kind.index()];
+    // Au cœur du tube, l'immeuble d'une rangée coupée n'est pas dessiné ; il revient dès que la coupe le libère.
+    if let Some(cut) = cut.as_deref()
+        && let Ok((position, _, mut visibility)) = roots.get_mut(kind_rig.root)
+    {
+        visibility.set_if_neq(if cut.hides(position.0.z) {
+            Visibility::Hidden
+        } else {
+            Visibility::Inherited
+        });
+    }
     let uniform = *stage.uniform();
     let colors = stage.inputs.colors;
     for ((entity, material), paint) in kind_rig.parts.iter().zip(stage.paint(active.kind)) {

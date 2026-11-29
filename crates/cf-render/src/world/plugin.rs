@@ -107,7 +107,7 @@ fn setup_stream<W: World>(ecs: &mut EcsWorld) {
                 W::ID,
                 layout.count(),
                 layout.chunk_length_m,
-                layout.count() as usize * registry.pieces_per_chunk()
+                registry.pooled(layout.count() as usize)
             );
             ecs.insert_resource(stream);
         }

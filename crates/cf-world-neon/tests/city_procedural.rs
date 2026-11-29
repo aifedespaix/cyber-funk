@@ -15,7 +15,7 @@ use cf_render::streaming::StreamedPiece;
 use cf_render::{ChunkStream, CorePlugin};
 use cf_show::district::{DistrictId, DistrictKind};
 use cf_world_neon::scenery::SceneryAssets;
-use cf_world_neon::scenery::city::{DEFORM_HALF_EXTENTS, MAX_CITY_PARTS};
+use cf_world_neon::scenery::city::{CITY_POOL, DEFORM_HALF_EXTENTS, MAX_CITY_PARTS};
 use cf_world_neon::{ChasePlugin, NeonWorld, NeonWorldPlugin, RunnerConfig};
 
 fn app() -> App {
@@ -61,11 +61,13 @@ fn la_ville_procedurale_se_recycle_sans_creer_d_entite() {
         let shown = {
             let stream = app.world().resource::<ChunkStream<NeonWorld>>();
             let mut entities = Vec::new();
-            // Tous les emplacements du pool (`filled` ne rend que les tronçons remplis à cette image).
+            // Tous les emplacements du pool (`filled` ne rend que les tronçons remplis à cette image) : famille
+            // partagée, chacun n'a que les pièces que son plan place.
             for slot in 0..stream.layout().count() as usize {
-                assert_eq!(stream.pieces(slot, city_family).len(), MAX_CITY_PARTS);
+                assert!(stream.pieces(slot, city_family).len() <= MAX_CITY_PARTS);
                 entities.extend_from_slice(stream.pieces(slot, city_family));
             }
+            assert!(entities.len() <= CITY_POOL as usize);
             entities
                 .into_iter()
                 .filter(|e| {
@@ -91,6 +93,11 @@ fn la_ville_procedurale_se_recycle_sans_creer_d_entite() {
             app.world().resource::<cf_render::StreamStats>()
         );
         assert_eq!(app.world().entities().len(), entities, "{kind:?} : aucune entité créée");
+        let stats = app.world().resource::<cf_render::StreamStats>();
+        assert_eq!(
+            stats.pieces_refused, 0,
+            "{kind:?} : le réservoir partagé suffit ({stats:?})"
+        );
     }
     // Aucune pièce sans culling : l'`Aabb` élargi des déformations suffit (règle 6).
     let mut unculled = app
@@ -99,7 +106,9 @@ fn la_ville_procedurale_se_recycle_sans_creer_d_entite() {
     assert_eq!(unculled.iter(app.world()).count(), 0);
     // L'`Aabb` des pièces procédurales est celui, élargi, posé à la main.
     let stream = app.world().resource::<ChunkStream<NeonWorld>>();
-    let first = stream.pieces(0, city_family)[0];
+    let first = (0..stream.layout().count() as usize)
+        .find_map(|slot| stream.pieces(slot, city_family).first().copied())
+        .expect("au moins une pièce procédurale prêtée");
     let aabb = app.world().get::<Aabb>(first).expect("aabb");
     assert_eq!(aabb.half_extents.to_array(), DEFORM_HALF_EXTENTS);
 }

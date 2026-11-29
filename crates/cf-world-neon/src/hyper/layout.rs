@@ -110,8 +110,27 @@ pub fn nearest_mouth_m(plan: &DistrictPlan, first: i64, last: i64, s: f64) -> Op
     best
 }
 
+/// Une sphère (centre `at`, rayon `radius`, positions absolues) touche-t-elle la paroi du tube ? Pour les météores et la
+/// caméra (`NeonWorld::collides`) : sans elle, un astre traversait le plafond et finissait sur la route du tube.
+///
+/// La section mêle hexagone et octogone (`mix(r6, r8, E_s)` au vertex) : sa paroi est comprise entre l'apothème de
+/// l'hexagone (`R0·cos 30°` ≈ 26 m) et le rayon circonscrit `R0` ; on percute dans toute cette couronne, élargie du rayon
+/// de la sphère. La courbure et la respiration du shader ne sont pas suivies (elles déforment l'image, pas la route
+/// logique, comme pour les immeubles). La bouche est ouverte : on n'y percute que la tranche de la paroi.
+#[must_use]
+pub fn hits_shell(plan: &DistrictPlan, at: bevy::math::DVec3, radius: f64) -> bool {
+    let index = (-at.z / f64::from(CHUNK_LENGTH_M)).floor() as i64;
+    if !zone_at(plan, index).is_tube() {
+        return false;
+    }
+    let rho = at.x.hypot(at.y - f64::from(TUBE_CENTER_Y_M));
+    let outer = f64::from(TUBE_RADIUS_M);
+    let inner = outer * (std::f64::consts::PI / 6.0).cos();
+    rho > inner - radius && rho < outer + radius
+}
+
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use cf_show::district::DistrictId;
 
     use super::*;
@@ -183,5 +202,28 @@ mod tests {
             assert_eq!(zone_at(config.districts(), i), *zone, "rangée {i}");
         }
         assert!(config.push_district(300, 400, neon, 4));
+    }
+
+    #[test]
+    fn la_paroi_du_tube_arrete_un_astre_mais_pas_la_route() {
+        use bevy::math::DVec3;
+        let plan = tunnel_plan(None);
+        let lead = 10 + 6 + APPROACH_ROWS;
+        let z = -(row_start_s(lead + 30) + 13.0);
+        let axis = f64::from(TUBE_CENTER_Y_M);
+        // Un astre qui tombe à la verticale de la route : arrêté au plafond, jamais à l'intérieur.
+        let hit = (0..200)
+            .map(|k| 120.0 - f64::from(k))
+            .find(|&y| hits_shell(&plan, DVec3::new(3.0, y, z), 2.0));
+        let y = hit.expect("le plafond arrête l'astre");
+        assert!(y > axis + 24.0 && y < axis + 33.0, "arrêté à {y} m");
+        // L'intérieur est libre : route, étages de vol (jusqu'à 38,5 m), axe.
+        for (x, y) in [(0.0, 1.0), (8.0, 4.0), (-8.0, 20.0), (0.0, 38.5), (12.0, 30.0)] {
+            assert!(!hits_shell(&plan, DVec3::new(x, y, z), 1.5), "({x}, {y}) libre");
+        }
+        // Hors du tube (plaine, autre quartier), aucune paroi.
+        let plain = -(row_start_s(lead - 2) + 13.0);
+        assert!(!hits_shell(&plan, DVec3::new(0.0, axis + 28.0, plain), 2.0));
+        assert!(!hits_shell(&plan, DVec3::new(0.0, axis + 28.0, -row_start_s(5)), 2.0));
     }
 }
