@@ -40,9 +40,11 @@ const ARRIVE_BEATS: f64 = 4.0;
 const DISSOLVE_BEATS: f64 = 8.0;
 /// Seuil de densité des sommets.
 const PEAK_DELTA: f32 = 0.8;
+/// Au plus ce nombre de temps par image : au-delà, c'est un saut du temps lu, pas du temps (revue C8-C9).
+const MAX_STEP_BEATS: f64 = 2.0;
 
 /// Une capsule posée : centre et orientation dans le repère du colosse (pieds au sol, y vers le haut), demi-longueur
-/// et rayon (m). La capsule unité va de −1 à 1 en y.
+/// et rayon (m). La capsule posée va de `−(half + radius)` à `half + radius` en y (voir [`Bone::scale`]).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Bone {
     /// Centre.
@@ -53,6 +55,24 @@ pub struct Bone {
     pub half: f32,
     /// Rayon (échelle x et z).
     pub radius: f32,
+}
+
+/// Le maillage partagé des os (`hyper/setup.rs`) : `Capsule3d::new(1, 2)`, rayon 1 et cylindre de 2, soit −2..2 en y.
+pub const UNIT_RADIUS: f32 = 1.0;
+/// Demi-longueur du cylindre du maillage partagé.
+pub const UNIT_HALF_LENGTH: f32 = 1.0;
+
+impl Bone {
+    /// L'échelle à poser sur le maillage partagé : rayon `radius` en x et z, et en y une capsule qui s'arrête à
+    /// `half + radius` du centre (le segment et ses calottes, la hauteur que mesure le test du squelette).
+    ///
+    /// Revue C8-C9 : l'échelle y valait `half`, alors que le maillage va de −2 à 2 (cylindre de 2 **plus** les calottes) :
+    /// chaque os faisait deux fois sa longueur, les membres se chevauchaient et les tibias passaient sous le sol.
+    #[must_use]
+    pub fn scale(&self) -> Vec3 {
+        let y = (self.half + self.radius) / (UNIT_HALF_LENGTH + UNIT_RADIUS);
+        Vec3::new(self.radius / UNIT_RADIUS, y, self.radius / UNIT_RADIUS)
+    }
 }
 
 /// Un segment qui part de `from` selon l'angle `angle` (rad, depuis la verticale vers le bas, dans le plan x-y).
@@ -138,6 +158,8 @@ enum Phase {
     },
     Dissolving {
         since: f64,
+        /// Lumière au départ de la dissolution : une arrivée interrompue (respiration) ne saute pas à 1.
+        glow: f32,
     },
 }
 
@@ -162,6 +184,8 @@ pub struct ColossusDriver {
     phase: Phase,
     high: f64,
     last_beat: Option<f64>,
+    /// Horloge propre (temps) : la somme des avances bornées de `beat`, qui ne saute ni ne recule.
+    clock: f64,
     episodes: u32,
 }
 
@@ -175,8 +199,16 @@ impl ColossusDriver {
         beat_s: f64,
         may_start: &mut dyn FnMut(f64) -> bool,
     ) -> ColossusFrame {
-        let d_beat = self.last_beat.map_or(0.0, |b| (beat - b).max(0.0));
-        self.last_beat = Some(beat);
+        // Un saut du temps lu (recalage, changement de source) n'est pas du temps : au plus 2 temps par image.
+        let d_beat = self
+            .last_beat
+            .map_or(0.0, |b| (beat - b).clamp(0.0, MAX_STEP_BEATS))
+            .max(0.0);
+        if beat.is_finite() {
+            self.last_beat = Some(beat);
+        }
+        self.clock += d_beat;
+        let beat = self.clock;
         self.high = if delta > PEAK_DELTA { self.high + d_beat } else { 0.0 };
         let side = if self.episodes.is_multiple_of(2) { 1.0 } else { -1.0 };
         let mut frame = ColossusFrame {
@@ -192,10 +224,13 @@ impl ColossusDriver {
             Phase::On { since } => {
                 let age = beat - since;
                 if (age >= MIN_BEATS && delta <= PEAK_DELTA) || age >= MAX_BEATS || !allowed {
-                    self.phase = Phase::Dissolving { since: beat };
+                    self.phase = Phase::Dissolving {
+                        since: beat,
+                        glow: arrival(beat - since),
+                    };
                 }
             }
-            Phase::Dissolving { since } => {
+            Phase::Dissolving { since, .. } => {
                 if beat - since >= DISSOLVE_BEATS {
                     self.phase = Phase::Away;
                     self.episodes = self.episodes.wrapping_add(1);
@@ -206,19 +241,30 @@ impl ColossusDriver {
         match self.phase {
             Phase::Away => {}
             Phase::On { since } => {
-                let u = ((beat - since) / ARRIVE_BEATS).clamp(0.0, 1.0) as f32;
                 frame.shown = true;
                 frame.slices = 1.0;
-                frame.glow = if u >= 1.0 { 1.0 } else { 1.0 - 2f32.powf(-10.0 * u) };
+                frame.glow = arrival(beat - since);
             }
-            Phase::Dissolving { since } => {
+            Phase::Dissolving { since, glow } => {
                 frame.shown = true;
-                frame.glow = 1.0;
+                frame.glow = glow;
                 frame.slices = (1.0 - (beat - since) / DISSOLVE_BEATS).clamp(0.0, 1.0) as f32;
             }
         }
         frame
     }
+
+    /// L'horloge propre du meneur (temps) : la marche du squelette s'y cale.
+    #[must_use]
+    pub const fn clock(&self) -> f64 {
+        self.clock
+    }
+}
+
+/// Lumière de l'arrivée, `easeOutExpo` sur [`ARRIVE_BEATS`], à l'âge `age` (temps).
+fn arrival(age: f64) -> f32 {
+    let u = (age / ARRIVE_BEATS).clamp(0.0, 1.0) as f32;
+    if u >= 1.0 { 1.0 } else { 1.0 - 2f32.powf(-10.0 * u) }
 }
 
 #[cfg(test)]
@@ -275,6 +321,68 @@ mod tests {
             "{first} → {gone}"
         );
         assert!(max_slope <= 7.0, "pente de lumière {max_slope}/temps");
+    }
+
+    /// Revue C8-C9 : le temps lu qui saute de la grille (500) aux kicks (40) ne coince pas le colosse (un
+    /// épisode daté sur la grille restait affiché tant que les kicks ne l'avaient pas rattrapée).
+    #[test]
+    fn un_temps_lu_qui_saute_ne_coince_pas_le_colosse() {
+        let mut d = ColossusDriver::default();
+        let (mut first, mut gone) = (None, None);
+        for i in 0..4000 {
+            let t = f64::from(i) * 0.05;
+            // Venu sur la grille, puis la confiance tombe : les kicks, loin derrière.
+            let beat = if t < 30.0 { 500.0 + t } else { 40.0 + t };
+            let f = d.update(beat, 0.95, true, 0.47, &mut |_| true);
+            if f.shown && first.is_none() {
+                first = Some(d.clock());
+            }
+            if f.ended && gone.is_none() {
+                gone = Some(d.clock());
+            }
+        }
+        let (Some(first), Some(gone)) = (first, gone) else {
+            unreachable!("venu {first:?}, parti {gone:?}")
+        };
+        assert!(gone - first <= MAX_BEATS + DISSOLVE_BEATS + 0.2, "{first} → {gone}");
+    }
+
+    /// Revue C8-C9 : posé sur le maillage partagé de `setup.rs`, un os s'étend de `half + radius` de part et d'autre de son
+    /// centre (et pas `2·half`), avec le rayon voulu.
+    #[test]
+    fn un_os_pose_a_la_longueur_de_son_segment() {
+        use bevy::prelude::Capsule3d;
+        use bevy::mesh::{Mesh, VertexAttributeValues};
+        let mesh = Mesh::from(Capsule3d::new(UNIT_RADIUS, 2.0 * UNIT_HALF_LENGTH));
+        let Some(VertexAttributeValues::Float32x3(points)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION) else {
+            unreachable!("pas de positions")
+        };
+        for bone in pose(0.3) {
+            let s = bone.scale();
+            let top = points.iter().map(|p| p[1] * s.y).fold(f32::MIN, f32::max);
+            let side = points.iter().map(|p| p[0] * s.x).fold(f32::MIN, f32::max);
+            assert!((top - (bone.half + bone.radius)).abs() < 1e-3 * HEIGHT_M, "{top} pour {bone:?}");
+            assert!((side - bone.radius).abs() < 1e-3 * HEIGHT_M, "{side} pour {bone:?}");
+        }
+    }
+
+    /// Revue C8-C9 : la respiration qui commence pendant l'arrivée faisait sauter la lumière à 1 d'une image.
+    #[test]
+    fn une_arrivee_interrompue_ne_saute_pas_a_pleine_lumiere() {
+        let mut d = ColossusDriver::default();
+        let mut beat = 0.0;
+        let mut prev = 0.0f32;
+        let mut allowed = true;
+        while beat < 60.0 {
+            beat += 0.05;
+            let f = d.update(beat, 0.9, allowed, 0.47, &mut |_| true);
+            if f.shown && f.glow > 0.2 {
+                allowed = false;
+            }
+            let light = f.glow * f.slices;
+            assert!(light - prev <= 0.4, "saut de lumière {prev} → {light} à {beat}");
+            prev = light;
+        }
     }
 
     #[test]

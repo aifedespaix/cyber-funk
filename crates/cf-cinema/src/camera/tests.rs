@@ -281,3 +281,34 @@ fn dix_minutes_de_catalogue_vitesse_et_acceleration_angulaires_bornees() {
         meter.max_rate, meter.max_accel
     );
 }
+
+/// Revue C8-C9 : une pose voulue ou un kick non finis ne rendent jamais la caméra NaN (un NaN dans `trauma` ou un
+/// recalage sur une pose NaN restait jusqu'à la coupe suivante, ou pour toujours).
+#[test]
+fn un_nan_en_entree_ne_rend_pas_la_camera_nan() {
+    let mut finish = CameraFinish::default();
+    let good = CameraPose::default();
+    let bad = CameraPose {
+        rotation: Quat::from_xyzw(f32::NAN, 0.0, 0.0, 1.0),
+        fov_deg: f32::NAN,
+        ..CameraPose::default()
+    };
+    let input = |cut: bool, kick: f32| FinishInput {
+        dt: DT,
+        cut,
+        kick,
+        accent_fov_deg: f32::NAN,
+        bpm: Some(120.0),
+        ..FinishInput::default()
+    };
+    finish.apply(&good, &input(false, 0.0));
+    for i in 0..120 {
+        let target = if i % 3 == 0 { &bad } else { &good };
+        let out = *finish.apply(target, &input(i % 5 == 0, if i % 2 == 0 { f32::NAN } else { 1.0 }));
+        assert!(
+            out.rotation.is_finite() && out.position.is_finite() && out.fov_deg.is_finite(),
+            "image {i} : {out:?}"
+        );
+    }
+    assert!(finish.trauma().is_finite());
+}

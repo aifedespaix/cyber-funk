@@ -3,7 +3,7 @@
 
 use bevy::math::Vec4;
 use bevy::prelude::*;
-use cf_render::audio::{FilteredSignals, Stage, VisualDensity};
+use cf_render::audio::{BeatClock, FilteredSignals, Stage, VisualDensity};
 use cf_render::{CameraPose, CurrentShowFx, FloatingOrigin};
 use cf_show::stage::FxFamily;
 
@@ -36,18 +36,18 @@ pub fn update_colossus(
     pose_res: Option<Res<CameraPose>>,
     origin: Option<Res<FloatingOrigin>>,
     (rig, mut stage, forced): ColossusParams,
-    mut driver: Local<ColossusDriver>,
+    (mut driver, mut clock): (Local<ColossusDriver>, Local<BeatClock>),
     mut state: ResMut<HyperState>,
     mut bones: Query<(&mut Transform, &mut Visibility)>,
 ) {
     let (Some(rig), Some(camera), Some(origin)) = (rig, pose_res, origin) else {
         return;
     };
-    let signals = signals.as_deref().copied().unwrap_or_default();
-    let beat = if signals.grid_trust >= 0.5 {
-        signals.grid_beat
-    } else {
-        signals.kick_beat
+    // L'horloge continue (revue C8-C9) : lire la grille ou les kicks selon le seuil de confiance faisait sauter le temps
+    // de dizaines de temps (le squelette changeait de pose d'une image, l'épisode restait coincé).
+    let beat = match signals.as_deref() {
+        Some(s) => clock.step_signals(s),
+        None => clock.beat(),
     };
     let delta = density.map_or(0.5, |d| d.0.delta);
     let allowed = show.as_deref().is_none_or(|s| !s.0.breathing);
@@ -77,7 +77,7 @@ pub fn update_colossus(
     let base = Vec3::new(cam.x + frame.side * SIDE * DISTANCE_M, ground, cam.z - DISTANCE_M);
     // De profil, il marche vers la route.
     let facing = Quat::from_rotation_y(if frame.side > 0.0 { std::f32::consts::PI } else { 0.0 });
-    let skeleton = pose(beat / 2.0);
+    let skeleton = pose(driver.clock() / 2.0);
     for (entity, bone) in rig.bones.iter().zip(skeleton) {
         let Ok((mut transform, mut visibility)) = bones.get_mut(*entity) else {
             continue;
@@ -92,7 +92,7 @@ pub fn update_colossus(
             *transform = Transform {
                 translation: base + facing * bone.center,
                 rotation: facing * bone.rotation,
-                scale: Vec3::new(bone.radius, bone.half, bone.radius),
+                scale: bone.scale(),
             };
         }
     }

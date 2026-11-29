@@ -93,7 +93,9 @@ impl Trauma {
     /// Avance d'une image. `impulse` : force du kick de l'image (0 sans kick) plus les secousses de la voiture ;
     /// `allowed` : le tremblement est permis (tempo, calme, plan long).
     pub fn step(&mut self, impulse: f32, allowed: bool, dt: f32, tuning: &ShakeTuning) {
-        let dt = dt.max(0.0);
+        // Un NaN ici resterait pour toujours (`clamp` le laisse passer) et la caméra entière deviendrait NaN.
+        let dt = if dt.is_finite() { dt.max(0.0) } else { 0.0 };
+        let impulse = if impulse.is_finite() { impulse } else { 0.0 };
         let add = if allowed {
             tuning.per_kick * impulse.clamp(0.0, 1.0 / tuning.per_kick.max(1e-3))
         } else {
