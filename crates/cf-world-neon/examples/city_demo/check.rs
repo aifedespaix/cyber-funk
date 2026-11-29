@@ -93,6 +93,15 @@ fn enter_hyper(scene: &crate::scenes::Scene, hyper: Option<&mut cf_world_neon::h
     }
 }
 
+/// Les idées de rupture imposées par la scène (C9).
+fn rupture(scene: &crate::scenes::Scene) -> cf_render::audio::RuptureOverride {
+    cf_render::audio::RuptureOverride {
+        fold: scene.fold,
+        slit: None,
+        colossus: scene.colossus,
+    }
+}
+
 #[allow(clippy::too_many_arguments, reason = "un exemple : chaque réglage a sa ressource")]
 pub(crate) fn run_check(
     mut commands: Commands,
@@ -152,6 +161,7 @@ pub(crate) fn run_check(
                 ..DensityState::NEUTRAL
             }));
             commands.insert_resource(ForcedView(scene.view));
+            commands.insert_resource(rupture(&scene));
             if let Some(kind) = scene.district {
                 force_district(&mut world, &mut stream, kind);
             }

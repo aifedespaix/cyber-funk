@@ -124,7 +124,7 @@ pub fn drive_fold(
     density: Option<Res<VisualDensity>>,
     signals: Option<Res<FilteredSignals>>,
     show: Option<Res<crate::CurrentShowFx>>,
-    mut stage: Option<ResMut<Stage>>,
+    (mut stage, forced): (Option<ResMut<Stage>>, Option<Res<crate::audio::RuptureOverride>>),
     mut driver: Local<FoldDriver>,
     mut fold: ResMut<WorldFold>,
 ) {
@@ -157,7 +157,8 @@ pub fn drive_fold(
             stage.budget.end_idea(IDEA_FOLD, &[FxFamily::Geometry], now);
         }
     }
-    let next = WorldFold::at(driver.amount(), &FoldTuning::default());
+    let amount = forced.and_then(|f| f.fold).unwrap_or(driver.amount());
+    let next = WorldFold::at(amount, &FoldTuning::default());
     if *fold != next {
         *fold = next;
     }

@@ -25,6 +25,7 @@ impl Plugin for RoutingPlugin {
         app.init_resource::<FilteredSignals>()
             .init_resource::<VisualDensity>()
             .init_resource::<Stage>()
+            .init_resource::<RuptureOverride>()
             .insert_resource(RoutingEngine::new(&RoutingMatrix::default_matrix()))
             .add_systems(
                 Update,
@@ -84,6 +85,18 @@ impl Stage {
             .request_idea(id, families, phrase, now, now + seconds.max(0.0))
             .is_ok()
     }
+}
+
+/// Forçage des idées de rupture (démos, captures, débogage de l'opérateur) : `Some(part)` impose l'idée à cette part
+/// (0..1) sans passer par son déclencheur ni par le budget. `None` partout en show.
+#[derive(Resource, Debug, Clone, Copy, Default, PartialEq)]
+pub struct RuptureOverride {
+    /// Pli du monde (part de `κ_max`).
+    pub fold: Option<f32>,
+    /// Balayage temporel (part du mélange).
+    pub slit: Option<f32>,
+    /// Colosse (lumière).
+    pub colossus: Option<f32>,
 }
 
 /// Avance l'horloge et la phrase du budget de mise en scène.

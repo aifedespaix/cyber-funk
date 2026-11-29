@@ -104,6 +104,13 @@ fn main() {
             .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(50)))
             .add_systems(Update, check::run_check.in_set(CfSet::Present));
     }
+    // `CF_SLIT=<part>` : impose le balayage temporel (C9, DA §5 idée n° 4) à cette part, pour le juger à l'œil.
+    if let Some(part) = std::env::var("CF_SLIT").ok().and_then(|v| v.parse::<f32>().ok()) {
+        app.insert_resource(cf_render::audio::RuptureOverride {
+            slit: Some(part),
+            ..default()
+        });
+    }
     app.run();
 }
 

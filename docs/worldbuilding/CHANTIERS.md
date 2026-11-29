@@ -315,10 +315,11 @@ visuelle `Δ`.
 
 **Acceptation**
 
-- [ ] Caméra : vitesse et accélération angulaires bornées sur une session simulée de 10 minutes (hors coupes).
-- [ ] Pli du monde : aucun objet visible supprimé par le culling à `κ_max` ; aucun `NoFrustumCulling`.
-- [ ] Balayage temporel : mémoire constante, coupé à chaque coupe de plan.
-- [ ] Captures `docs/captures/C9/` : les trois idées, et le tableau de constat DA §0 rempli dans le journal.
+- [x] Caméra : vitesse et accélération angulaires bornées sur une session simulée de 10 minutes (hors coupes).
+- [x] Pli du monde : aucun objet visible supprimé par le culling à `κ_max` ; aucun `NoFrustumCulling`. (Prouvé sur la
+  formule et les plans ; objets non pliés listés au journal.)
+- [x] Balayage temporel : mémoire constante, coupé à chaque coupe de plan.
+- [x] Captures `docs/captures/C9/` : les trois idées, et le tableau de constat DA §0 rempli dans le journal.
 
 ---
 
@@ -337,7 +338,7 @@ Statuts : ⬜ à faire · 🟨 en cours (le journal dit où reprendre) · ✅ te
 | C5+C6 | Ville : distribution, archétypes **et** habillage (un seul lot, même moteur de quartiers) | ✅ | voir `git log` (« C5+C6 ») | Matériel cible : cadence avec ~450 sockets habillés en Ruche (les visuels sont calculés par pixel, G02 fait 80 échantillons), lisibilité des enseignes à 20 m, bloom des hologrammes et des tags laser, ressenti des extinctions limitées. Écarts consignés au journal (superquadrique, balancement des câbles, faisceaux de la Ruche, phase propre des balises, police des enseignes). |
 | C7 | Tunnel, événements, LOD et culling | ✅ | voir `git log` (« C7 ») | Matériel cible : coût GPU du tube (3 tubes de 768 triangles par rangée, nervures et néons calculés par pixel), lisibilité des anneaux de lumière à 20 m de l'écran, ressenti de la courbure saturée et de l'hyperdrive, éclats EV1/EV2/EV5, arcs EV3 et stroboscope **avec un spectacle** (les captures sont sans spectacle : le limiteur coupe tout éclat), fondu tramé des câbles en mouvement. Écarts consignés au journal (vitesse de la voiture non verrouillée, coup de FOV, LOD de la ville C5, silhouettes C5, cône réduit aux rangées). |
 | C8 | Personnages et tenues | ✅ | voir `git log` (« C8 ») | Concept tranché (journal). Critère `[~]` : lisibilité des dix tenues à 20 m de l'écran (coutures de 6 à 14 mm, rubans sombres) ; ressenti de l'onde de kick des coutures et de la cape au vent **avec un spectacle** ; carrosseries des motos très claires dans `outfit_demo` (éclairage de la démo, hors tenue, à vérifier en jeu) ; coût GPU des coutures (calculées par pixel sur tout le matériau du pilote). |
-| C9 | Mise en scène et signatures | 🟨 | — | En cours (session du 2026-11-29). |
+| C9 | Mise en scène et signatures | ✅ | voir `git log` (« C9 ») | Matériel cible : ressenti des bornes de caméra, du tremblement et du coup de focale ; recalages de `side-track`/`flyby` (≈ 1 par 11 s simulées) ; coût GPU du balayage et du vertex plié ; lisibilité et bloom du colosse ; balayage à pleine cadence. Non pliés : faisceaux, ciel, météo, traînées du trafic, passage de profondeur de la route. Pulsation d'échelle non faite. |
 
 ## Lots fusionnés (décision du 2026-11-22)
 
@@ -358,12 +359,99 @@ Ordre : R1 → R2 → C5+C6 → C7 → C9 → C8 (C8 selon le concept).
 Une entrée par session, la plus récente en haut : date, chantier, ce qui est fait, décisions prises, critères
 non tenus et pourquoi, point de reprise si le chantier reste 🟨.
 
-### 2026-11-29 · C9 Mise en scène et signatures · 🟨 (en cours)
+### 2026-11-29 · C9 Mise en scène et signatures · ✅
 
-**Fait** : `cf-cinema/src/camera/` (finition entre le réalisateur et le rig : bornes angulaires, focale, tremblement,
-coup de focale, accent FOV de l'hyperdrive), repères `Beat/Bar/Phrase` calés sur la grille quand elle est fiable.
-**Point de reprise** : budget de simultanéité et « une idée par phrase » (`cf-show`), puis balayage temporel, pli du
-monde, colosse, captures, passe de cohérence DA §0.
+**Fait**
+- **Caméra** (`cf-cinema/src/camera/`, la « finition » entre le réalisateur et le rig) : rotation suivie par un ressort
+  critique 1,5 Hz avec avance (un panoramique régulier n'a pas de retard), vitesse ≤ 60°/s, accélération ≤ 180°/s²,
+  panoramique éclair (`Whip`) à 400°/s pendant 0,25 s au plus ; focale lissée `τ = 0,2 s`, ≤ 20°/s ; tremblement par
+  `trauma` (P2 §2.3 : +0,35 par kick, `exp(−Δt/0,25)`, `s = trauma²`, bruit de valeur 9 Hz, ≤ 0,6° et ≤ 4 cm, coupé
+  au-dessus de 170 BPM, en calme, en respiration et dans les plans longs) ; coup de focale `1,5°·k(t)` ≤ 2° ; **coup de FOV
+  de l'hyperdrive laissé par C7** (≤ 6°, `CameraAccents`, écrit par `hyper/systems.rs`) ; règle « un mouvement à la fois » :
+  pendant un panoramique (> 15°/s) la focale tombe à 4°/s, deux mouvements permis deux mesures après un drop. Courbes
+  `easeInOutCubic`, `easeOutExpo`, `easeInCubic` dans `pose.rs` (utilisées par le pli, le balayage, le colosse).
+- **Repères sur la grille** (point laissé par R1) : `CueTracker` compte les temps de `grid_beat` quand `grid_trust ≥ 0,6`
+  (retour aux kicks sous 0,4, sans temps fabriqué au changement de source) ; `BeatView` porte `grid_beat` et `grid_trust`.
+- **Budget de mise en scène** (`cf-show/src/stage.rs`, ressource `Stage` de `cf-render`) : trois familles au plus parmi six,
+  priorité à la moins utilisée (fraîcheur de `cf-show`, récupération de 16 mesures), une idée par phrase (une idée finie ne
+  rend pas sa phrase). Y passent : EV2 et EV3 (C7), le pli, le balayage, le colosse.
+- **Balayage temporel** (`postfx/slit.rs`, `slit_node.rs`, `slit.wgsl`) : anneau d'**une** texture à 8 couches en
+  demi-résolution, créée à l'ouverture de la vue (≈ 33 Mo à 1080p, recréée seulement au changement de taille), capture et
+  composition seulement pendant l'effet ; `d = max_delay·|uv.x − 0,5|·2`, retard ≤ 130 ms et ≤ 7 images ; déclenché par
+  `z(F_TR) > 2` sur 2 temps, 1 ou 2 mesures, arrivée `easeOutExpo`, sortie `easeInCubic` ; **coupé et vidé à chaque coupe**
+  (`ShotCuts`) ; coupé en respiration et au palier de qualité 2.
+- **Pli du monde** (`cf-render/src/culling/fold.rs`, `fold_driver.rs`, `atmo_fold` dans `atmosphere.wesl`) : flèche
+  `κ·min(z, z_max)²` et enroulement `R·(sin, 1 − cos)` en repère caméra, appliqués au vertex de tous les matériaux qui portent
+  `SceneLight` (façades et leur passage de profondeur, Hyper-Transit, repères, tissus, véhicules, poussières) et, pour la
+  route et les enseignes qui n'avaient pas de vertex, par un vertex standard plié (`fold_vertex.wesl`). `widen_frusta`
+  (`PostUpdate`, après les frustums de Bevy) incline le bas du frustum de la caméra du monde de `β` et ouvre les côtés de
+  `γ` (bornes calculées, `margins`), puis le rend à plat. Meneur : montée sur 8 mesures dans la bande « Montée » de `Δ`,
+  tenue pendant le creux d'avant-drop, retour par ressort `ζ = 0,4` (rebond sous zéro couvert par le culling).
+- **Colosse holographique** (`hyper/colossus.rs`, `colossus_sys.rs`, `Kind::Colossus` de `hyper.wesl`) : 15 capsules
+  créées à l'ouverture (instance additive d'Hyper-Transit, déjà préchauffée), marche `θ = A·sin(π·φ)` (un pas par
+  blanche), à 1,7 km sur un côté de la route ; vient après 4 mesures de `Δ > 0,8`, reste 8 à 16 mesures, se dissout par
+  tranches de 12 m en fondu ; bord de Fresnel, lignes de balayage, la brume ne l'efface qu'à 65 %.
+- `RuptureOverride` (forçage des trois idées pour les démos) ; scènes `27-` à `30-` de `city_demo`, `CF_SLIT=<part>` dans
+  `traffic_demo`.
+
+**Preuves** : 10 min du catalogue entier avec la finition (`camera::tests::dix_minutes_…`) : ω max 60,0°/s, α max 180,0°/s²
+hors coupes et éclairs, éclairs ≤ 0,25 s ; propriétés du suivi (cible qui saute, cadence 30 à 240 i/s), du tremblement
+(bornes, coupure), de la focale ; `culling::fold::a_kappa_max_aucun_objet_visible_n_est_coupe` (200 000 points par pli, à
+`κ_max`, à mi-course et au rebond : tout point visible une fois plié est dans le frustum élargi) et parité de nos plans avec
+ceux de Bevy à plat ; balayage (mémoire, retard, remplissage, coupure à la coupe, respiration, palier 2, refus du budget) ;
+pli (montée monotone, tenue, rebond, retour à plat, refus) ; colosse (squelette debout, un pas par demi-mesure, durées,
+pente de lumière ≤ 1,8 par temps, refus) ; EV2 refusé par le budget ; repères sur la grille ; test : tous les vertex des
+matériaux `SceneLight` passent par `atmo_fold`. Aucun `NoFrustumCulling`.
+
+**Captures** (`docs/captures/C9/`, regardées) : `01-pli-plat`, `02-pli-montee`, `03-pli-max` (la route monte vers le ciel,
+les tours lointaines se soulèvent ; 728 → 740 entités visibles : le frustum élargi en garde plus) ; `04-colosse` et
+`05-colosse-detail` (la silhouette en lignes de balayage, rose-cyan, entre les pylônes de la plaine) ; `06-balayage-avant`,
+`07-balayage` (bords de l'image décalés dans le temps, centre net).
+
+**Décisions et écarts**
+- Les bornes s'appliquent au **mouvement** (pose de base) ; tremblement et coup de focale du kick sont des accents ajoutés
+  après (sinon 0,6° à 9 Hz donne 1 900°/s² et violerait la borne d'accélération). Translation non bornée ici (les plans
+  suivent un sujet à 40 m/s ; un ressort de position de 1 Hz décalerait le cadrage de 10 m), le réalisateur borne déjà les
+  sauts (`is_jump`).
+- Certains plans tournent plus vite que 60°/s par nature (`side-track` qui passe de l'autre côté, `flyby`) : au-delà de
+  45° d'écart, la finition **coupe** (recalage) si le plafond de cadence des coupes du réalisateur le permet
+  (`CinemaDirector::try_cut`), sinon elle reste bornée et rattrape. ~55 recalages en 10 min simulées, tous comptés comme
+  coupes. À revoir plan par plan si ça se voit en jeu.
+- Les transitions gardent `smootherstep` (déjà amortie) ; les nouvelles courbes servent aux idées de rupture.
+- Pulsation d'échelle globale (P2 §2.3, `Target::ScalePulse`) non faite : elle contredirait le coup de focale (zoom
+  contraire au même kick).
+- Une idée = EV2, EV3 et les trois ruptures ; EV1 (accent), EV4 (réponse au break) et EV5 (cycle de charge) n'y passent
+  pas. La « respiration imposée » et le pré-drop sont ceux de C1 (`density.rs`).
+- Pli : `κ_max = 4·10⁻⁴`, `1/R ≤ 4·10⁻⁴`, `z_max = 1 000 m`, enroulement borné à `|x| ≤ 2·z_max`. Non pliés : faisceaux,
+  phares, ciel, météo, débris d'astres, traînées et murs du trafic (pas de bloc `SceneLight`). Le passage de profondeur de
+  la route n'est pas plié (vertex de préparation par défaut). Déclencheur : la bande « Montée » de `Δ` (pas EV2, qui n'existe
+  que dans le tunnel).
+- Colosse : il marche sur place (pas de dérive), dans tous les quartiers ; lisible mais petit et pâle en rendu logiciel.
+- `cf-cinema/src/director/mod.rs` dépassait déjà 400 lignes avant C9 : ses accesseurs sont passés dans
+  `director/profile.rs` (399 lignes).
+- Hors périmètre, corrigé : `sandbox::apply_clear` n'était ordonné par rapport au trafic ni en production ni dans les tests
+  (sa doc dit « avant le trafic ») ; les systèmes ajoutés par C9 ont changé l'ordre de l'exécuteur et rendu instable
+  `automation_tests::replaying_the_recorded_requests_restarts_the_same_events` (le rejeu était nettoyé dans la même image).
+  Arête `before(TrafficSet::Step)` ajoutée aux deux endroits.
+
+**Tableau de constat DA §0, relu sur les captures (C2 à C9)**
+
+| # | Constat | État |
+|---|---|---|
+| 1 | Fenêtres sans hiérarchie | Tenu en partie : paliers et dominantes visibles (`C9/01`), mais les façades proches restent très chargées en teintes. |
+| 2 | Lointain aussi contrasté que le proche | Tenu : la brume efface le lointain (`C9/01`, `C7/24`). |
+| 3 | Route noire unie | Tenu : reflets, flaques, coquilles de kick visibles (`C9/01`, `C9/06`). |
+| 4 | Volumes sans relief | Tenu en partie : arêtes et liserés lisibles, faces encore plates de près. |
+| 5 | Halo court, même teinte | À juger sur projecteur (bloom en rendu logiciel). |
+| 6 | Grain uniforme | Tenu (C2) ; invisible à cette taille de capture. |
+| 7 | Aberration sur toute l'image | Tenu (C2). |
+| 8 | Pas de persistance | Tenu (C2) ; le balayage temporel en est une forme forte (C9). |
+| 9 | Une dynamique de bande | Tenu (C1, routage). |
+| 10 | Contraste temporel des seules portes | Tenu (C1, `Δ`) ; C9 ajoute le budget et une idée par phrase. |
+
+**Non vérifié (rendu logiciel)** : cadence et coût GPU (deux passes demi-résolution du balayage, vertex plié partout) ;
+ressenti des bornes de caméra, du tremblement et du coup de focale en mouvement ; bloom du colosse et sa lisibilité à
+20 m de l'écran ; balayage à 60 i/s (en rendu logiciel l'écart entre deux images est bien plus long que 16 ms).
 
 ### 2026-11-29 · C8 Personnages et tenues · ✅
 

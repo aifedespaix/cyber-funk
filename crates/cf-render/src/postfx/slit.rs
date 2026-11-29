@@ -73,6 +73,8 @@ pub struct SlitInput {
     pub quality: u8,
     /// Permis par le spectacle (pas en respiration).
     pub allowed: bool,
+    /// Forçage (démos, captures) : la part imposée, sans déclencheur ni budget.
+    pub forced: Option<f32>,
 }
 
 /// Ce que les passes GPU reçoivent.
@@ -158,7 +160,13 @@ impl SlitScan {
             }
             self.hot = 0.0;
         }
-        let envelope = self.envelope(beat);
+        let envelope = match input.forced {
+            Some(part) => {
+                self.until = self.until.max(beat + 1.0);
+                part.clamp(0.0, 1.0)
+            }
+            None => self.envelope(beat),
+        };
         let capture = envelope > 0.0 || self.active(beat);
         if !capture {
             self.fill = 0;
@@ -219,6 +227,7 @@ mod tests {
                     cuts: cuts(i),
                     quality: 0,
                     allowed: true,
+                    forced: None,
                 };
                 scan.update(&input, BPM, &mut |_| true)
             })
@@ -282,6 +291,7 @@ mod tests {
                     cuts: 0,
                     quality,
                     allowed,
+                    forced: None,
                 };
                 assert_eq!(scan.update(&input, BPM, &mut |_| true).amount, 0.0);
             }

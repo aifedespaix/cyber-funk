@@ -201,7 +201,9 @@ impl Plugin for NeonWorldPlugin {
                 sandbox::apply_empty
                     .before(cf_render::WorldSet::Chunks)
                     .run_if(resource_exists_and_changed::<cf_render::DebugSandbox>),
-                sandbox::apply_clear,
+                // « Avant le trafic » (sa doc) : sans cette arête, l'ordre dépendait du hasard de l'exécuteur et un rejeu
+                // lancé dans la même image pouvait être aussitôt nettoyé (test `replaying_…` instable, vu en C9).
+                sandbox::apply_clear.before(traffic::TrafficSet::Step),
             )
                 .in_set(cf_render::CfSet::Simulate)
                 .run_if(resource_exists::<cf_render::DebugSandbox>),

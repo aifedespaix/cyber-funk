@@ -62,6 +62,7 @@ fn step_slit(
     quality: u8,
     allowed: bool,
     mut stage: Option<&mut Stage>,
+    forced: Option<f32>,
 ) -> super::slit::SlitFrame {
     let beat = signals.map_or(0.0, |s| if s.grid_trust >= 0.5 { s.grid_beat } else { s.kick_beat });
     let input = SlitInput {
@@ -71,6 +72,7 @@ fn step_slit(
         cuts,
         quality,
         allowed,
+        forced,
     };
     let bpm = audio.and_then(|a| a.bpm).unwrap_or(120.0);
     slit.update(&input, bpm, &mut |seconds| {
@@ -98,7 +100,7 @@ pub(super) fn update_postfx(
     signals: Option<Res<FilteredSignals>>,
     targets: Option<Res<LayerTargets>>,
     cuts: Option<Res<ShotCuts>>,
-    mut stage: Option<ResMut<Stage>>,
+    (mut stage, forced): (Option<ResMut<Stage>>, Option<Res<crate::audio::RuptureOverride>>),
     mut compositors: Query<
         (
             Entity,
@@ -144,6 +146,7 @@ pub(super) fn update_postfx(
         quality,
         show.is_none_or(|s| !s.breathing),
         stage.as_deref_mut(),
+        forced.and_then(|f| f.slit),
     );
     let fx = &state.show_fx;
     // Respiration : la séparation RVB tombe à presque rien, même celle du kick.

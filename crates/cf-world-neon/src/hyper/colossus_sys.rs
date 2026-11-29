@@ -17,6 +17,13 @@ pub struct ColossusRig {
     pub bones: [Entity; BONES],
 }
 
+/// Le squelette, le budget et le forçage (regroupés : seize paramètres au plus).
+type ColossusParams<'w> = (
+    Option<Res<'w, ColossusRig>>,
+    Option<ResMut<'w, Stage>>,
+    Option<Res<'w, cf_render::audio::RuptureOverride>>,
+);
+
 /// Familles d'effets du colosse (DA §4.2) : de la lumière, qui éclaire la brume.
 const FAMILIES: [FxFamily; 2] = [FxFamily::Emissive, FxFamily::Fog];
 
@@ -28,7 +35,7 @@ pub fn update_colossus(
     show: Option<Res<CurrentShowFx>>,
     pose_res: Option<Res<CameraPose>>,
     origin: Option<Res<FloatingOrigin>>,
-    (rig, mut stage): (Option<Res<ColossusRig>>, Option<ResMut<Stage>>),
+    (rig, mut stage, forced): ColossusParams,
     mut driver: Local<ColossusDriver>,
     mut state: ResMut<HyperState>,
     mut bones: Query<(&mut Transform, &mut Visibility)>,
@@ -45,11 +52,16 @@ pub fn update_colossus(
     let delta = density.map_or(0.5, |d| d.0.delta);
     let allowed = show.as_deref().is_none_or(|s| !s.0.breathing);
     // Le bail de l'idée est renouvelé à chaque image de présence ; un temps nominal suffit.
-    let frame = driver.update(beat, delta, allowed, 0.5, &mut |seconds| {
+    let mut frame = driver.update(beat, delta, allowed, 0.5, &mut |seconds| {
         stage
             .as_deref_mut()
             .is_none_or(|s| s.try_idea(IDEA_COLOSSUS, &FAMILIES, seconds))
     });
+    if let Some(glow) = forced.and_then(|f| f.colossus) {
+        frame.shown = true;
+        frame.slices = 1.0;
+        frame.glow = glow.clamp(0.0, 1.0);
+    }
     if let Some(stage) = stage.as_deref_mut() {
         if frame.shown {
             let _ = stage.try_idea(IDEA_COLOSSUS, &FAMILIES, 1.0);

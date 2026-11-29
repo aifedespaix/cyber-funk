@@ -387,7 +387,12 @@ fn a_trigger_nobody_recognises_ends_up_unclaimed() {
 #[test]
 fn clearing_ends_every_running_event_at_once() {
     let mut app = traffic_app(true, true);
-    app.add_systems(Update, crate::sandbox::apply_clear.in_set(cf_render::CfSet::Simulate));
+    app.add_systems(
+        Update,
+        crate::sandbox::apply_clear
+            .in_set(cf_render::CfSet::Simulate)
+            .before(crate::traffic::TrafficSet::Step),
+    );
     for i in 0..5 {
         frame(&mut app, i);
     }
@@ -533,7 +538,12 @@ fn the_timeline_records_real_events_from_second_zero_and_closes_them() {
 #[test]
 fn replaying_the_recorded_requests_restarts_the_same_events() {
     let mut app = traffic_app(true, true);
-    app.add_systems(Update, crate::sandbox::apply_clear.in_set(cf_render::CfSet::Simulate));
+    app.add_systems(
+        Update,
+        crate::sandbox::apply_clear
+            .in_set(cf_render::CfSet::Simulate)
+            .before(crate::traffic::TrafficSet::Step),
+    );
     for i in 0..5 {
         frame(&mut app, i);
     }

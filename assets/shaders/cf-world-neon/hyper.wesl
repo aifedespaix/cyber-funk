@@ -304,7 +304,7 @@ fn fragment(in: HyperVarying, @builtin(front_facing) front: bool) -> @location(0
         let rim = pow(clamp(in.uv.x, 0.0, 1.0), 2.5);
         let scan = 0.65 + 0.35 * sin(height * 0.9 - hyper.frame.x * 5.0);
         let tint = mix(hyper.cyan.rgb, hyper.magenta.rgb, clamp(height / 400.0, 0.0, 1.0));
-        let c = tint * (0.08 + 1.1 * rim) * scan * keep * hyper.colossus.y;
+        let c = tint * (0.25 + 1.6 * rim) * scan * keep * hyper.colossus.y;
         return vec4<f32>(c * (0.35 + 0.65 * atmo_fade(in.world, cam)), 0.0);
     }
     if in.kind == K_ARC {

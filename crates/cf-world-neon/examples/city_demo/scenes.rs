@@ -38,6 +38,10 @@ pub(crate) struct Scene {
     pub(crate) district: Option<DistrictKind>,
     /// Événement d'Hyper-Transit lancé à l'entrée de la scène (C7), 1 à 5.
     pub(crate) event: Option<u8>,
+    /// Pli du monde imposé (C9), part de `κ_max`.
+    pub(crate) fold: Option<f32>,
+    /// Colosse imposé (C9), lumière.
+    pub(crate) colossus: Option<f32>,
 }
 
 const BASE: Scene = Scene {
@@ -58,9 +62,11 @@ const BASE: Scene = Scene {
     puddles: 0.0,
     district: None,
     event: None,
+    fold: None,
+    colossus: None,
 };
 
-pub(crate) const SCENES: [Scene; 26] = [
+pub(crate) const SCENES: [Scene; 30] = [
     Scene {
         name: "1-depart",
         ..BASE
@@ -259,6 +265,32 @@ pub(crate) const SCENES: [Scene; 26] = [
         view: Some(([0.0, 12.0, 0.0], [0.0, 0.0, -1.0])),
         beat: 4.3,
         event: Some(2),
+        ..BASE
+    },
+    Scene {
+        name: "27-pli-plat",
+        view: Some(([0.0, 7.0, 14.0], [0.0, -0.06, -1.0])),
+        ..BASE
+    },
+    Scene {
+        name: "28-pli-montee",
+        view: Some(([0.0, 7.0, 14.0], [0.0, -0.06, -1.0])),
+        fold: Some(0.5),
+        ..BASE
+    },
+    Scene {
+        name: "29-pli-max",
+        view: Some(([0.0, 7.0, 14.0], [0.0, -0.06, -1.0])),
+        fold: Some(1.0),
+        ..BASE
+    },
+    Scene {
+        name: "30-colosse",
+        district: Some(DistrictKind::Tunnel),
+        car_z: -83.0 * 26.0,
+        view: Some(([0.0, 10.0, 10.0], [0.42, 0.12, -1.0])),
+        colossus: Some(1.0),
+        settle: 30,
         ..BASE
     },
 ];
