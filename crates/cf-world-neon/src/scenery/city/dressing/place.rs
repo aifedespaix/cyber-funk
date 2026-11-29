@@ -28,6 +28,9 @@ pub const CABLE_SPAN_M: [f64; 2] = [8.0, 60.0];
 pub const DUCT_SEGMENTS: usize = 5;
 /// Antennes au plus par toit.
 pub const MAX_ANTENNAS: usize = 4;
+/// Code de visuel (bits 27..31 du tag) d'une antenne : sa pointe porte une balise (`vis_beacon`, `facade_visual_sign.wesl`).
+/// Les panneaux portent le rang de leur visuel + 1 (1..30).
+pub const BEACON_CODE: u8 = 31;
 
 /// Le tag d'une pièce d'habillage.
 fn tag(b: &Building, tier: Tier, temper: u8, accent: bool, visual: u8, k: u32) -> u32 {
@@ -128,7 +131,7 @@ fn antennas(b: &Building, item: &Dressed, index: i64, emit: &mut impl FnMut(City
                 let hd = seed.draw(label("h")) as f32;
                 let height = b.height as f32 * (0.04 + 0.08 * hd * hd);
                 let width = (height * 0.03).clamp(0.15, 1.5);
-                let t = tag(b, Tier::Antenna, 0, true, 0, a as u32);
+                let t = tag(b, Tier::Antenna, 0, true, BEACON_CODE, a as u32);
                 if !emit(part(index, [p[0], s.pos[1], p[1]], [width, height, width], 0.0, 0.0, t)) {
                     return;
                 }

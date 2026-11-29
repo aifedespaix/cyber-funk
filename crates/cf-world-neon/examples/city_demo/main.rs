@@ -15,6 +15,7 @@
 //! Sans écran : `xvfb-run -a` et le rendu logiciel de Mesa (`VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`).
 
 mod check;
+mod planche;
 mod scenes;
 #[path = "../road_demo/shots.rs"]
 #[allow(
@@ -89,7 +90,14 @@ fn main() {
                 Update,
                 scenes::override_view.after(CfSet::Direct).before(CfSet::Present),
             )
-            .add_systems(Update, check::run_check.after(CfSet::Present));
+            .add_systems(Update, check::run_check.after(CfSet::Present))
+            .add_systems(
+                Update,
+                (planche::spawn_planche, planche::place_planche)
+                    .chain()
+                    .after(CfSet::Direct)
+                    .before(CfSet::Present),
+            );
     } else {
         app.add_systems(Update, (keys, beat).chain().in_set(CfSet::Input));
     }

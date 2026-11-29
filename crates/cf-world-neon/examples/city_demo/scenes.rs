@@ -57,7 +57,7 @@ const BASE: Scene = Scene {
     district: None,
 };
 
-pub(crate) const SCENES: [Scene; 19] = [
+pub(crate) const SCENES: [Scene; 21] = [
     Scene {
         name: "1-depart",
         ..BASE
@@ -170,7 +170,7 @@ pub(crate) const SCENES: [Scene; 19] = [
     Scene {
         name: "16-monolithes",
         district: Some(DistrictKind::Monolith),
-        view: Some(([0.0, 60.0, 30.0], [0.35, 0.28, -1.0])),
+        view: Some(([0.0, 140.0, 80.0], [0.3, -0.3, -1.0])),
         pulse: 1.0,
         beat: 4.25,
         ..BASE
@@ -194,6 +194,22 @@ pub(crate) const SCENES: [Scene; 19] = [
     Scene {
         name: "19-ruche-poursuite",
         district: Some(DistrictKind::Hive),
+        ..BASE
+    },
+    // Habillage (C6) : la planche des 30 visuels (au-dessus de la ville, voir `planche.rs`), puis une rue de la Ruche
+    // filmée au ras des câbles et des enseignes.
+    Scene {
+        name: "20-planche",
+        view: Some(([0.0, crate::planche::PLANCHE_Y_M, 0.0], [0.0, 0.0, -1.0])),
+        beat: 5.3,
+        time_s: 7.0,
+        ..BASE
+    },
+    Scene {
+        name: "21-ruche-cables",
+        district: Some(DistrictKind::Hive),
+        view: Some(([6.0, 9.0, 0.0], [0.6, 0.12, -1.0])),
+        beat: 6.6,
         ..BASE
     },
 ];

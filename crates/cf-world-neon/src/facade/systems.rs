@@ -185,6 +185,8 @@ pub fn build_params(
         // La traîne de la voiture dépend de l'origine flottante : `update_material` la remplit.
         trail: [Vec4::ZERO; TRAIL_POINTS],
         car_tint: Vec4::ZERO,
+        // L'habillage passe par le limiteur : `update_material` le remplit (enseignes allumées, balises en veille).
+        signs: [Vec4::ZERO; 3],
     }
 }
 
@@ -251,6 +253,8 @@ pub(super) fn apply_tuning(tuning: Res<cf_render::FacadeTuning>, mut look: ResMu
 pub(super) struct TextureFlash {
     onset: BeamPulse,
     hat: BeamPulse,
+    /// Les motifs d'enseigne et les balises de l'habillage (C6), par le même limiteur.
+    signs: super::signs::SignFlash,
 }
 
 /// Ce que les mouvements de lumière ont le droit de montrer à cette image.
@@ -340,6 +344,8 @@ pub(super) fn update_material(
         ..frame
     };
     let mut params = build_params(&palette, &look, road.wet, road.rain, &frame);
+    // Habillage (C6) : extinctions des motifs d'enseigne et éclat des balises, par le limiteur.
+    params.signs = flash.signs.update(dt_s, now_s, policy, frame.beat);
     // La traîne de la voiture, en repère rendu ; sans voiture ni origine flottante, elle reste éteinte.
     if let Some(trail) = trail.as_deref() {
         (params.trail, params.car_tint) = trail_for_quality(trail, origin.as_deref(), now_s, frame.low_mix);

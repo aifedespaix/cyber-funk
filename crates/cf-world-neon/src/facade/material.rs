@@ -20,7 +20,7 @@ pub(crate) const FACADE_SHADER: Handle<Shader> = uuid_handle!("2b8c5e1d-7a43-4f9
 /// `facade_rooms.wesl` (fenêtres habitées, C4), `facade_motion.wesl` (mouvements),
 /// `facade_trail.wesl` (traîne de la voiture), `facade_life.wesl` (vie des fenêtres), `field.wesl` (champ de la ville,
 /// partagé avec la route : immeubles-vitrines, zone de glitch, panne de courant), `facade_collapse.wesl` (chute des tours),
-/// `facade_deform.wesl` (déformations des archétypes, C5) et
+/// `facade_deform.wesl` (déformations des archétypes, C5), `facade_visual*.wesl` (les 30 visuels et les balises, C6) et
 /// `facade_paint.wesl` (graffitis muraux, toujours en dernier : un test lit tout ce qui suit `paint_wall`).
 pub(crate) const FACADE_SOURCE: &str = concat!(
     include_str!("../../../../assets/shaders/cf-world-neon/facade.wesl"),
@@ -44,6 +44,12 @@ pub(crate) const FACADE_SOURCE: &str = concat!(
     include_str!("../../../../assets/shaders/cf-world-neon/facade_collapse.wesl"),
     "\n",
     include_str!("../../../../assets/shaders/cf-world-neon/facade_deform.wesl"),
+    "\n",
+    include_str!("../../../../assets/shaders/cf-world-neon/facade_visual.wesl"),
+    "\n",
+    include_str!("../../../../assets/shaders/cf-world-neon/facade_visual_sign.wesl"),
+    "\n",
+    include_str!("../../../../assets/shaders/cf-world-neon/facade_visual_graffiti.wesl"),
     "\n",
     include_str!("../../../../assets/shaders/cf-world-neon/facade_paint.wesl")
 );
@@ -110,6 +116,9 @@ pub struct FacadeParams {
     pub trail: [Vec4; TRAIL_POINTS],
     /// Couleur de la voiture (`xyz`, lumière linéaire) et force de la traîne (`w`, 0 : rien).
     pub car_tint: Vec4,
+    /// L'habillage (C6), niveaux déjà passés par le limiteur photosensible (voir [`super::signs::SignFlash`]) : `[0]`,
+    /// `[1]` et `[2].xy` les extinctions des motifs N01..N10 (0 allumé, 1 éteint), `[2].z` l'éclat des balises d'antenne.
+    pub signs: [Vec4; 3],
 }
 
 /// Matériau des immeubles et des arches. Un seul exemplaire dans le monde : il porte l'état de l'image (temps, musique,

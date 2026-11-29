@@ -63,6 +63,9 @@ struct Facade {
     trail: array<vec4<f32>, 16>,
     // Couleur de la voiture (xyz) et force de la traîne (w).
     car_tint: vec4<f32>,
+    // Habillage (C6, `facade_visual*.wesl`), niveaux déjà passés par le limiteur (`facade/signs.rs`) : [0].xyzw, [1].xyzw,
+    // [2].xy extinctions des motifs N01..N10 (0 allumé, 1 éteint) ; [2].z éclat des balises d'antenne ; [2].w inutilisé.
+    signs: array<vec4<f32>, 3>,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> facade: Facade;
@@ -272,6 +275,19 @@ fn fragment(in: FacadeVarying) -> @location(0) vec4<f32> {
         return vec4<f32>(atmo_fog(haze, in.world, cam), 1.0);
     }
 
+    // Habillage (C6) : panneaux des 30 visuels et balises d'antenne (`facade_visual*.wesl`). Ces pièces d'archétype portent
+    // le rang du visuel dans les bits 27..31 : elles ne vont jamais au graffiti mural (`paint_wall`).
+    if (in.arch & 2u) != 0u && in.graffiti != 0u && !far {
+        var vis_col: vec3<f32>;
+        if in.graffiti == VIS_BEACON {
+            vis_col = vis_beacon(in.size.y - in.local.y, v_c * 0.35);
+        } else {
+            vis_col = visual_panel(in.graffiti, in.local, in.size, in.normal_l, n, normalize(cam - in.world), in.cam_l, seed, v_c, ice, dist);
+        }
+        let vis_f = smoothstep(120.0 * vista(), 380.0 * vista(), dist);
+        return vec4<f32>(atmo_fog(mix(vis_col * awake, haze, vis_f), in.world, cam), 1.0);
+    }
+
     // Antenne : un trait lumineux dont la pointe bat avec le kick.
     if tier > 1.5 && !far {
         let tip = smoothstep(0.6, 1.0, in.local.y / in.size.y);
@@ -438,7 +454,7 @@ fn fragment(in: FacadeVarying) -> @location(0) vec4<f32> {
 
         // Graffiti mural : un décalque dans la zone basse, jamais de variation brusque (la lumière ne suit ni le kick ni
         // l'audio, seulement l'éclairage ambiant, la pluie et la distance).
-        if in.graffiti != 0u && !far {
+        if in.graffiti != 0u && !far && (in.arch & 2u) == 0u {
             let paint_fade = 1.0 - smoothstep(0.5 * wall.atlas.w, wall.atlas.w, dist);
             let paint_gain = (0.5 + 0.4 * lambert) * (1.0 - 0.3 * wet) * paint_fade;
             col = paint_wall(vec2<f32>(u, h), vec3<f32>(face, width, seed), in.graffiti, col, paint_gain);

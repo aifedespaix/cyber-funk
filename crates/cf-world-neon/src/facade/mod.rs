@@ -13,6 +13,7 @@
 mod collapse;
 mod material;
 pub mod rooms;
+mod signs;
 mod systems;
 mod temperament;
 mod trail;
@@ -36,6 +37,7 @@ use cf_render::{CfSet, ScenePalette, ThemeLibrary, WarmupAppExt};
 
 pub use collapse::{collapse_scale, collapse_t, scaled_y, tower_offset};
 pub use material::{FacadeMaterial, FacadeParams, TINT_COUNT};
+pub use signs::{BEACON_PERIOD_S, SIGN_COUNT, SignFlash, sign_motif};
 pub use systems::{
     FrameInputs, LOW_QUALITY_FADE_S, LOW_QUALITY_LEVEL, LowQualityMix, MotionDrive, MotionFlash, build_params,
     tint_rank,
