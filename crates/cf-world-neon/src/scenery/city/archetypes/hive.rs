@@ -66,7 +66,9 @@ pub(super) fn compose(local: usize, f: &Frame, s: &mut Shape) {
                 let a = turn(f32::from(k) * 5.0);
                 let (x, z) = polar(core * 0.5 + 0.22 * r, a);
                 let y = h * (0.15 + 0.75 * f32::from(k) / f32::from(n.max(1)));
-                let size = 0.3 * r * (0.7 + 0.6 * d(usize::from(k)));
+                // Bornée par la hauteur : une emprise large et basse ne pousse pas le dernier greffon au-dessus de
+                // `1,5·h` (jamais atteint dans la Ruche, R ≤ 15 m et H ≥ 8 m ; trouvé par la propriété d'emprise).
+                let size = (0.3 * r * (0.7 + 0.6 * d(usize::from(k)))).min(0.6 * h + 2.0);
                 s.block([x, y, z], [size, size * 0.8, size], -a);
                 if k % 3 == 0 {
                     s.accent();

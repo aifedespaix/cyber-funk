@@ -86,18 +86,26 @@ fn blocks(bridge: &Bridge) -> [Block; PARTS] {
     ]
 }
 
-/// `CfSet::Simulate`, après les tronçons : pose les pavés quand le plan de route change.
+/// `CfSet::Simulate`, après les tronçons : pose les pavés quand le plan de route change, et les cache dans une rangée
+/// coupée par le tunnel (C7, [`TubeCut`](crate::hyper::cull::TubeCut), lue avec une image de retard comme les
+/// enseignes et le trafic). Seul écrivain de leur `Visibility` : `cull_tunnel` les cachait lui-même, et rien ne les
+/// rendait à la sortie du tube tant que le plan de route ne changeait pas (revue C5-C7).
 pub(crate) fn update_arches(
     plan: Res<RoutePlan>,
     world: Res<crate::NeonWorld>,
     pool: Res<ArchPool>,
+    cut: Option<Res<crate::hyper::cull::TubeCut>>,
     mut blocks_q: Query<(&mut AbsolutePosition, &mut Transform, &mut MeshTag, &mut Visibility)>,
 ) {
-    if !plan.is_changed() && !world.is_changed() {
+    if !plan.is_changed() && !world.is_changed() && !cut.as_ref().is_some_and(DetectChanges::is_changed) {
         return;
     }
+    let cut = cut.as_deref();
     for (slot, bridge) in plan.bridges.slots().iter().enumerate() {
-        let placed = bridge.as_ref().filter(|_| world.has_city()).map(|b| (b, blocks(b)));
+        let placed = bridge
+            .as_ref()
+            .filter(|b| world.has_city() && !cut.is_some_and(|c| c.hides(b.z)))
+            .map(|b| (b, blocks(b)));
         for part in 0..PARTS {
             let Some(&entity) = pool.entities.get(slot * PARTS + part) else {
                 continue;

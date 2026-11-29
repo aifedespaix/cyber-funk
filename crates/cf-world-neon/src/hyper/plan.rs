@@ -268,6 +268,35 @@ mod tests {
         assert!(plan.is_empty());
     }
 
+    /// Revue C5-C7 : `cull_tunnel` bascule **toutes** les pièces de l'emplacement des nervures, des câbles et de la
+    /// carte (`ChunkStream::pieces` d'une famille ordinaire rend aussi les pièces non placées). Il ne doit donc jamais
+    /// rester de pièce non placée dans ces familles là où il les montre, sinon une pièce à la pose périmée apparaîtrait.
+    #[test]
+    fn le_culling_du_tunnel_ne_montre_que_des_pieces_placees() {
+        let mut registry = PieceRegistry::default();
+        let f = families(&mut registry);
+        let mut plan = ChunkPlan::new(&registry);
+        for index in -50..50 {
+            for depth in 0..=MOUTH_DEPTH_ROWS + 2 {
+                plan.clear();
+                plan_hyper_row(index, Zone::Tube { depth }, &f, &mut plan);
+                assert_eq!(plan.pieces(f.rib).len(), usize::from(CAPACITY[1]), "nervures");
+                if depth == MOUTH_DEPTH_ROWS {
+                    assert_eq!(plan.pieces(f.card).len(), usize::from(CAPACITY[2]), "carte");
+                }
+            }
+            if index.rem_euclid(2) == 0 {
+                plan.clear();
+                plan_hyper_row(index, Zone::Plain, &f, &mut plan);
+                assert_eq!(
+                    plan.pieces(f.cable).len(),
+                    usize::from(CAPACITY[4]),
+                    "câbles de la rangée {index}"
+                );
+            }
+        }
+    }
+
     /// Budgets de P2 §3.4 au palier **bas** (200 bâtiments, 700 sockets, 200 câbles, 0,5 M triangles), sur la pire
     /// fenêtre de streaming (85 rangées) : toute en plaine, ou toute en tube.
     #[test]

@@ -101,7 +101,6 @@ pub fn cull_tunnel(
     fog: Option<Res<FogReach>>,
     signals: Option<Res<FilteredSignals>>,
     state: Res<HyperState>,
-    arches: Option<Res<crate::scenery::arches::ArchPool>>,
     caps: Option<Res<TubeCaps>>,
     origin: Option<Res<cf_render::FloatingOrigin>>,
     mut transforms: Query<&mut Transform>,
@@ -139,12 +138,7 @@ pub fn cull_tunnel(
             v.set_if_neq(if on { Visibility::Inherited } else { Visibility::Hidden });
         }
     };
-    // Les arches de Sillage ne sont pas des pièces de tronçon : au cœur du tube elles seraient la seule chose dehors.
-    if view.cam_zone.is_tube() && !view.mouth_in_sight() {
-        for &arch in arches.as_deref().map_or(&[][..], |a| a.entities()) {
-            set(arch, false);
-        }
-    }
+    // Les arches de Sillage ne sont pas des pièces de tronçon : `update_arches` les cache d'après la coupe.
     // Les fonds de tube : devant et derrière, à la portée de coupe, si aucune bouche n'est en vue de ce côté.
     if let Some(caps) = caps.as_deref() {
         let origin = origin

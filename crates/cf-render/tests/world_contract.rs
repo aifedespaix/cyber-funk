@@ -257,7 +257,11 @@ fn replan_all_s_etale_le_premier_plan_d_abord() {
     let stream = app.world().resource::<ChunkStream<SlowWorld>>();
     let mut first: Vec<i64> = stream.filled().map(|c| c.index).collect();
     first.sort_unstable();
-    assert_eq!(first, vec![18, 19, 20, 21], "le tronçon de la voiture et ses voisins d'abord");
+    assert_eq!(
+        first,
+        vec![18, 19, 20, 21],
+        "le tronçon de la voiture et ses voisins d'abord"
+    );
     assert_eq!(stream.replans_pending(), count - 4);
     let mut seen = first;
     // La voiture avance d'un tronçon : le 29 entre (rempli en plus du budget), le 17 sort sans être re-tiré.
@@ -273,12 +277,21 @@ fn replan_all_s_etale_le_premier_plan_d_abord() {
     seen.extend(entered);
     for _ in 0..10 {
         drive(&mut app, car, z0 - 26.0);
-        seen.extend(app.world().resource::<ChunkStream<SlowWorld>>().filled().map(|c| c.index));
+        seen.extend(
+            app.world()
+                .resource::<ChunkStream<SlowWorld>>()
+                .filled()
+                .map(|c| c.index),
+        );
     }
     assert_eq!(app.world().resource::<ChunkStream<SlowWorld>>().replans_pending(), 0);
     let mut unique = seen.clone();
     unique.sort_unstable();
     unique.dedup();
     assert_eq!(unique.len(), seen.len(), "un tronçon re-tiré deux fois : {seen:?}");
-    assert_eq!(seen.len(), count, "toute la fenêtre une fois (le 17 sorti, le 29 entré)");
+    assert_eq!(
+        seen.len(),
+        count,
+        "toute la fenêtre une fois (le 17 sorti, le 29 entré)"
+    );
 }

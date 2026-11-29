@@ -81,7 +81,7 @@ pub(super) fn promote_replans<W>(stream: &mut ChunkStream<W>, distance: f64, bud
     }
     let mut left = budget;
     let center = stream.window.layout().chunk_at(distance);
-    let count = stream.live.len() as i64;
+    let count = i64::try_from(stream.live.len()).unwrap_or(i64::MAX / 4);
     for d in 0..=count {
         for index in [center + d, center - d - 1] {
             if left == 0 {

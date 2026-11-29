@@ -351,20 +351,33 @@ fn une_rangee_ne_tronque_jamais_ses_batiments() {
                 .iter()
                 .map(|b| compose(b.arch, &frame_of(b)).pieces().len())
                 .sum();
-            assert!(parts <= MAX_CITY_PARTS, "{what} : rangée {index}, {parts} pièces de corps");
+            assert!(
+                parts <= MAX_CITY_PARTS,
+                "{what} : rangée {index}, {parts} pièces de corps"
+            );
         }
     };
     for kind in PROCEDURAL {
         for variant in 0u8..6 {
-            check(&config_of(DistrictId { kind, variant }), -1_500..1_500, &format!("{kind:?} {variant}"));
+            check(
+                &config_of(DistrictId { kind, variant }),
+                -1_500..1_500,
+                &format!("{kind:?} {variant}"),
+            );
         }
     }
     for (a, b) in [(1, 0), (1, 2), (0, 2)] {
         for variant in 0u8..6 {
             let mut config = SceneryConfig::default();
             config.set_districts_active(true);
-            let from = DistrictId { kind: PROCEDURAL[a], variant };
-            let to = DistrictId { kind: PROCEDURAL[b], variant: (variant + 3) % 6 };
+            let from = DistrictId {
+                kind: PROCEDURAL[a],
+                variant,
+            };
+            let to = DistrictId {
+                kind: PROCEDURAL[b],
+                variant: (variant + 3) % 6,
+            };
             assert!(config.push_district(-1_000_000, -999_000, from, 0));
             assert!(config.push_district(-999_000, 100, to, 60));
             check(&config, 80..200, &format!("{from:?} → {to:?}"));
