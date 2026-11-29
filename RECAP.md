@@ -14,7 +14,8 @@ Mis à jour au fil de la session. Détail : `docs/worldbuilding/CHANTIERS.md` (c
 | Chantier | Statut | Notes |
 |---|---|---|
 | C5+C6 Ville procédurale (distribution, archétypes, habillage) | ✅ (457a428) | 3 quartiers, 30 archétypes, 30 visuels (hologrammes, enseignes, graffitis), caténaires, enseignes et balises par le limiteur, captures `docs/captures/C5`, `C6`. À juger sur matériel : coût GPU des visuels en Ruche, bloom, couleurs. |
-| C7 Tunnel, événements, LOD et culling | en cours | agent dédié |
+| C7 Tunnel, événements, LOD et culling | ✅ (6996f6b) | Quartier `Tunnel` (tube 1,9 km / plaine), 5 événements EV1-EV5 sous limiteur (`hyper:*`), portée de vue coupée par la brume, LOD des câbles, captures `docs/captures/C7`. Ouverts : occlusion, pool de 16 320 pièces, collisions ~160 m, pas de coup de focale, LOD pas appliqué à la ville C5. |
+| C8 Personnages et tenues | en cours | concept tranché par l'agent (pas de squelette : tenues sur pilotes existants + rubans procéduraux) |
 | Tâches J ouvertes + corrections de revue | ✅ poussé (82231eb) | J8-03 éditeur de looks ✅, J3-05 OSC ✅, J3-04 Link partiel (test réel à faire), J9-01 verdict `--soak-report` (6 h réelles à faire) ; corrections `collides`, `dj_on_ads`, cascades opérateur ✅. Détail : `docs/ETAT-TACHES-J.md` |
 
 ## Revue critique du lot J (a2ce9eb)
@@ -32,7 +33,6 @@ sauvegardé sur les branches `wip/C5-C6-ville` et `wip/taches-J` ; ils ont été
 
 ## Reste à faire (ordre prévu)
 
-2. C8 Personnages et tenues (lecteur GLB statique : pas d'animation de squelette).
 3. C9 Mise en scène et signatures.
 4. J9-04 guide opérateur : relecture humaine ; J9-05 campagne de perf : **machine cible requise**.
 5. J9-03/J9-06 : installation testée sur chaque OS, clés de signature (humain).
