@@ -153,6 +153,8 @@ fn spawn_moto_pool(
     );
     let pool = EntityPool::spawn(commands, CAPACITY[variant], bundle);
     let mut tints = Vec::with_capacity(pool.capacity());
+    // Le repère de chaque pilote, mesuré une fois sur son maillage (C8, tenues).
+    let frames: Vec<_> = motos.iter().map(crate::rider::outfit::measure_model).collect();
     for (slot, &entity) in pool.entities().iter().enumerate() {
         let which = slot % MOTO_COUNT;
         let tint = Tint {
@@ -169,6 +171,20 @@ fn spawn_moto_pool(
             nodes: spawned.nodes,
             motion: MotoMotion::default(),
         });
+        if let (Some(paint), Some((body, rest)), Some(Some(frame))) =
+            (spawned.paint.clone(), spawned.driver.body, frames.get(which).copied())
+        {
+            let seed = crate::rng::lowbias32(slot as u32 ^ crate::rng::label("moto"));
+            commands
+                .entity(entity)
+                .insert(crate::rider::outfit::systems::OutfitRig::new(
+                    seed,
+                    paint,
+                    (body, rest.scale.x),
+                    frame,
+                    true,
+                ));
+        }
         tints.push(spawned.tinted);
     }
     (pool, tints)

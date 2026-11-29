@@ -7,12 +7,14 @@ use bevy::app::{App, Plugin};
 use bevy::asset::{Asset, AssetApp, Assets, Handle, uuid_handle};
 use bevy::color::{Hsva, LinearRgba};
 use bevy::image::Image;
-use bevy::math::Vec4;
+use bevy::math::{Mat4, Vec4};
 use bevy::pbr::{ExtendedMaterial, MaterialExtension, MaterialPlugin, PbrPlugin, StandardMaterial};
 use bevy::reflect::TypePath;
 use bevy::render::render_resource::{AsBindGroup, ShaderType};
 use bevy::shader::{Shader, ShaderRef};
 use cf_render::WarmupAppExt;
+
+use super::outfit::cloth::ClothMaterial;
 
 /// Shader de la teinte, embarqué (règle 8 de `CLAUDE.md` : rien ne se compile pendant un show).
 const TINT_SHADER: Handle<Shader> = uuid_handle!("c2a85f17-3d06-4b9e-a471-5e8d0f2b6c93");
@@ -35,6 +37,42 @@ pub struct TintParams {
     pub params: Vec4,
 }
 
+/// La tenue d'un pilote (C8) : uniformes de `rider_tint.wesl`, même ordre que sa structure `Outfit`. Tout à zéro (la
+/// valeur par défaut) : pas de tenue, la teinte seule (carrosseries des motos). Écrits par `rider::outfit::systems`.
+#[derive(Debug, Clone, Copy, PartialEq, Default, ShaderType)]
+pub struct OutfitParams {
+    /// Repère rendu → repère corps (m), recalculé à chaque image.
+    pub body_from_world: Mat4,
+    /// xyz : sternum (repère corps) ; w : longueur des coutures `L_c`.
+    pub sternum: Vec4,
+    /// xyz : haut de la tête ; w : hauteur du corps.
+    pub head: Vec4,
+    /// rgb : couleur des coutures ; w : tenue présente (1).
+    pub seam: Vec4,
+    /// rgb : second accent ; w : rugosité du tissu.
+    pub accent: Vec4,
+    /// x : motif, y : pas (m), z : demi-largeur (m), w : hauteur de la taille.
+    pub pattern: Vec4,
+    /// `I0`, `I_k`, `I_s`, `I_φ`.
+    pub gains: Vec4,
+    /// x : pertes `κ`, y : `I_bout`, z : `σ_p`, w : `I_max` du palier.
+    pub fibre: Vec4,
+    /// Visière, soleil dans le dos, iridescence, bord.
+    pub extras: Vec4,
+    /// x : cartouches, y : vu-mètre.
+    pub extras2: Vec4,
+    /// x : phase du chenillard, y : kick limité, z : part du chenillard, w : `E_s` lissée.
+    pub drive: Vec4,
+    /// Âges des quatre derniers kicks.
+    pub kick_ages: Vec4,
+    /// x : `env(LM)`, y : `env(HM)`, z : `env(SB)`, w : phase de mesure.
+    pub env: Vec4,
+    /// x : transitoire limité.
+    pub fx: Vec4,
+    /// Spectre lissé, 32 bandes.
+    pub spectrum: [Vec4; 8],
+}
+
 /// Extension de `StandardMaterial` : la teinte de la carrosserie.
 #[derive(Asset, TypePath, AsBindGroup, Debug, Clone)]
 pub struct RiderTintExt {
@@ -45,6 +83,9 @@ pub struct RiderTintExt {
     #[texture(101)]
     #[sampler(102)]
     pub mask: Option<Handle<Image>>,
+    /// La tenue (pilotes seulement).
+    #[uniform(103)]
+    pub outfit: OutfitParams,
 }
 
 impl RiderTintExt {
@@ -62,6 +103,7 @@ impl RiderTintExt {
                 params: Vec4::new(ref_luminance, DEFAULT_BRIGHTNESS, 1.0, 0.0),
             },
             mask,
+            outfit: OutfitParams::default(),
         }
     }
 
@@ -136,13 +178,17 @@ impl Plugin for RiderTintPlugin {
     fn build(&self, app: &mut App) {
         if app.is_plugin_added::<PbrPlugin>() {
             app.add_plugins(MaterialPlugin::<RiderPaintMaterial>::default())
-                .warm_material::<RiderPaintMaterial>("motos et pilotes : teinte");
+                .add_plugins(MaterialPlugin::<ClothMaterial>::default())
+                .warm_material::<RiderPaintMaterial>("motos et pilotes : teinte")
+                .warm_material::<ClothMaterial>("pilotes : tissus des tenues");
             if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
                 embed_shader(&mut shaders);
+                super::outfit::cloth::embed_shader(&mut shaders);
             }
         } else {
-            app.init_asset::<RiderPaintMaterial>();
+            app.init_asset::<RiderPaintMaterial>().init_asset::<ClothMaterial>();
         }
+        super::outfit::install(app);
     }
 }
 

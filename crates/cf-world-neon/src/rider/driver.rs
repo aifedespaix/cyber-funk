@@ -55,6 +55,7 @@ pub(crate) fn attach_driver(
     model: Option<Res<DriverModel>>,
     mut assets: RiderAssets,
     mut equipped: Local<Option<Entity>>,
+    tuning: Option<Res<super::outfit::systems::OutfitTuning>>,
 ) {
     let (Some(model), Ok(rig)) = (model, cars.single()) else {
         return;
@@ -66,10 +67,22 @@ pub(crate) fn attach_driver(
     if *equipped == Some(rig.chassis) {
         return;
     }
+    let frame = super::outfit::measure_model(&model.0);
     let (root, spawned) = spawn_model(&mut commands, rig.chassis, model.0.clone(), &mut assets.refs(), None);
     commands
         .entity(root)
         .insert((Driver, DriverRig(spawned.driver), Gearshift::default()));
+    // La tenue du conducteur (C8) : tirée de la graine des réglages, gardée d'une voiture à l'autre.
+    if let (Some(paint), Some((body, rest)), Some(frame)) = (spawned.paint, spawned.driver.body, frame) {
+        let seed = tuning.map_or(0, |t| t.driver_seed);
+        commands.entity(root).insert(super::outfit::systems::OutfitRig::new(
+            seed,
+            paint,
+            (body, rest.scale.x),
+            frame,
+            false,
+        ));
+    }
     *equipped = Some(rig.chassis);
 }
 

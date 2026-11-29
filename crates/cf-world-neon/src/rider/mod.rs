@@ -9,6 +9,7 @@ pub mod arm_ik;
 pub mod driver;
 pub mod gearbox;
 pub mod moto;
+pub mod outfit;
 pub mod spawn;
 pub mod tint;
 

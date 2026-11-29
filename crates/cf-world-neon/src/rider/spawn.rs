@@ -135,6 +135,8 @@ pub struct SpawnedModel {
     pub nodes: MotoNodes,
     /// Bras du conducteur, s'ils existent dans le modèle.
     pub driver: DriverNodes,
+    /// Le matériau de peinture du pilote (`body_paint` avec masque) : la tenue s'y dessine (C8).
+    pub paint: Option<Handle<RiderPaintMaterial>>,
 }
 
 enum Built {
@@ -173,11 +175,20 @@ pub fn spawn_model(
                 })
             };
             let body = tint.is_some_and(|t| t.body_materials.contains(&base_name(&def.name)));
-            let extended = if def.role == MaterialRole::BodyPaint {
-                // Le pilote : teinté dans son masque de peinture.
-                def.mask_image
-                    .and_then(|i| images.get(i).cloned())
-                    .and_then(|mask| tinted(MANUL_REF_LUMINANCE, Some(mask)))
+            let paint = def.role == MaterialRole::BodyPaint;
+            let extended = if paint {
+                // Le pilote : teinté dans son masque de peinture. Sans teinte demandée (le conducteur), le matériau est
+                // posé à force nulle : c'est la tenue qui le règle (`outfit::systems`).
+                def.mask_image.and_then(|i| images.get(i).cloned()).map(|mask| {
+                    tinted(MANUL_REF_LUMINANCE, Some(mask.clone())).unwrap_or_else(|| {
+                        let mut extension = RiderTintExt::new(LinearRgba::WHITE, MANUL_REF_LUMINANCE, Some(mask));
+                        extension.params.params.z = 0.0;
+                        ExtendedMaterial {
+                            base: standard.clone(),
+                            extension,
+                        }
+                    })
+                })
             } else if body {
                 tinted(MOTO_REF_LUMINANCE, None)
             } else {
@@ -186,7 +197,11 @@ pub fn spawn_model(
             match extended {
                 Some(material) => {
                     let handle = assets.tinted.add(material);
-                    spawned.tinted.push(handle.clone());
+                    if paint {
+                        spawned.paint = Some(handle.clone());
+                    } else {
+                        spawned.tinted.push(handle.clone());
+                    }
                     Built::Tinted(handle)
                 }
                 None => Built::Standard(assets.standard.add(standard)),

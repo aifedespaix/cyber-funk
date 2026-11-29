@@ -89,6 +89,11 @@ path = "examples/beams_demo/main.rs"
 required-features = ["demo"]
 
 [[example]]
+name = "outfit_demo"
+path = "examples/outfit_demo/main.rs"
+required-features = ["demo"]
+
+[[example]]
 name = "weather_demo"
 path = "examples/weather_demo/main.rs"
 required-features = ["demo"]

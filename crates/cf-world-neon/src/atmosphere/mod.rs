@@ -87,6 +87,7 @@ impl Plugin for AtmospherePlugin {
                     systems::sync_scene_light::<LandmarkMaterial>,
                     systems::sync_scene_light::<DustMaterial>,
                     systems::sync_scene_light::<crate::hyper::material::HyperMaterial>,
+                    systems::sync_scene_light::<crate::rider::outfit::cloth::ClothMaterial>,
                     systems::update_dust.run_if(resource_exists::<dust::DustRig>),
                 )
                     .in_set(CfSet::Present),

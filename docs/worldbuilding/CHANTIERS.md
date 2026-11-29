@@ -287,9 +287,11 @@ visuelle `Δ`.
 
 **Acceptation**
 
-- [ ] Onde de tissu : normale analytique vérifiée contre différences finies ; anti-pénétration tenue.
-- [ ] Verlet : stable sur 10 minutes simulées à cadence variable, aucun point au-delà de la longueur de la cape.
-- [ ] Dix styles distincts sur une planche (`docs/captures/C8/`) ; aucun chargement en show.
+- [x] Onde de tissu : normale analytique vérifiée contre différences finies ; anti-pénétration tenue.
+- [x] Verlet : stable sur 10 minutes simulées à cadence variable, aucun point au-delà de la longueur de la cape.
+- [~] Dix styles distincts sur une planche (`docs/captures/C8/`) ; aucun chargement en show. (Planche faite, tenues
+  distinctes par test ; à l'image en rendu logiciel, les coutures et les rubans se lisent de près mais mal à la distance
+  de la planche : à rejuger sur le matériel cible. Aucun chargement en show : tout est construit à l'ouverture.)
 
 ---
 
@@ -334,7 +336,7 @@ Statuts : ⬜ à faire · 🟨 en cours (le journal dit où reprendre) · ✅ te
 | R2 | Sonde de test : CLI/MCP (lancer, envoyer une `Action`, capturer, mesurer, lire le journal) et test de synchronisation musique/image | ✅ | 2026-11-22 | `docs/sonde.md`. Premier relevé (Chase, 20 s) : 54 kicks, 0 ms, verdict `Ok`, borne basse à une image près ; seuils 60/25/40 non validés. Voir le journal R2. |
 | C5+C6 | Ville : distribution, archétypes **et** habillage (un seul lot, même moteur de quartiers) | ✅ | voir `git log` (« C5+C6 ») | Matériel cible : cadence avec ~450 sockets habillés en Ruche (les visuels sont calculés par pixel, G02 fait 80 échantillons), lisibilité des enseignes à 20 m, bloom des hologrammes et des tags laser, ressenti des extinctions limitées. Écarts consignés au journal (superquadrique, balancement des câbles, faisceaux de la Ruche, phase propre des balises, police des enseignes). |
 | C7 | Tunnel, événements, LOD et culling | ✅ | voir `git log` (« C7 ») | Matériel cible : coût GPU du tube (3 tubes de 768 triangles par rangée, nervures et néons calculés par pixel), lisibilité des anneaux de lumière à 20 m de l'écran, ressenti de la courbure saturée et de l'hyperdrive, éclats EV1/EV2/EV5, arcs EV3 et stroboscope **avec un spectacle** (les captures sont sans spectacle : le limiteur coupe tout éclat), fondu tramé des câbles en mouvement. Écarts consignés au journal (vitesse de la voiture non verrouillée, coup de FOV, LOD de la ville C5, silhouettes C5, cône réduit aux rangées). |
-| C8 | Personnages et tenues | 🟨 | — | À rejuger après le choix du concept : le lecteur de GLB est statique, pas d'animation de squelette. |
+| C8 | Personnages et tenues | ✅ | voir `git log` (« C8 ») | Concept tranché (journal). Critère `[~]` : lisibilité des dix tenues à 20 m de l'écran (coutures de 6 à 14 mm, rubans sombres) ; ressenti de l'onde de kick des coutures et de la cape au vent **avec un spectacle** ; carrosseries des motos très claires dans `outfit_demo` (éclairage de la démo, hors tenue, à vérifier en jeu) ; coût GPU des coutures (calculées par pixel sur tout le matériau du pilote). |
 | C9 | Mise en scène et signatures | ⬜ | — | Après R1 (la caméra lit le contrat rythmique). |
 
 ## Lots fusionnés (décision du 2026-11-22)
@@ -355,6 +357,56 @@ Ordre : R1 → R2 → C5+C6 → C7 → C9 → C8 (C8 selon le concept).
 
 Une entrée par session, la plus récente en haut : date, chantier, ce qui est fait, décisions prises, critères
 non tenus et pourquoi, point de reprise si le chantier reste 🟨.
+
+### 2026-11-29 · C8 Personnages et tenues · ✅
+
+**Décision de concept (déléguée par le propriétaire) et raison.** Pas de foule, pas de squelette : le lecteur de GLB ne
+lit que des maillages statiques et ajouter la peau aurait été un chantier à part, sans gain pour un spectateur à 20 m.
+Une tenue est donc une **variante du matériau de peinture** des pilotes des motos et du conducteur (l'extension
+`RiderTintExt` existante, pas un second matériau) : couleur et rugosité dans le masque de peinture, coutures lumineuses
+procédurales et effets propres en émissif. Les **tissus sont des rubans procéduraux** (maillages faits à l'ouverture,
+posés sous le nœud `rider_mesh`, qui ondulent au vertex), et l'**unique cape Verlet** va au motard le plus proche de la
+caméra (≤ 35 m) si sa tenue en a une (poncho du masque à gaz, manches du kimono). Le conducteur ne porte pas de cape :
+il est assis dans la caisse, elle la traverserait. Raison : tout s'appuie sur ce qui bouge déjà (nœuds `rider` et
+`rider_mesh` animés par `rider::anim` et `rider::driver`), rien n'est chargé ni créé en show.
+
+**Fait**
+- `rider/outfit/` : `style.rs` + `table.rs` (dix tenues de P2 §4, tirage `lowbias32`), `frame.rs` (repère du pilote
+  mesuré une fois sur son maillage : tête, sternum, épaules, dos, taille, capsule du torse ; test sur les quatre GLB),
+  `seam.rs` (les cinq termes de P2 §4.1, miroir du shader), `wave.rs` (onde au vertex de P2 §4.2, normale analytique),
+  `verlet.rs` (cape à tampons fixes), `signals.rs` (signaux bornés), `cloth.rs` (`ClothMaterial`, `rider_cloth.wesl`),
+  `systems.rs`, `cape.rs`.
+- `rider_tint.wesl` étendu : bloc `Outfit` (`@binding(103)`) ; motifs panneaux, fibres, anneaux, grille, circuit
+  hexagonal, points ; visière-oscilloscope, soleil dans le dos, film mince iridescent, bord de Fresnel, cartouches qui
+  respirent, matrice vu-mètre. `u_s` = distance au sternum dans le repère corps (`body_from_world`, recalculé en
+  `PostUpdate` après la propagation : les coutures ne glissent pas sur une moto à 30 m/s).
+- `spawn_model` : le `body_paint` du conducteur devient lui aussi un `RiderPaintMaterial` (force nulle tant que la
+  tenue ne l'a pas réglé) ; la peinture du pilote n'est plus teinte par la couleur du véhicule du trafic (`moto_tints`
+  ne garde que les carrosseries). Une moto qui renaît (génération) tire une nouvelle tenue.
+- Règle 7 : kick et transitoires des coutures par un `CarFlash` (les deux limiteurs de la voiture, même politique) ;
+  enveloppes, `E_s` et 32 bandes par `Slew` ; chenillard ≤ 3 Hz en un point ; plafond `I_max` par palier
+  (1,5 / 1,2 / 0,9). Le bord émissif des tissus est lissé. Le ressort du kick ne touche que la géométrie.
+- Qualité : `I_max` par palier, pas de cape à partir du palier 2.
+- Preuves : 30 tests (`rider::outfit::*`) dont proptests normale/différences finies, anti-pénétration, plafond des
+  coutures ; cape 10 min à cadence variable (4 à 240 i/s, à-coups de 0,5 s) en 8×8 et 6×10 ; limiteur (240 BPM, sans
+  spectacle) ; pentes bornées. Exemple `outfit_demo` (planche) : captures `docs/captures/C8/01-planche-profil`,
+  `02-planche-dos`, `03-cape`, regardées : dix motards, coutures colorées visibles sur les pilotes, rubans (ex. sangle
+  orange du techwear), cape verte du masque à gaz flottant derrière le pilote de premier plan.
+
+**Écarts aux documents**
+- Coutures larges de 6 à 14 mm (P2 : 1,5 mm, illisible à 20 m même élargie par `fwidth`) ; bout de fibre sur 2 cm.
+- `κ` en tours par mètre ; `N2` = deux sinus (dérivable exactement) ; normale = produit vectoriel exact des dérivées
+  (inertie comprise) au lieu de la formule au premier ordre.
+- Cape : attache longue portée ajoutée (deux itérations ne tiennent pas la longueur sous 40 m/s de vent) ; collision
+  par la seule capsule du torse (pas de bras) ; simulation dans le repère du pilote (vent relatif et force d'inertie),
+  rotation du repère ignorée.
+- Non faits : vapeur du masque, pistons de l'exo-squelette (rigide, voyants seulement), clous LED instanciés (matrice
+  de points peinte), visage étoilé et dissolution en apnée du spectre, frange de fibres pendulaire (rubans fins à la
+  place), Fresnel du voile tramé.
+
+**Non vérifié (rendu logiciel)** : cadence et coût des coutures, bloom, couleurs sur projecteur ; lisibilité à 20 m ;
+onde de kick des coutures en mouvement (vérifiée par tests) ; les carrosseries des motos sortent presque blanches dans
+`outfit_demo` (éclairage de la démo ; la tenue n'y touche pas, `outfit.seam.w = 0`) : à regarder en jeu.
 
 ### 2026-11-29 · C7 Tunnel « Hyper-Transit », événements, LOD et culling · ✅
 
