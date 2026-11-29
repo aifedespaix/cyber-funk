@@ -189,6 +189,15 @@ impl Plugin for NeonWorldPlugin {
         )
         .add_systems(
             Update,
+            // Les pièces procédurales sous 2 px sortent (C5, LOD par taille projetée).
+            scenery::city::lod::thin_city
+                .in_set(cf_render::CfSet::Simulate)
+                .after(cf_render::WorldSet::Chunks)
+                .run_if(resource_exists::<scenery::SceneryAssets>)
+                .run_if(resource_exists::<cf_render::ChunkStream<NeonWorld>>),
+        )
+        .add_systems(
+            Update,
             apply_graffiti_tuning
                 .in_set(cf_render::CfSet::Simulate)
                 .before(cf_render::WorldSet::Chunks)

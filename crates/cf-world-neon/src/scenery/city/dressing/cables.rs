@@ -10,7 +10,6 @@ use super::super::row::{CityPart, frame_of};
 use super::place::{CABLE_SPAN_M, cable};
 use super::{Dressed, Dressing, Fill, dress, p_type};
 use crate::rng::{Seed, label, lowbias32};
-use crate::scenery::SceneryConfig;
 
 /// Câbles au plus par ancre.
 pub const MAX_DEGREE: usize = 3;
@@ -43,10 +42,11 @@ fn anchor_point(item: &Dressed) -> [f32; 3] {
 pub fn cables_of(
     b: &Building,
     own: &Dressing,
-    config: &SceneryConfig,
+    neighbours: &mut super::occlusion::Neighbours<'_>,
     index: i64,
     emit: &mut impl FnMut(CityPart) -> bool,
 ) -> usize {
+    let config = neighbours.config;
     let p_cable = p_type(b.district.kind)[5];
     let k_max = config.sockets_per_building();
     let mut degree = [0usize; super::MAX_DRESSED];
@@ -57,7 +57,7 @@ pub fn cables_of(
         let Some(other) = building(b.district, i + di, j + dj, config) else {
             continue;
         };
-        let theirs = dress(&other, &compose(other.arch, &frame_of(&other)), k_max);
+        let theirs = dress(&other, &compose(other.arch, &frame_of(&other)), k_max, neighbours);
         let mut their_degree = [0usize; super::MAX_DRESSED];
         for (ka, a) in own.items().iter().enumerate() {
             if !is_anchor(a) {

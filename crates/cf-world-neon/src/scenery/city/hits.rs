@@ -15,7 +15,8 @@ use cf_show::district::DistrictId;
 
 use super::cells::{district_seed, site};
 use super::row::{city_reach_m, place};
-use super::{PROCEDURAL, building, tuning};
+use super::{Building, DistrictTuning, PROCEDURAL, building, tuning};
+use crate::rng::Seed;
 use crate::scenery::SceneryConfig;
 use crate::scenery::layout::{Hitbox, SPACING_M};
 
@@ -25,6 +26,30 @@ const MAX_IDS: usize = 4;
 /// La rangée qui range un site à l'abscisse curviligne `s` (m) : `s ∈ [26·r − 13, 26·r + 13)`.
 fn row_of(s: f64) -> i64 {
     ((s + SPACING_M / 2.0) / SPACING_M).floor() as i64
+}
+
+/// Le bâtiment de la cellule `(i, j)` du quartier `id` tel que la rangée de son site le garde (même règle que
+/// `buildings_of_row` : portée latérale, tirage du dégradé), avec l'index de cette rangée ; `None` sinon.
+#[must_use]
+pub(crate) fn kept_building(
+    id: DistrictId,
+    t: &DistrictTuning,
+    q: Seed,
+    i: i64,
+    j: i64,
+    config: &SceneryConfig,
+) -> Option<(Building, i64)> {
+    let (cs, cx) = site(t, q, i, j);
+    if cx.abs() > t.reach_m {
+        return None;
+    }
+    // Même tirage que la rangée du site : une cellule du dégradé appartient à un seul des deux quartiers.
+    let index = row_of(cs);
+    let cell_seed = f64::from(q.cell(i, j).0 % 1_000_003);
+    if config.districts().blend_at(index, cell_seed) != id {
+        return None;
+    }
+    building(id, i, j, config).map(|b| (b, index))
 }
 
 /// Visite les boîtes des bâtiments procéduraux qui peuvent toucher le rectangle `x ± margin.x`, `z ± margin.z`
@@ -67,16 +92,12 @@ pub fn visit_hitboxes(
         for i in (s0 / c).floor() as i64 - 1..=(s1 / c).floor() as i64 + 1 {
             for j in (x0 / c).floor() as i64 - 1..=(x1 / c).floor() as i64 + 1 {
                 let (cs, cx) = site(t, q, i, j);
-                if cs < s0 || cs > s1 || cx < x0 || cx > x1 || cx.abs() > t.reach_m {
+                if cs < s0 || cs > s1 || cx < x0 || cx > x1 {
                     continue;
                 }
-                // Même tirage que la rangée du site : une cellule du dégradé appartient à un seul des deux quartiers.
-                let index = row_of(cs);
-                let cell_seed = f64::from(q.cell(i, j).0 % 1_000_003);
-                if config.districts().blend_at(index, cell_seed) != id {
+                let Some((b, index)) = kept_building(id, t, q, i, j, config) else {
                     continue;
-                }
-                let Some(b) = building(id, i, j, config) else { continue };
+                };
                 let bounds = place(&b, index, &mut |_| true);
                 if bounds[4] <= 0.0 {
                     continue;

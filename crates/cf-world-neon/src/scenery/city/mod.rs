@@ -17,6 +17,7 @@ pub mod catenary;
 pub mod cells;
 pub mod dressing;
 pub mod hits;
+pub mod lod;
 mod noise;
 pub mod row;
 #[cfg(test)]

@@ -68,14 +68,24 @@ fn la_ville_procedurale_se_recycle_sans_creer_d_entite() {
                 entities.extend_from_slice(stream.pieces(slot, city_family));
             }
             assert!(entities.len() <= CITY_POOL as usize);
-            entities
-                .into_iter()
+            let shown = entities
+                .iter()
                 .filter(|e| {
                     app.world()
-                        .get::<Visibility>(*e)
+                        .get::<Visibility>(**e)
                         .is_some_and(|v| *v != Visibility::Hidden)
                 })
-                .count()
+                .count();
+            // La Ruche a des centaines de pièces sous 2 px : le LOD par taille projetée en cache (`city::lod`).
+            if kind == DistrictKind::Hive {
+                assert!(
+                    entities.len() - shown > 200,
+                    "LOD : {} cachées sur {}",
+                    entities.len() - shown,
+                    entities.len()
+                );
+            }
+            shown
         };
         let world = app.world().resource::<NeonWorld>();
         let generated: usize = (0..40)

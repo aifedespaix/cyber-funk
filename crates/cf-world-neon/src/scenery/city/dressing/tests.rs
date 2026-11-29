@@ -1,6 +1,7 @@
 use cf_show::district::DistrictId;
 use proptest::prelude::*;
 
+use super::occlusion::Neighbours;
 use super::*;
 use crate::scenery::SceneryConfig;
 use crate::scenery::city::archetypes::compose;
@@ -38,7 +39,7 @@ proptest! {
         let shape = compose(b.arch, &frame_of(&b));
         prop_assume!(shape.sockets().len() < 30);
         let k_max = crate::scenery::city::SOCKETS_BY_QUALITY[level];
-        let dressing = dress(&b, &shape, k_max);
+        let dressing = dress(&b, &shape, k_max, &mut Neighbours::new(&config));
         prop_assert!(dressing.items().len() <= k_max);
         let mut seen = [false; 30];
         for pair in dressing.items().windows(2) {
@@ -80,7 +81,9 @@ fn la_ruche_s_habille_plus_que_les_monolithes() {
                 if let Some(b) = building(id, i, j, &config) {
                     let shape = compose(b.arch, &frame_of(&b));
                     sockets += shape.sockets().len().min(MAX_DRESSED);
-                    dressed += dress(&b, &shape, MAX_DRESSED).items().len();
+                    dressed += dress(&b, &shape, MAX_DRESSED, &mut Neighbours::new(&config))
+                        .items()
+                        .len();
                 }
             }
         }

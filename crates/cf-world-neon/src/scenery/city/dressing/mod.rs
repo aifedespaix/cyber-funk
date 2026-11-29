@@ -1,7 +1,7 @@
 //! L'habillage des bâtiments procéduraux (C6, P2 §3.3) : quels sockets sont occupés, et par quoi.
 //!
 //! 1. Score de visibilité `v_k = (n_k·d̂_route)⁺·sat(1 − d_route/600 m)·(1 − occlusion_k)` ; les sockets tournés vers le
-//!    ciel (toit, arête) valent `0,5·sat(1 − d/600)`. L'occlusion n'est pas calculée (0) : écart assumé.
+//!    ciel (toit, arête) valent `0,5·sat(1 − d/600)`. L'occlusion (binaire, voisins proches seulement) : [`occlusion`].
 //! 2. Occupé si `h(graine_socket, "occ") < p_type(q)·(0,3 + 0,7·v_k)`, pour le premier usage du type de socket qui passe.
 //! 3. Les `K_max` sockets de plus haut `v_k` sont gardés (16 / 8 / 4 selon le palier).
 //! 4. Les visuels se tirent sans doublon : `item_n = (a0 + n·pas) mod 30`, `pas` premier avec 30 ; chaque `n` ne sert
@@ -11,6 +11,7 @@
 
 pub mod cables;
 pub mod catalog;
+pub mod occlusion;
 pub mod place;
 
 pub use catalog::{CATALOG, Size, Visual, VisualKind, motif_step};
@@ -164,9 +165,10 @@ pub fn sequence(cell: Seed, n: u32) -> u8 {
     ((a0 + n * step) % 30) as u8
 }
 
-/// Habille le bâtiment `b` de forme `shape`, en gardant au plus `k_max` sockets.
+/// Habille le bâtiment `b` de forme `shape`, en gardant au plus `k_max` sockets ; `neighbours` donne ses voisins
+/// (occlusion).
 #[must_use]
-pub fn dress(b: &Building, shape: &Shape, k_max: usize) -> Dressing {
+pub fn dress(b: &Building, shape: &Shape, k_max: usize, neighbours: &mut occlusion::Neighbours<'_>) -> Dressing {
     let p = p_type(b.district.kind);
     let mut out = Dressing {
         items: [Dressed::EMPTY; MAX_DRESSED],
@@ -176,9 +178,10 @@ pub fn dress(b: &Building, shape: &Shape, k_max: usize) -> Dressing {
     let mut wanted: [(Dressed, Use); MAX_DRESSED] = [(Dressed::EMPTY, Use::Other(Fill::Neon)); MAX_DRESSED];
     let mut count = 0;
     let k_max = k_max.min(MAX_DRESSED);
+    let screens = occlusion::screens_of(b, neighbours);
     for (k, local) in shape.sockets().iter().enumerate() {
         let socket = world_socket(b, local);
-        let v = visibility(&socket);
+        let v = visibility(&socket) * (1.0 - occlusion::occlusion(&screens, &socket));
         let seed = b
             .seed
             .child(label("socket"))

@@ -247,8 +247,8 @@ fn instantane_d_un_troncon_par_quartier() {
 #[test]
 fn budgets_de_p2_tenus_aux_trois_paliers() {
     use super::archetypes::compose;
-    use super::dressing::dress;
     use super::dressing::place::{CABLE_SEGMENTS, CABLE_WIDTH_M};
+    use super::dressing::{dress, occlusion::Neighbours};
     use super::row::frame_of;
     // (palier, niveau de qualité, bâtiments, sockets, câbles, triangles)
     let tiers = [
@@ -269,9 +269,14 @@ fn budgets_de_p2_tenus_aux_trois_paliers() {
                     let n = buildings_of_row(index, &config, &mut out);
                     c[0] += n;
                     for b in &out[..n] {
-                        c[1] += dress(b, &compose(b.arch, &frame_of(b)), config.sockets_per_building())
-                            .items()
-                            .len();
+                        c[1] += dress(
+                            b,
+                            &compose(b.arch, &frame_of(b)),
+                            config.sockets_per_building(),
+                            &mut Neighbours::new(&config),
+                        )
+                        .items()
+                        .len();
                     }
                     let parts = Row::generate(index, &config);
                     let cable_segments = parts
@@ -327,40 +332,4 @@ fn le_reservoir_couvre_la_pire_fenetre() {
         "réservoir surdimensionné : pire fenêtre {worst}"
     );
     assert!((CITY_POOL as usize) < window * MAX_CITY_PARTS * 6 / 10);
-}
-
-#[test]
-#[ignore = "mesure"]
-fn zz_mesure_lod() {
-    use cf_render::culling::projected::projected_px;
-    for kind in PROCEDURAL {
-        let config = config_of(DistrictId { kind, variant: 1 });
-        for cam_y in [6.0f32, 40.0] {
-            let cam = bevy::math::Vec3::new(0.0, cam_y, -13.0);
-            let (mut n, mut thin, mut small, mut tris_thin) = (0, 0, 0, 0);
-            for index in -38i64..=46 {
-                let anchor = -(index as f32) * 26.0;
-                for p in Row::generate(index, &config).city_parts() {
-                    let mut dims = p.size;
-                    dims.sort_by(f32::total_cmp);
-                    let centre = bevy::math::Vec3::new(
-                        p.base[0],
-                        p.base[1].max(0.0) + p.size[1].min(60.0) / 2.0,
-                        p.base[2] + anchor,
-                    );
-                    let d = cam.distance(centre).max(1.0);
-                    let px = projected_px(dims[1] / 2.0, d, 1080.0, 50f32.to_radians());
-                    n += 1;
-                    if px < 2.0 {
-                        thin += 1;
-                        tris_thin += 12;
-                    }
-                    if px < 8.0 {
-                        small += 1;
-                    }
-                }
-            }
-            eprintln!("{kind:?} y={cam_y}: {n} pièces, <2px {thin}, <8px {small} ({tris_thin} triangles)");
-        }
-    }
 }

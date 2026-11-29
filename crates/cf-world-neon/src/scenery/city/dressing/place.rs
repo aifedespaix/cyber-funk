@@ -252,9 +252,10 @@ pub fn dress_row(
     used: &mut usize,
 ) {
     use super::super::{archetypes::compose, row::frame_of};
+    let mut neighbours = super::occlusion::Neighbours::new(config);
     for (k, b) in buildings.iter().enumerate() {
         let shape = compose(b.arch, &frame_of(b));
-        let dressing = super::dress(b, &shape, config.sockets_per_building());
+        let dressing = super::dress(b, &shape, config.sockets_per_building(), &mut neighbours);
         let limit = *used + city.len().saturating_sub(*used) / (buildings.len() - k);
         let mut emit = |part: CityPart| {
             *used < limit
@@ -266,6 +267,6 @@ pub fn dress_row(
         for item in dressing.items() {
             place_item(b, item, index, &mut emit);
         }
-        super::cables::cables_of(b, &dressing, config, index, &mut emit);
+        super::cables::cables_of(b, &dressing, &mut neighbours, index, &mut emit);
     }
 }

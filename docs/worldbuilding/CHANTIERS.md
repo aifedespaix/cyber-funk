@@ -359,6 +359,65 @@ Ordre : R1 → R2 → C5+C6 → C7 → C9 → C8 (C8 selon le concept).
 Une entrée par session, la plus récente en haut : date, chantier, ce qui est fait, décisions prises, critères
 non tenus et pourquoi, point de reprise si le chantier reste 🟨.
 
+### 2026-11-29 · Améliorations après C9 (points ouverts C5-C7) · ✅
+
+**Fait** (du plus coûteux au moins coûteux ; chaque point a son test ou sa mesure)
+1. **Pool** : `cf-render` gagne les familles de pièces **partagées** (`PieceRegistry::add_shared`,
+   `streaming/shared.rs`) : un réservoir pour toute la fenêtre, prêté aux tronçons qui placent des pièces, rendu quand
+   ils sont re-tirés (tous les emplacements à remplir rendent d'abord, puis empruntent : l'ordre des remplissages ne
+   compte pas), re-parenté par `ChildOf` sans créer d'entité. La ville procédurale y passe (`CITY_POOL`).
+   **Avant** : 85 × 192 = 16 320 pièces réservées, cachées hors quartier procédural. **Après** : 9 600. Pire fenêtre
+   mesurée (85 rangées, 6 variantes × 3 quartiers, 6 000 rangées chacune) : 9 031 dans la Ruche (moyenne 85–92 pièces
+   par rangée, 192 au plus), Fonderie 1 581, Monolithes 189. Tests : `le_reservoir_couvre_la_pire_fenetre`,
+   `tests/streaming_shared.rs` (sauts de plusieurs tronçons par image, chaque pièce sous la racine de son tronçon,
+   entités constantes, réservoir trop petit = refus comptés), `city_procedural` (aucun refus, aucune entité créée).
+2. **Collisions** : index de cellules (`city/hits.rs`) : la grille de Voronoï dit quelles cellules peuvent porter un
+   bâtiment qui touche le point ; les rangées régénérées par `collides`/`roof_at`/`facade` n'ont plus que leurs
+   emplacements de Sillage (`Row::generate_sillage`). Réponses identiques à l'ancienne recherche (test
+   `l_index_rend_les_reponses_des_rangees_completes` : 6 routes dont deux dégradés, 140 rangées × 12 x × 3 rayons,
+   toits et façades). **Par requête** (opt-level 1) : Monolithes 67 → 7 µs, Ruche 530 → 11 µs, Fonderie 131 → 8 µs.
+3. **Tube** : `hyper::cull::TubeCut` (la décision de `TubeView::show` par rangée vivante, ressource écrite par
+   `cull_tunnel`) ; le trafic (`sync_fleet`), les enseignes de route (`render_signs`) et les immeubles-repères
+   (`apply_stage`) cachent ce qui tombe dans une rangée coupée, chacun restant seul maître de sa `Visibility`.
+   Test `la_coupe_cache_ce_que_cachent_les_rangees` ; `tests/hyper_transit.rs` vérifie le contrat sur les véhicules et
+   enseignes présents.
+4. **Paroi du tube** : nécessaire (les météores ne sont pas suspendus dans Hyper-Transit et traversaient le plafond
+   jusqu'à la route) : `hyper::layout::hits_shell`, branché dans `NeonWorld::collides` (météores, caméra du
+   réalisateur). Couronne entre l'apothème de l'hexagone (26 m) et `R0` (30 m), élargie du rayon ; test
+   `la_paroi_du_tube_arrete_un_astre_mais_pas_la_route` (arrêt au plafond, route et étages de vol libres).
+5. **LOD de la ville C5** (`city/lod.rs`, système `thin_city`) : seuil `THIN_OUT_PX`, hystérésis et garde de kick de
+   `cf_render::culling::projected`, par rangée : une coupure de classe de taille (demi-dimension médiane du pavé, 8
+   classes de 0,125 à 16 m) ; distance minorée (le long de la route, moins la portée des bâtiments). **Mesure** :
+   Ruche, fenêtre en deçà de la brume, 2 421 pièces sur 6 829 (35 %) sortent ; aucun corps de tour. App :
+   `city_procedural` voit plus de 200 pièces cachées dans la Ruche.
+6. **Occlusion du score de visibilité** (`dressing/occlusion.rs`) : binaire, un voisin plus proche de la route et plus
+   haut que le socket, qui couvre son abscisse, le masque (3 rangées de cellules × 2 colonnes vers la route). Ruche :
+   1 440 façades masquées sur 5 586 ; chaque masque est vérifié contre une recherche par force brute. Instantanés
+   `budgets`, `ruche`, `fonderie` mis à jour (Ruche haut : 445 → 430 sockets, 118 → 113 câbles).
+
+**Décisions et écarts**
+- Coupe du tube : les lecteurs qui tournent avant `cull_tunnel` lisent la coupe de l'image précédente (une image de
+  retard à la portée de coupe, sous 95 % de brume).
+- LOD sans fondu tramé : les 32 bits du tag des pièces procédurales sont pris, et un objet de moins de 2 px qui sort ne
+  se voit pas. L'écart latéral n'entre pas dans la distance (on ne cache jamais trop tôt).
+- **Silhouettes d'horizon fusionnées par tronçon : non faites.** Un maillage fusionné par tronçon serait construit et
+  envoyé au GPU à chaque remplissage (allocation et chargement en plein show, règles 4 et 8) ; les corps des tours
+  restent dessinés jusqu'à la brume et l'horizon d'Hyper-Transit est déjà un seul maillage. À reprendre avec des
+  maillages d'horizon préconstruits par quartier et variante, si une capture montre un manque.
+- Occlusion : coût d'une rangée de la Ruche 98 → 193 µs (opt-level 1 ; 265 µs sans le cache de voisins par rangée).
+  Remplissage normal (une rangée par ~0,3 s) indolore ; un `replan_all` (qualité, zones dégagées) de 85 rangées de Ruche
+  passe d'environ 8 à 16 ms en debug.
+- Hors périmètre, corrigé parce qu'il cassait le vert : `signs::road::tests::un_panneau_apparait_en_fondu…` tirait son
+  panneau dans l'ordre d'une `HashMap` (échec aléatoire) ; il prend maintenant le plus petit emplacement.
+- La sauvegarde WIP de la coupure d'API reste sur la branche distante `wip/ameliorations-perf` (sa suppression a été
+  refusée par le garde-fou) : elle est entièrement contenue dans `main`, on peut la supprimer.
+
+**Reste**
+- Coût GPU, cadence et aspect non mesurés (rendu logiciel) : gain réel du LOD et du pool à confirmer sur la scène de
+  référence de la surcouche de diagnostic.
+- `replan_all` dans la Ruche : étaler les re-tirages sur plusieurs images si le coup se voit.
+- Silhouettes d'horizon de la ville C5 (voir plus haut).
+
 ### 2026-11-29 · C9 Mise en scène et signatures · ✅
 
 **Fait**
