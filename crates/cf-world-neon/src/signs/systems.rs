@@ -265,8 +265,11 @@ pub fn render_signs(
     idle: Option<Res<cf_render::SceneIdle>>,
     mut roots: Query<(&mut AbsolutePosition, &mut Transform, &mut Visibility), With<SignUnitIndex>>,
     mut parts: Query<(&mut Transform, &mut Visibility), Without<SignUnitIndex>>,
+    cut: Option<Res<crate::hyper::cull::TubeCut>>,
 ) {
     let (now, dt) = (time.elapsed_secs_f64(), time.delta_secs());
+    // Au cœur du tube, les enseignes des rangées coupées ne sont pas dessinées (leur état continue).
+    let cut = cut.as_deref().filter(|c| !c.is_clear());
     let permitted = frame.flash.permitted();
     let iron = linear(&palette, SceneColor::Velvet);
     set_color(&mut standard, &rig.iron.clone(), iron * 0.35);
@@ -302,7 +305,7 @@ pub fn render_signs(
             .step(dt, now, unit.display.on, unit.display.passing, permitted);
         position.0 = unit.position();
         transform.rotation = Quat::from_rotation_y(unit.layout.yaw);
-        let visible = unit.visible && unit_rig.resolved.cell.is_some();
+        let visible = unit.visible && unit_rig.resolved.cell.is_some() && !cut.is_some_and(|c| c.hides(position.0.z));
         visibility.set_if_neq(if visible {
             Visibility::Inherited
         } else {

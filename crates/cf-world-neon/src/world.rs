@@ -141,8 +141,12 @@ impl NeonWorld {
     /// météores : ce qu'on voit est ce qu'on percute.
     #[must_use]
     pub fn collides(&self, at: bevy::math::DVec3, radius: f64) -> bool {
-        // Sans ville, rien n'est visible : rien ne doit être percuté (météores, caméra).
-        self.city && scenery::query::collides(&self.scenery, at, radius)
+        // Sans ville, rien n'est visible : rien ne doit être percuté (météores, caméra). La paroi du tube d'Hyper-Transit
+        // (C7) se percute comme un immeuble.
+        self.city
+            && (scenery::query::collides(&self.scenery, at, radius)
+                || (self.scenery.districts_active()
+                    && crate::hyper::layout::hits_shell(self.scenery.districts(), at, radius)))
     }
 
     /// Hauteur du toit sous le point `(x, z)`, ou `None` s'il n'y a pas d'immeuble.
@@ -206,10 +210,12 @@ impl World for NeonWorld {
         self.family = Some(family);
         // Les pièces des bâtiments procéduraux (C5) : même pavé et même matériau (un seul lot de dessin), mais un `Aabb`
         // posé à la main, élargi des déformations au vertex (`scenery::city::DEFORM_AABB`) ; `NoAutoAabb` empêche Bevy de
-        // le recalculer depuis le maillage. Pas de `NoFrustumCulling`.
-        let city_family = pieces.add(
+        // le recalculer depuis le maillage. Pas de `NoFrustumCulling`. Famille partagée : trois quartiers sur sept en ont,
+        // et très inégalement d'une rangée à l'autre ; le réservoir est dimensionné sur la pire fenêtre (`CITY_POOL`).
+        let city_family = pieces.add_shared(
             "immeubles procéduraux",
             scenery::city::MAX_CITY_PARTS as u16,
+            scenery::city::CITY_POOL,
             (
                 WorldLayer,
                 Mesh3d(mesh.clone()),

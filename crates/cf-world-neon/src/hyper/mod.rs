@@ -97,6 +97,7 @@ impl Plugin for HyperPlugin {
             app.init_asset::<material::HyperMaterial>();
         }
         app.init_resource::<systems::HyperState>()
+            .init_resource::<cull::TubeCut>()
             .register_world_events(world_events())
             .add_systems(
                 Update,

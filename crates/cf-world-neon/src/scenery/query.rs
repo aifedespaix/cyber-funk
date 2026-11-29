@@ -3,49 +3,54 @@
 //!
 //! Sillage les répondait avec les boîtes de la fenêtre courante. Ici la ville est une fonction pure de l'index de rangée
 //! : on régénère les quelques rangées voisines du point demandé (« ce qu'on voit est ce qu'on percute », sans état à
-//! garder d'accord avec les entités). Aucune allocation ; un appel coûte quelques dizaines de tirages. Un bâtiment
-//! procédural (C5) est rangé dans la rangée de son site mais déborde de son rayon d'emprise : la recherche s'élargit
-//! alors de [`city_reach_m`] (0 sans quartier procédural au plan).
+//! garder d'accord avec les entités). Aucune allocation. Les rangées régénérées n'ont que leurs emplacements de Sillage
+//! (`Row::generate_sillage`) ; les bâtiments procéduraux (C5), qui débordent de la rangée de leur site jusqu'à
+//! `city_reach_m` (~160 m en Monolithes), sont trouvés par l'index de cellules de [`city::hits`](super::city::hits) :
+//! quelques cellules autour du point au lieu de 13 rangées complètes.
 
 use bevy::math::DVec3;
 
-use super::city::city_reach_m;
+use super::city::hits;
 use super::config::SceneryConfig;
 use super::layout::{BASE_DEPTH_M, Hitbox, Row};
+
+/// Visite les boîtes qui peuvent toucher le rectangle `x ± margin.x`, `z ± margin.z` (Sillage : celles des rangées
+/// voisines, quel que soit `x`) ; `visit` rend `true` pour arrêter, la fonction rend alors `true`.
+fn visit_hitboxes(config: &SceneryConfig, at: DVec3, margin: [f64; 2], mut visit: impl FnMut(&Hitbox) -> bool) -> bool {
+    for index in Row::rows_near(at.z, margin[1]) {
+        if Row::generate_sillage(index, config).hitboxes().iter().any(&mut visit) {
+            return true;
+        }
+    }
+    hits::visit_hitboxes(config, at, margin, visit)
+}
 
 /// Une sphère (centre `at`, rayon `radius`, positions absolues) touche-t-elle un immeuble ? Les tours qui plongent sous
 /// la route ont leur pied bien en dessous : seul le sommet compte.
 #[must_use]
 pub fn collides(config: &SceneryConfig, at: DVec3, radius: f64) -> bool {
     let reach = radius * 0.7;
-    for index in Row::rows_near(at.z, reach + city_reach_m(config)) {
-        let row = Row::generate(index, config);
-        for hit in row.hitboxes() {
-            if at.y < f64::from(hit.top) + reach
-                && at.x > f64::from(hit.x[0]) - reach
-                && at.x < f64::from(hit.x[1]) + reach
-                && at.z > hit.z[0] - reach
-                && at.z < hit.z[1] + reach
-            {
-                // Comme Sillage : la première tour touchée tranche (sous la nappe de brouillard il n'y a rien à toucher).
-                return at.y > -f64::from(BASE_DEPTH_M);
-            }
-        }
-    }
-    false
+    // Comme Sillage : la première tour touchée tranche (sous la nappe de brouillard il n'y a rien à toucher). Le verdict
+    // ne dépend que de `at.y` : l'ordre des boîtes visitées n'y change rien.
+    visit_hitboxes(config, at, [reach, reach], |hit| {
+        at.y < f64::from(hit.top) + reach
+            && at.x > f64::from(hit.x[0]) - reach
+            && at.x < f64::from(hit.x[1]) + reach
+            && at.z > hit.z[0] - reach
+            && at.z < hit.z[1] + reach
+    }) && at.y > -f64::from(BASE_DEPTH_M)
 }
 
 /// Hauteur du toit sous le point `(x, z)`, ou `None` s'il n'y a pas d'immeuble : de quoi rouler sur les toits.
 #[must_use]
 pub fn roof_at(config: &SceneryConfig, x: f64, z: f64) -> Option<f32> {
     let mut top: Option<f32> = None;
-    for index in Row::rows_near(z, city_reach_m(config)) {
-        for hit in Row::generate(index, config).hitboxes() {
-            if x > f64::from(hit.x[0]) && x < f64::from(hit.x[1]) && z > hit.z[0] && z < hit.z[1] {
-                top = Some(top.map_or(hit.top, |t| t.max(hit.top)));
-            }
+    visit_hitboxes(config, DVec3::new(x, 0.0, z), [0.0, 0.0], |hit| {
+        if x > f64::from(hit.x[0]) && x < f64::from(hit.x[1]) && z > hit.z[0] && z < hit.z[1] {
+            top = Some(top.map_or(hit.top, |t| t.max(hit.top)));
         }
-    }
+        false
+    });
     top
 }
 
@@ -55,10 +60,14 @@ pub fn roof_at(config: &SceneryConfig, x: f64, z: f64) -> Option<f32> {
 #[must_use]
 pub fn facade(config: &SceneryConfig, side: i8, z: f64, depth: f64) -> Option<f32> {
     let mut near = f32::INFINITY;
-    for index in Row::rows_near(z, depth + city_reach_m(config)) {
-        for &Hitbox { x, z: span, top } in Row::generate(index, config).hitboxes() {
+    // Seules les façades à moins de 26 m de l'axe comptent : le rectangle couvre x ∈ [−26, 26].
+    visit_hitboxes(
+        config,
+        DVec3::new(0.0, 0.0, z),
+        [FACADE_REACH_M, depth],
+        |&Hitbox { x, z: span, top }| {
             if top < 5.0 || span[1] < z - depth || span[0] > z + depth {
-                continue;
+                return false;
             }
             // Une tour à cheval sur l'axe n'est ni à gauche ni à droite.
             let (inner, straddles) = if side < 0 {
@@ -66,16 +75,21 @@ pub fn facade(config: &SceneryConfig, side: i8, z: f64, depth: f64) -> Option<f3
             } else {
                 (x[0], x[0] < 0.0)
             };
-            if straddles {
-                continue;
-            }
-            if inner < near && inner < 26.0 {
+            if !straddles && inner < near && inner < FACADE_REACH_M as f32 {
                 near = inner;
             }
-        }
-    }
+            false
+        },
+    );
     near.is_finite().then_some(near)
 }
+
+/// Au-delà de cette distance à l'axe (m), une façade ne compte plus pour [`facade`].
+const FACADE_REACH_M: f64 = 26.0;
+
+#[cfg(test)]
+#[path = "query_tests.rs"]
+mod index_tests;
 
 #[cfg(test)]
 mod tests {

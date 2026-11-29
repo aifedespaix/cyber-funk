@@ -16,6 +16,7 @@ pub mod archetypes;
 pub mod catenary;
 pub mod cells;
 pub mod dressing;
+pub mod hits;
 mod noise;
 pub mod row;
 #[cfg(test)]
@@ -25,7 +26,7 @@ use cf_show::district::DistrictKind;
 
 pub use archetypes::{Arch, Band, Deform, Shape, Socket, SocketKind};
 pub use cells::{Building, building};
-pub use row::{CityPart, MAX_CITY_BUILDINGS, MAX_CITY_PARTS, city_reach_m};
+pub use row::{CITY_POOL, CityPart, MAX_CITY_BUILDINGS, MAX_CITY_PARTS, city_reach_m};
 
 /// Graine du monde de la ville procédurale (`graine_monde` de P2 §3.1). Constante : comme pour la ville de Sillage, ce sont
 /// les événements qui changent d'un monde à l'autre ; les quartiers changent par leur variante.

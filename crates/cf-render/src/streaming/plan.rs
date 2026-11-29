@@ -33,6 +33,8 @@ type InsertFn = Box<dyn Fn(&mut EntityWorldMut) + Send + Sync>;
 pub struct PieceArchetype {
     name: &'static str,
     per_chunk: u16,
+    /// Famille partagée : nombre total de pièces préallouées pour toute la fenêtre (voir [`PieceRegistry::add_shared`]).
+    shared: Option<u32>,
     insert: InsertFn,
 }
 
@@ -41,6 +43,7 @@ impl std::fmt::Debug for PieceArchetype {
         f.debug_struct("PieceArchetype")
             .field("name", &self.name)
             .field("per_chunk", &self.per_chunk)
+            .field("shared", &self.shared)
             .finish_non_exhaustive()
     }
 }
@@ -57,11 +60,38 @@ impl PieceRegistry {
     ///
     /// Les entités sont créées au démarrage : `tronçons × per_chunk` pièces pour cette famille.
     pub fn add<B: Bundle + Clone>(&mut self, name: &'static str, per_chunk: u16, bundle: B) -> ArchetypeId {
+        self.push(name, per_chunk, None, bundle)
+    }
+
+    /// Déclare une famille **partagée** : au plus `per_chunk` pièces par tronçon comme [`add`](Self::add), mais `pooled`
+    /// pièces seulement pour toute la fenêtre, prêtées aux tronçons qui en placent (et rendues quand ils sortent).
+    ///
+    /// Pour une famille rare ou très inégale d'un tronçon à l'autre (la ville procédurale) : `pooled` se dimensionne sur
+    /// la pire fenêtre, pas sur `tronçons × per_chunk`. Réservoir épuisé : les pièces en trop sont refusées (comptées
+    /// dans [`ChunkPlan::refused`] et `StreamStats::pieces_refused`), rien n'est créé.
+    pub fn add_shared<B: Bundle + Clone>(
+        &mut self,
+        name: &'static str,
+        per_chunk: u16,
+        pooled: u32,
+        bundle: B,
+    ) -> ArchetypeId {
+        self.push(name, per_chunk, Some(pooled), bundle)
+    }
+
+    fn push<B: Bundle + Clone>(
+        &mut self,
+        name: &'static str,
+        per_chunk: u16,
+        shared: Option<u32>,
+        bundle: B,
+    ) -> ArchetypeId {
         // 65 536 familles : hors de portée d'un monde réel. Au-delà, les pièces iraient à la dernière famille.
         let id = ArchetypeId::from_index(self.archetypes.len());
         self.archetypes.push(PieceArchetype {
             name,
             per_chunk,
+            shared,
             insert: Box::new(move |entity: &mut EntityWorldMut| {
                 entity.insert(bundle.clone());
             }),
@@ -86,10 +116,25 @@ impl PieceRegistry {
         self.archetypes.iter().map(|a| (a.name, a.per_chunk))
     }
 
-    /// Pièces par tronçon, toutes familles confondues.
+    /// Pièces par tronçon au plus, toutes familles confondues (plafonds des familles partagées compris).
     #[must_use]
     pub fn pieces_per_chunk(&self) -> usize {
         self.archetypes.iter().map(|a| usize::from(a.per_chunk)).sum()
+    }
+
+    /// Pièces préallouées pour une fenêtre de `chunks` tronçons : `chunks × per_chunk` par famille ordinaire, le total
+    /// déclaré par famille partagée.
+    #[must_use]
+    pub fn pooled(&self, chunks: usize) -> usize {
+        self.archetypes
+            .iter()
+            .map(|a| a.shared.map_or(chunks * usize::from(a.per_chunk), |n| n as usize))
+            .sum()
+    }
+
+    /// Total préalloué de la famille `index` si elle est partagée.
+    pub(crate) fn shared(&self, index: usize) -> Option<u32> {
+        self.archetypes.get(index).and_then(|a| a.shared)
     }
 
     /// Pose les composants de rendu de la famille `index` sur une pièce (au démarrage seulement).
@@ -239,6 +284,18 @@ mod tests {
         let a = registry.add("a", 2, Marker);
         let b = registry.add("b", 1, Marker);
         assert_eq!(registry.pieces_per_chunk(), 3);
+        assert_eq!(registry.pooled(10), 30);
+        let c = registry.add_shared("c", 50, 70, Marker);
+        assert_eq!(registry.pieces_per_chunk(), 53);
+        assert_eq!(
+            registry.pooled(10),
+            100,
+            "la famille partagée compte son total, pas 10 × 50"
+        );
+        assert_eq!(
+            (registry.shared(c.index()), registry.shared(a.index())),
+            (Some(70), None)
+        );
         let mut plan = ChunkPlan::new(&registry);
         assert!(plan.push(a, Transform::from_xyz(1.0, 0.0, 0.0), 1));
         assert!(plan.push(b, Transform::default(), 2));

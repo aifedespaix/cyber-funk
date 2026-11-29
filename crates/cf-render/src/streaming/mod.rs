@@ -7,6 +7,7 @@
 
 mod plan;
 mod pool;
+mod shared;
 mod stream;
 mod window;
 

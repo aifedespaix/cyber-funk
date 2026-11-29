@@ -12,9 +12,14 @@ use bevy::mesh::MeshTag;
 use bevy::prelude::*;
 
 use super::plan::{ArchetypeId, ChunkPlan, PieceRegistry};
+use super::shared::SharedFamily;
 use super::window::{ChunkInfo, ChunkWindow, StreamLayout};
 use crate::origin::{AbsolutePosition, StreamFocus};
 use crate::world::{LiveChunks, World};
+
+#[path = "apply.rs"]
+mod apply;
+use apply::apply_plan;
 
 /// Racine d'un tronçon (un emplacement de la fenêtre). Porte la position absolue du tronçon.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,7 +31,8 @@ pub struct ChunkRoot {
 /// Une pièce d'un tronçon, enfant de sa [`ChunkRoot`].
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StreamedPiece {
-    /// Emplacement du tronçon.
+    /// Emplacement du tronçon (pour une famille partagée : celui dont la racine est son parent ; il change quand la
+    /// pièce est prêtée à un autre emplacement).
     pub slot: u32,
     /// Famille de la pièce.
     pub archetype: ArchetypeId,
@@ -59,8 +65,10 @@ pub struct StreamStats {
 #[derive(Resource)]
 pub struct ChunkStream<W> {
     window: ChunkWindow,
-    /// Pour chaque famille : (décalage dans le bloc d'un tronçon, capacité).
-    regions: Vec<(usize, usize)>,
+    /// Pour chaque famille : où sont ses pièces.
+    regions: Vec<Region>,
+    /// Les réservoirs des familles partagées.
+    shared: Vec<SharedFamily>,
     per_chunk: usize,
     roots: Vec<Entity>,
     /// Pièces, par bloc de `per_chunk` : `[emplacement][famille][rang]`.
@@ -72,6 +80,15 @@ pub struct ChunkStream<W> {
     plan: ChunkPlan,
     focus: DVec3,
     _world: PhantomData<fn() -> W>,
+}
+
+/// Où vivent les pièces d'une famille.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Region {
+    /// Réservées à chaque emplacement : (décalage dans le bloc d'un tronçon, capacité).
+    Own(usize, usize),
+    /// Prêtées par le réservoir partagé de ce rang.
+    Shared(usize),
 }
 
 impl<W> std::fmt::Debug for ChunkStream<W> {
@@ -89,10 +106,16 @@ impl<W: World> ChunkStream<W> {
     pub(crate) fn spawn(ecs: &mut EcsWorld, layout: StreamLayout, registry: &PieceRegistry) -> Self {
         let count = layout.count() as usize;
         let mut regions = Vec::with_capacity(registry.len());
+        let mut shared_count = 0;
         let mut offset = 0;
-        for (_, per_chunk) in registry.iter() {
-            regions.push((offset, usize::from(per_chunk)));
-            offset += usize::from(per_chunk);
+        for (archetype, (_, per_chunk)) in registry.iter().enumerate() {
+            if registry.shared(archetype).is_some() {
+                regions.push(Region::Shared(shared_count));
+                shared_count += 1;
+            } else {
+                regions.push(Region::Own(offset, usize::from(per_chunk)));
+                offset += usize::from(per_chunk);
+            }
         }
         let per_chunk = offset;
         let mut roots = Vec::with_capacity(count);
@@ -107,23 +130,28 @@ impl<W: World> ChunkStream<W> {
                 ))
                 .id();
             roots.push(root);
-            for (archetype, &(_, capacity)) in regions.iter().enumerate() {
-                let id = ArchetypeId::from_index(archetype);
+            for (archetype, region) in regions.iter().enumerate() {
+                let Region::Own(_, capacity) = *region else { continue };
                 for _ in 0..capacity {
-                    let mut piece = ecs.spawn((
-                        StreamedPiece { slot, archetype: id },
-                        MeshTag::new(0),
-                        Visibility::Hidden,
-                    ));
-                    piece.insert(ChildOf(root));
-                    registry.insert_into(archetype, &mut piece);
-                    pieces.push(piece.id());
+                    pieces.push(spawn_piece(ecs, registry, archetype, slot, root));
                 }
             }
+        }
+        // Les réservoirs partagés naissent sous la première racine, cachés ; le streaming les re-parente au prêt.
+        let mut shared = Vec::with_capacity(shared_count);
+        for (archetype, (_, per_chunk)) in registry.iter().enumerate() {
+            let (Some(pooled), Some(&root)) = (registry.shared(archetype), roots.first()) else {
+                continue;
+            };
+            let entities = (0..pooled)
+                .map(|_| spawn_piece(ecs, registry, archetype, 0, root))
+                .collect();
+            shared.push(SharedFamily::new(usize::from(per_chunk), count, entities));
         }
         Self {
             window: ChunkWindow::new(layout),
             regions,
+            shared,
             per_chunk,
             roots,
             pieces,
@@ -136,6 +164,21 @@ impl<W: World> ChunkStream<W> {
             _world: PhantomData,
         }
     }
+}
+
+/// Crée une pièce cachée de la famille `archetype`, enfant de `root`. Démarrage seulement.
+fn spawn_piece(ecs: &mut EcsWorld, registry: &PieceRegistry, archetype: usize, slot: u32, root: Entity) -> Entity {
+    let mut piece = ecs.spawn((
+        StreamedPiece {
+            slot,
+            archetype: ArchetypeId::from_index(archetype),
+        },
+        MeshTag::new(0),
+        Visibility::Hidden,
+    ));
+    piece.insert(ChildOf(root));
+    registry.insert_into(archetype, &mut piece);
+    piece.id()
 }
 
 impl<W> ChunkStream<W> {
@@ -180,15 +223,22 @@ impl<W> ChunkStream<W> {
     }
 
     /// Les pièces d'une famille dans un emplacement (pour les systèmes du monde qui posent des composants en plus).
+    /// Famille ordinaire : toutes ses pièces, utilisées ou non ; famille partagée : celles prêtées à l'emplacement.
     #[must_use]
     pub fn pieces(&self, slot: usize, archetype: ArchetypeId) -> &[Entity] {
-        self.regions
-            .get(archetype.index())
-            .and_then(|&(offset, capacity)| {
+        match self.regions.get(archetype.index()) {
+            Some(&Region::Own(offset, capacity)) => {
                 let start = slot * self.per_chunk + offset;
-                self.pieces.get(start..start + capacity)
-            })
-            .unwrap_or(&[])
+                self.pieces.get(start..start + capacity).unwrap_or(&[])
+            }
+            Some(&Region::Shared(rank)) => self.shared.get(rank).map_or(&[], |f| f.lent(slot)),
+            None => &[],
+        }
+    }
+
+    /// Pièces préallouées, toutes familles et tous emplacements.
+    fn pooled(&self) -> usize {
+        self.pieces.len() + self.shared.iter().map(SharedFamily::capacity).sum::<usize>()
     }
 
     /// Re-tire le tronçon `index` à la prochaine passe du streaming (s'il est vivant). Renvoie `false` sinon.
@@ -214,8 +264,13 @@ type Roots<'w, 's> =
 type Pieces<'w, 's> = Query<
     'w,
     's,
-    (&'static mut Transform, &'static mut Visibility, &'static mut MeshTag),
-    (With<StreamedPiece>, Without<ChunkRoot>),
+    (
+        &'static mut Transform,
+        &'static mut Visibility,
+        &'static mut MeshTag,
+        &'static StreamedPiece,
+    ),
+    Without<ChunkRoot>,
 >;
 
 /// `WorldSet::Chunks` : recale la fenêtre sur le point suivi et remplit les tronçons entrants ou à re-tirer.
@@ -228,6 +283,7 @@ pub(crate) fn stream_chunks<W: World>(
     mut roots: Roots<'_, '_>,
     mut pieces: Pieces<'_, '_>,
     mut stats: ResMut<StreamStats>,
+    mut commands: Commands,
 ) {
     // Les lecteurs se fient à `filled()` dans l'image, pas à la détection de changement : on ne marque la ressource
     // modifiée que si un tronçon a été rempli.
@@ -247,6 +303,22 @@ pub(crate) fn stream_chunks<W: World>(
         }
     });
 
+    // Familles partagées : tout emplacement à remplir rend d'abord ses pièces, pour que le réservoir couvre la fenêtre
+    // entière quel que soit l'ordre des remplissages (un tronçon qui entre ne manque pas des pièces d'un tronçon qui
+    // sort plus loin dans la boucle).
+    for slot in 0..stream_ref.dirty.len() {
+        if !stream_ref.dirty[slot] {
+            continue;
+        }
+        for family in &mut stream_ref.shared {
+            family.release_all(slot, |entity| {
+                if let Ok((_, mut visibility, _, _)) = pieces.get_mut(entity) {
+                    visibility.set_if_neq(Visibility::Hidden);
+                }
+            });
+        }
+    }
+
     let mut refused = 0;
     for slot in 0..stream_ref.dirty.len() {
         if !std::mem::take(&mut stream_ref.dirty[slot]) {
@@ -261,7 +333,9 @@ pub(crate) fn stream_chunks<W: World>(
             position.0 = chunk.anchor;
             visibility.set_if_neq(Visibility::Inherited);
         }
-        stream_ref.used[slot] = apply_plan(stream_ref, slot, &mut pieces);
+        let (used, short) = apply_plan(stream_ref, slot, &mut pieces, &mut commands);
+        stream_ref.used[slot] = used;
+        refused += u64::from(short);
         stream_ref.filled.push(slot as u32);
     }
 
@@ -274,34 +348,8 @@ pub(crate) fn stream_chunks<W: World>(
         chunks_capacity: stream.live.len() as u32,
         chunks_filled: filled,
         chunks_filled_total: stats.chunks_filled_total + u64::from(filled),
-        pieces_pooled: stream.pieces.len() as u32,
+        pieces_pooled: stream.pooled() as u32,
         pieces_used: stream.used.iter().sum(),
         pieces_refused: stats.pieces_refused + refused,
     };
-}
-
-/// Applique le plan de travail aux pièces d'un emplacement ; cache les pièces non utilisées. Renvoie le nombre de
-/// pièces affichées.
-fn apply_plan<W>(stream: &ChunkStream<W>, slot: usize, pieces: &mut Pieces<'_, '_>) -> u32 {
-    let mut used = 0;
-    for archetype in 0..stream.plan.archetype_count() {
-        let id = ArchetypeId::from_index(archetype);
-        let planned = stream.plan.pieces(id);
-        for (rank, &entity) in stream.pieces(slot, id).iter().enumerate() {
-            let Ok((mut transform, mut visibility, mut tag)) = pieces.get_mut(entity) else {
-                continue;
-            };
-            if let Some(piece) = planned.get(rank) {
-                *transform = piece.transform;
-                visibility.set_if_neq(Visibility::Inherited);
-                if tag.value != piece.tag {
-                    tag.value = piece.tag;
-                }
-                used += 1;
-            } else {
-                visibility.set_if_neq(Visibility::Hidden);
-            }
-        }
-    }
-    used
 }

@@ -299,3 +299,64 @@ fn budgets_de_p2_tenus_aux_trois_paliers() {
     }
     insta::assert_snapshot!("budgets", report);
 }
+
+/// Le réservoir partagé des pièces procédurales (`CITY_POOL`) couvre la pire fenêtre du streaming : 85 rangées
+/// consécutives, chaque variante des trois quartiers. Sinon des pièces seraient refusées (et comptées) en plein show.
+#[test]
+fn le_reservoir_couvre_la_pire_fenetre() {
+    let window = (crate::world::BEHIND + crate::world::AHEAD + 1) as usize;
+    let mut worst = 0;
+    for kind in PROCEDURAL {
+        for variant in 0u8..6 {
+            let config = config_of(DistrictId { kind, variant });
+            let counts: Vec<usize> = (-3_000..3_000)
+                .map(|i| Row::generate(i, &config).city_parts().len())
+                .collect();
+            let most = counts
+                .windows(window)
+                .map(|w| w.iter().sum::<usize>())
+                .max()
+                .unwrap_or(0);
+            worst = worst.max(most);
+        }
+    }
+    assert!(worst <= CITY_POOL as usize, "pire fenêtre {worst} > {CITY_POOL}");
+    // Ni sous-dimensionné, ni beaucoup plus grand que le besoin (l'ancienne réserve par tronçon en faisait 16 320).
+    assert!(
+        worst * 10 > CITY_POOL as usize * 8,
+        "réservoir surdimensionné : pire fenêtre {worst}"
+    );
+    assert!((CITY_POOL as usize) < window * MAX_CITY_PARTS * 6 / 10);
+}
+
+#[test]
+#[ignore = "mesure"]
+fn zz_mesure_lod() {
+    use cf_render::culling::projected::projected_px;
+    for kind in PROCEDURAL {
+        let config = config_of(DistrictId { kind, variant: 1 });
+        for cam_y in [6.0f32, 40.0] {
+            let cam = bevy::math::Vec3::new(0.0, cam_y, -13.0);
+            let (mut n, mut thin, mut small, mut tris_thin) = (0, 0, 0, 0);
+            for index in -38i64..=46 {
+                let anchor = -(index as f32) * 26.0;
+                for p in Row::generate(index, &config).city_parts() {
+                    let mut dims = p.size;
+                    dims.sort_by(f32::total_cmp);
+                    let centre = bevy::math::Vec3::new(p.base[0], p.base[1].max(0.0) + p.size[1].min(60.0) / 2.0, p.base[2] + anchor);
+                    let d = cam.distance(centre).max(1.0);
+                    let px = projected_px(dims[1] / 2.0, d, 1080.0, 50f32.to_radians());
+                    n += 1;
+                    if px < 2.0 {
+                        thin += 1;
+                        tris_thin += 12;
+                    }
+                    if px < 8.0 {
+                        small += 1;
+                    }
+                }
+            }
+            eprintln!("{kind:?} y={cam_y}: {n} pièces, <2px {thin}, <8px {small} ({tris_thin} triangles)");
+        }
+    }
+}

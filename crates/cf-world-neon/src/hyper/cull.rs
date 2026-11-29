@@ -33,6 +33,39 @@ pub struct HyperCullFamilies(pub super::plan::HyperFamilies);
 #[derive(Resource, Debug, Clone, Copy)]
 pub struct TubeCaps(pub [Entity; 2]);
 
+/// La coupe du tunnel rangée par rangée, pour ce qui n'est pas une pièce de tronçon : enseignes de route, trafic,
+/// immeubles-repères (C7 les laissait dessinés au cœur du tube). Écrite par [`cull_tunnel`] ; leurs systèmes la lisent
+/// et cachent ce qui tombe dans une rangée coupée, en restant seuls maîtres de leur `Visibility` (pas de bascule à
+/// défaire). Un système qui tourne avant `cull_tunnel` lit la coupe de l'image précédente : une image de retard à la
+/// portée de coupe, sous 95 % de brume.
+#[derive(Resource, Debug, Default, Clone)]
+pub struct TubeCut {
+    /// Index de la première rangée de `hidden`.
+    first: i64,
+    /// Rangées coupées, de `first` à `first + len − 1` (alloué au premier passage, à la taille de la fenêtre).
+    hidden: Vec<bool>,
+    /// Hors de la fenêtre vivante : coupé (caméra au cœur du tube) ou non.
+    beyond: bool,
+}
+
+impl TubeCut {
+    /// Un objet à la position absolue `z` (m) tombe-t-il dans une rangée coupée ?
+    #[must_use]
+    pub fn hides(&self, z: f64) -> bool {
+        let index = (-z / f64::from(CHUNK_LENGTH_M)).floor() as i64;
+        usize::try_from(index - self.first)
+            .ok()
+            .and_then(|k| self.hidden.get(k).copied())
+            .unwrap_or(self.beyond)
+    }
+
+    /// Rien n'est coupé (caméra hors du tube, ou bouche en vue).
+    #[must_use]
+    pub fn is_clear(&self) -> bool {
+        !self.beyond && !self.hidden.contains(&true)
+    }
+}
+
 /// L'état du LOD des câbles, un par emplacement du streaming.
 #[derive(Debug, Default)]
 pub struct CableLod {
@@ -73,6 +106,7 @@ pub fn cull_tunnel(
     origin: Option<Res<cf_render::FloatingOrigin>>,
     mut transforms: Query<&mut Transform>,
     mut lod: Local<CableLod>,
+    mut cut: ResMut<TubeCut>,
     mut visibility: Query<&mut Visibility>,
     mut tags: Query<&mut MeshTag>,
 ) {
@@ -93,6 +127,7 @@ pub fn cull_tunnel(
     if lod.states.len() != slots {
         lod.states = vec![LodState::default(); slots];
     }
+    write_cut(&mut cut, &view, plan, (first, last));
     let kick = signals.as_deref().map_or(0.0, FilteredSignals::kick_pulse);
     let dt = time.delta_secs();
     let cam_f = cam.as_vec3();
@@ -171,6 +206,36 @@ pub fn cull_tunnel(
             }
             _ => {}
         }
+    }
+}
+
+/// Recopie la décision de [`TubeView::show`] de chaque rangée vivante dans la coupe partagée (sans allocation une fois
+/// la fenêtre connue ; `set_if_neq` à la ressource : ses lecteurs ne voient un changement que s'il y en a un).
+fn write_cut(
+    cut: &mut ResMut<TubeCut>,
+    view: &TubeView,
+    plan: &crate::scenery::DistrictPlan,
+    (first, last): (i64, i64),
+) {
+    let len = usize::try_from(last - first + 1).unwrap_or(0);
+    let beyond = view.cam_zone.is_tube() && !view.mouth_in_sight();
+    let same = cut.first == first
+        && cut.beyond == beyond
+        && cut.hidden.len() == len
+        && cut
+            .hidden
+            .iter()
+            .zip(first..)
+            .all(|(&h, index)| h != view.show(index, zone_at(plan, index)).visible);
+    if same {
+        return;
+    }
+    let cut = &mut **cut;
+    cut.first = first;
+    cut.beyond = beyond;
+    cut.hidden.resize(len, false);
+    for (h, index) in cut.hidden.iter_mut().zip(first..) {
+        *h = !view.show(index, zone_at(plan, index)).visible;
     }
 }
 
