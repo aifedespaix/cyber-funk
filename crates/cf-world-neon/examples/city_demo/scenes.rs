@@ -36,6 +36,8 @@ pub(crate) struct Scene {
     pub(crate) puddles: f32,
     /// Quartier imposé à toute la route (C5) ; `None` : le plan tel qu'il est.
     pub(crate) district: Option<DistrictKind>,
+    /// Événement d'Hyper-Transit lancé à l'entrée de la scène (C7), 1 à 5.
+    pub(crate) event: Option<u8>,
 }
 
 const BASE: Scene = Scene {
@@ -55,9 +57,10 @@ const BASE: Scene = Scene {
     view: None,
     puddles: 0.0,
     district: None,
+    event: None,
 };
 
-pub(crate) const SCENES: [Scene; 21] = [
+pub(crate) const SCENES: [Scene; 26] = [
     Scene {
         name: "1-depart",
         ..BASE
@@ -210,6 +213,52 @@ pub(crate) const SCENES: [Scene; 21] = [
         district: Some(DistrictKind::Hive),
         view: Some(([6.0, 9.0, 0.0], [0.6, 0.12, -1.0])),
         beat: 6.6,
+        ..BASE
+    },
+    // Hyper-Transit (C7) : le plan imposé compte depuis la rangée 0 (plaine 0..8, tube 8..80, plaine 80..104…).
+    Scene {
+        name: "22-tube",
+        district: Some(DistrictKind::Tunnel),
+        car_z: -30.0 * 26.0 - 13.0,
+        view: Some(([0.0, 12.0, 0.0], [0.08, 0.02, -1.0])),
+        beat: 4.3,
+        ..BASE
+    },
+    Scene {
+        name: "23-bouche",
+        district: Some(DistrictKind::Tunnel),
+        car_z: -2.0 * 26.0,
+        view: Some(([18.0, 22.0, 60.0], [-0.15, -0.02, -1.0])),
+        beat: 4.6,
+        ..BASE
+    },
+    // La plaine : générateur plasma (rangée 84), pylônes, horizon-spectre ; puis la même vue en apnée (EV4 : tout
+    // s'éteint en rampe sauf le plasma et l'horizon, à 20 %).
+    Scene {
+        name: "24-plaine",
+        district: Some(DistrictKind::Tunnel),
+        car_z: -83.0 * 26.0,
+        view: Some(([30.0, 18.0, 20.0], [-0.92, 0.17, -0.36])),
+        beat: 5.1,
+        ..BASE
+    },
+    Scene {
+        name: "25-apnee",
+        district: Some(DistrictKind::Tunnel),
+        car_z: -83.0 * 26.0,
+        view: Some(([30.0, 18.0, 20.0], [-0.92, 0.17, -0.36])),
+        beat: 5.1,
+        event: Some(4),
+        settle: 90,
+        ..BASE
+    },
+    Scene {
+        name: "26-hyperdrive",
+        district: Some(DistrictKind::Tunnel),
+        car_z: -40.0 * 26.0 - 13.0,
+        view: Some(([0.0, 12.0, 0.0], [0.0, 0.0, -1.0])),
+        beat: 4.3,
+        event: Some(2),
         ..BASE
     },
 ];

@@ -53,9 +53,12 @@ fn tout_ce_que_le_monde_dessine_est_dans_la_couche_monde() {
     app.update();
     let world_layers = Layer::World.render_layers();
     // Le ciel est dans la couche arrière-plan (testé dans `sky.rs`) : ici, tout le reste.
-    let mut meshes = app
-        .world_mut()
-        .query_filtered::<(&Name, &RenderLayers, &Mesh3d), (Without<SkyPart>, Without<MeteorPart>)>();
+    let mut meshes = app.world_mut().query_filtered::<(&Name, &RenderLayers, &Mesh3d), (
+        Without<SkyPart>,
+        Without<MeteorPart>,
+        // L'horizon d'Hyper-Transit (C7) est, comme le ciel, dans la couche de fond.
+        Without<cf_render::BackgroundLayer>,
+    )>();
     let found: Vec<_> = meshes
         .iter(app.world())
         .map(|(n, l, _)| (n.to_string(), l.clone()))
@@ -72,7 +75,8 @@ fn tout_ce_que_le_monde_dessine_est_dans_la_couche_monde() {
     assert_eq!(
         found.len(),
         // + 1 : les poussières d'ambiance (C3, une entité créée au démarrage).
-        2 + 6 + 2 + 1 + cf_world_neon::weather::haze::LAYERS.len() + pools + gantry,
+        // + 2 : les deux fonds de tube d'Hyper-Transit (C7).
+        2 + 6 + 2 + 1 + 2 + cf_world_neon::weather::haze::LAYERS.len() + pools + gantry,
         "la route, le point suivi, les arches, la pluie, la brume, les poussières, les voiles de brume basse et les pools : {found:?}"
     );
     for (name, layers) in &found {
