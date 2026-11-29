@@ -41,6 +41,12 @@ cape non reposée au recyclage de moto, vent aberrant à la renaissance, NaN de 
 Suites faites (9f1453a) : budget de mise en scène remis à zéro à la passation de DJ (testé), captures du colosse refaites
 (scène 31 rapprochée).
 
+## Revue critique C5-C7 (9bff94c)
+
+Arches restées cachées (mais solides) après la sortie du tube : corrigé. `replan_all` étalé sur plusieurs images
+(8 tronçons par passe, plus proche d'abord). `debug_assert!` qui pouvait faire paniquer un build debug en show : retiré.
+Proptest de greffe B04 corrigé. Détail : `docs/REVUE-C5-C7.md`. Gain réel en temps d'image non mesuré (pas d'écran).
+
 ## Plan visuel C1-C9 : terminé
 
 ## Reste à faire
