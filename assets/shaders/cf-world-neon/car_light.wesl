@@ -8,6 +8,10 @@
 // Les maillages des lumières portent les quatre attributs (position, normale, UV, couleur). Un maillage sans couleur de
 // sommet (ni UV) reste accepté : ces deux entrées sont conditionnelles (`VERTEX_UVS_A`, `VERTEX_COLORS`, posés par Bevy d'après le maillage). Les exiger
 // sans condition fait refuser le pipeline par wgpu, et l'application s'arrête.
+//
+// Pli du monde (C9) : `atmosphere.wesl` est ajouté au bout (bloc `SceneLight` à `@binding(9)`) et le sommet passe par
+// `atmo_fold`, comme la route : un faisceau de 28 m ou une flaque de 22 m suivent la courbe. Sauf les pièces portées par
+// la carrosserie (`params.z` = 1 : halos, pads des roues), que `car::fold` a déjà posées sur la route pliée.
 
 import bevy_pbr::render::{
     mesh_functions,
@@ -16,7 +20,8 @@ import bevy_pbr::render::{
 };
 
 // `color` : teinte (rgb, lumière linéaire) ; `color.w` : opacité (`uK`).
-// `params.x` : motif, `params.y` : écart des deux lobes de la flaque (`uSplit`).
+// `params.x` : motif, `params.y` : écart des deux lobes de la flaque (`uSplit`), `params.z` : 1 si la pièce est portée
+// par la carrosserie (pas de pli au vertex).
 struct Light {
     color: vec4<f32>,
     params: vec4<f32>,
@@ -65,7 +70,11 @@ fn vertex(v: Vertex) -> VertexOut {
     }
     let world_normal = mesh_functions::mesh_normal_local_to_world(v.normal, v.instance_index);
     out.world_pos = world_position.xyz;
-    out.position = position_world_to_clip(world_position.xyz);
+    var folded = atmo_fold(world_position.xyz, view.world_from_view);
+    if light.params.z > 0.5 {
+        folded = world_position.xyz;
+    }
+    out.position = position_world_to_clip(folded);
     out.world_normal = world_normal;
     out.view_dir = view.world_position - world_position.xyz;
     // Sans l'attribut : UV nul et blanc opaque.

@@ -233,7 +233,8 @@ pub fn spawn_car(
             .id()
     };
     let body = group("carrosserie", Transform::IDENTITY, root, commands);
-    commands.entity(body).insert(CarPart);
+    // Le pli du monde pose la carrosserie sur la route pliée (`fold.rs`) : tout ce qui en descend est soulevé avec elle.
+    commands.entity(body).insert((CarPart, super::fold::CarBody));
     let holder = group("repère du modèle", frame.to_car, body, commands);
     let chassis = group("châssis", Transform::IDENTITY, holder, commands);
 
@@ -242,7 +243,8 @@ pub fn spawn_car(
     // toucher aux pivots de roulement et de braquage, que `drive_car` réécrit à chaque image.
     let wheel_roots = ["steer_FL", "steer_FR", "spin_RL", "spin_RR"];
     let mut entities: Vec<Option<Entity>> = vec![None; model.nodes.len()];
-    let pad_material = assets.lights.add(CarLightMaterial::new(LightKind::Glow, 0.0));
+    // Les pads sont sur les roues, sous la carrosserie : déjà posés sur la route pliée, ils ne se plient pas deux fois.
+    let pad_material = assets.lights.add(CarLightMaterial::new(LightKind::Glow, 0.0).on_body());
     let pads = super::hover::PadAssets {
         mesh: assets.meshes.add(super::shapes::ground_quad()),
         material: pad_material.clone(),
@@ -308,7 +310,6 @@ pub fn spawn_car(
         lamps: &lamps,
         signal_mats: &signal_mats,
         root,
-        body,
         chassis,
         glow,
     };

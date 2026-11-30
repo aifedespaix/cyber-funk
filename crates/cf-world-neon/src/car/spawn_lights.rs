@@ -73,8 +73,6 @@ pub(super) struct LightScene<'a> {
     pub(super) signal_mats: &'a [(Side, Fore, Emissive)],
     /// Racine de la voiture : les lueurs au sol y sont posées (la route ne penche pas avec la caisse).
     pub(super) root: Entity,
-    /// Carrosserie : les volumes de phares y sont posés.
-    pub(super) body: Entity,
     /// Châssis (nœud du GLB) : les halos y sont posés, ils suivent la suspension.
     pub(super) chassis: Entity,
     /// Teinte de départ des lumières néon.
@@ -120,7 +118,8 @@ fn halo(
     (center, outward, size, name): (Vec3, f32, f32, &str),
 ) -> HaloRig {
     let to_model: Mat4 = scene.frame.to_car.to_matrix().inverse();
-    let material = light_material(assets, LightKind::Halo, 0.0);
+    // Sur le châssis, donc sous la carrosserie que le pli soulève déjà (`fold.rs`).
+    let material = assets.lights.add(CarLightMaterial::new(LightKind::Halo, 0.0).on_body());
     let local = to_model.transform_point3(center + Vec3::new(0.0, 0.0, outward));
     let entity = commands
         .spawn((
@@ -147,7 +146,9 @@ pub(super) fn spawn_lights(
     let size = scene.frame.bounds.size();
     let (front, back) = (scene.frame.bounds.min.z, scene.frame.bounds.max.z);
 
-    // Volumes lumineux des phares : un par optique, sur la carrosserie (ils ne suivent pas la suspension du modèle).
+    // Volumes lumineux des phares : un par optique, fils de la racine (ils ne suivent pas la suspension du modèle). Pas
+    // sous la carrosserie : longs de 28 m, ils se plient au vertex, et le déplacement rigide de la caisse (`fold.rs`) les
+    // soulèverait une seconde fois. La carrosserie est à l'identité hors du pli : la pose est la même qu'avant.
     let beam_mesh = assets.meshes.add(shapes::beam());
     let beam = light_material(assets, LightKind::Beam, 0.0);
     let (lamp_x, lamp_y) = (size.x * 0.32, size.y * 0.3);
@@ -159,7 +160,8 @@ pub(super) fn spawn_lights(
             Transform::from_xyz(sign * lamp_x, lamp_y, front - 0.04),
             Visibility::default(),
             WorldLayer,
-            ChildOf(scene.body),
+            CarPart,
+            ChildOf(scene.root),
         ));
     }
 

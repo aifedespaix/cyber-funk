@@ -98,6 +98,10 @@ impl Plugin for AtmospherePlugin {
                     systems::sync_scene_light::<crate::weather::MistMaterial>,
                     systems::sync_scene_light::<crate::weather::HazeMaterial>,
                     systems::sync_scene_light::<crate::weather::RainMaterial>,
+                    // Pli du monde, fin : drop, voiture, astres, panneaux, enseigne du DJ, graffitis holo.
+                    systems::sync_scene_light::<crate::dropfx::DropRingMaterial>,
+                    systems::sync_scene_light::<crate::dropfx::DropSparkMaterial>,
+                    systems::sync_scene_light::<crate::car::CarLightMaterial>,
                     systems::update_dust.run_if(resource_exists::<dust::DustRig>),
                 )
                     .in_set(CfSet::Present),

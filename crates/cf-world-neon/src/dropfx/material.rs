@@ -7,6 +7,10 @@
 //! | [`DropSparkMaterial`] | additif, carrés tournés vers la caméra, couleur par sommet | `PointsMaterial` |
 //!
 //! Aucun ne reçoit de lumière de la scène ni d'ombre, ni ne passe par le passage de profondeur ; aucun n'écrit la profondeur.
+//!
+//! Pli du monde (C9) : tous deux portent le bloc `SceneLight` (`@binding(9)`), dont seul `fold` est lu. L'onde prend le
+//! vertex standard plié (`fold_vertex.wesl`) sur un quad subdivisé (voir `rig`) : posée sur la route, elle passerait
+//! sinon sous la route pliée. La gerbe plie chaque carré dans son propre vertex.
 
 use bevy::asset::{Asset, Assets, Handle, uuid_handle};
 use bevy::material::AlphaMode;
@@ -21,7 +25,12 @@ const RING: Handle<Shader> = uuid_handle!("6d1c8a40-7b34-4e59-8f0a-2c9e5d7b1a60"
 const RING_SRC: &str = include_str!("../../../../assets/shaders/cf-world-neon/dropfx_ring.wesl");
 const RING_PATH: &str = "cf-world-neon/dropfx_ring.wesl";
 const SPARK: Handle<Shader> = uuid_handle!("6d1c8a41-7b34-4e59-8f0a-2c9e5d7b1a61");
-const SPARK_SRC: &str = include_str!("../../../../assets/shaders/cf-world-neon/dropfx_spark.wesl");
+/// `dropfx_spark.wesl` suivi de `atmosphere.wesl` : le bloc `SceneLight` et `atmo_fold` (pli du monde, C9).
+const SPARK_SRC: &str = concat!(
+    include_str!("../../../../assets/shaders/cf-world-neon/dropfx_spark.wesl"),
+    "\n",
+    include_str!("../../../../assets/shaders/cf-world-neon/atmosphere.wesl")
+);
 const SPARK_PATH: &str = "cf-world-neon/dropfx_spark.wesl";
 
 /// Demi-côté du quad d'une onde (m) : l'anneau de Sillage grandit jusqu'à 17 × 0,9 m de rayon, soit 15,3 m.
@@ -73,9 +82,18 @@ pub struct DropRingMaterial {
     /// Uniformes envoyés au shader.
     #[uniform(0)]
     pub params: RingParams,
+    /// Le bloc `SceneLight` (`atmosphere.wesl`) : seul `fold` est lu, par le vertex plié. Recopié par l'atmosphère.
+    #[uniform(9)]
+    pub scene: crate::atmosphere::SceneLightParams,
 }
 
+crate::atmosphere::systems::scene_lit!(DropRingMaterial, DropSparkMaterial);
+
 impl Material for DropRingMaterial {
+    fn vertex_shader() -> ShaderRef {
+        ShaderRef::Handle(crate::atmosphere::fold::FOLD_VERTEX_SHADER)
+    }
+
     fn fragment_shader() -> ShaderRef {
         ShaderRef::Handle(RING)
     }
@@ -103,9 +121,14 @@ impl Material for DropRingMaterial {
     }
 }
 
-/// Gerbe d'étincelles du drop : carrés additifs tournés vers la caméra, couleur par sommet. Sans uniforme.
+/// Gerbe d'étincelles du drop : carrés additifs tournés vers la caméra, couleur par sommet. Seul uniforme : le bloc
+/// `SceneLight`, pour le pli du monde (C9). Jamais réécrit hors de l'atmosphère.
 #[derive(Asset, TypePath, AsBindGroup, Debug, Clone, PartialEq, Default)]
-pub struct DropSparkMaterial {}
+pub struct DropSparkMaterial {
+    /// Le bloc `SceneLight` (`atmosphere.wesl`) : seul `fold` est lu. Recopié par l'atmosphère.
+    #[uniform(9)]
+    pub scene: crate::atmosphere::SceneLightParams,
+}
 
 impl Material for DropSparkMaterial {
     fn vertex_shader() -> ShaderRef {
@@ -143,6 +166,21 @@ impl Material for DropSparkMaterial {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn l_onde_et_la_gerbe_se_plient_avec_la_route() {
+        // C9 : l'onde prend le vertex standard plié, la gerbe plie chaque carré (bloc `SceneLight` au bout).
+        assert!(matches!(
+            DropRingMaterial::vertex_shader(),
+            ShaderRef::Handle(h) if h == crate::atmosphere::fold::FOLD_VERTEX_SHADER
+        ));
+        assert!(SPARK_SRC.ends_with(crate::atmosphere::ATMOSPHERE_WESL));
+        assert_eq!(
+            SPARK_SRC.matches("position_world_to_clip(").count(),
+            SPARK_SRC.matches("position_world_to_clip(atmo_fold(").count()
+        );
+        assert!(SPARK_SRC.contains("position_world_to_clip(atmo_fold("));
+    }
 
     #[test]
     fn l_anneau_de_depart_et_d_arrivee_tient_dans_le_quad() {

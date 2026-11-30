@@ -134,3 +134,26 @@ fn les_subdivisions_gardent_des_aretes_sous_le_pas() {
     }
     assert_eq!(fold_subdivisions(0.0), 0);
 }
+
+#[test]
+fn l_onde_du_drop_pliee_reste_sur_la_route() {
+    use bevy::prelude::{Quat, Transform};
+    // L'onde est posée sur la route au point du drop (la voiture, 14 m devant la caméra), carré de 32 m couché.
+    let lay = Transform::from_rotation(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2))
+        .with_scale(Vec3::new(crate::dropfx::material::RING_HALF_M * 2.0, crate::dropfx::material::RING_HALF_M * 2.0, 1.0));
+    let at = Vec3::new(0.0, -7.0, -14.0);
+    let gap = worst_gap(&crate::dropfx::rig::ring_mesh().transformed_by(lay), at, f32::INFINITY);
+    assert!(gap < 0.01, "onde subdivisée : {gap} m");
+    // Le carré de quatre coins d'avant : sa corde passait sous la route pliée.
+    let flat = bevy::prelude::Rectangle::new(1.0, 1.0).mesh().build().transformed_by(lay);
+    assert!(worst_gap(&flat, at, f32::INFINITY) > 0.03);
+}
+
+#[test]
+fn la_flaque_des_phares_pliee_reste_sur_la_route() {
+    use crate::car::shapes::{POOL_DEPTH_M, POOL_WIDTH_M, pool};
+    // Flaque posée à 4 cm de la chaussée, devant la voiture (elle-même à 14 m de la caméra).
+    let at = Vec3::new(0.0, -7.0 + 0.04, -14.0 - 3.5);
+    let gap = worst_gap(&pool(POOL_WIDTH_M, POOL_DEPTH_M, -1.0), at, f32::INFINITY);
+    assert!(gap < 0.01, "flaque : {gap} m");
+}

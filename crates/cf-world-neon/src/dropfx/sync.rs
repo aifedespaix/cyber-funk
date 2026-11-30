@@ -14,6 +14,7 @@ use super::DropFx;
 use super::material::{DropRingMaterial, RING_HALF_M, RingParams};
 use super::rig::{DropPiece, DropRig};
 use super::ring::{CYCLE_LEN, PARTICLES};
+use crate::atmosphere::systems::kept_scene;
 
 /// Marge de l'`Aabb` de la gerbe (m) : un demi-côté d'étincelle, arrondi largement.
 const SPARK_MARGIN_M: f32 = 0.5;
@@ -58,7 +59,9 @@ pub(super) fn sync_dropfx(
                     transform.scale = Vec3::new(RING_HALF_M * 2.0, RING_HALF_M * 2.0, 1.0);
                     let tint = fx.cycle()[ring.tint % CYCLE_LEN];
                     let params = RingParams::new(tint, level, ring.scale());
-                    write(&mut rings, &rig.rings[i], DropRingMaterial { params });
+                    // Le bloc `SceneLight` (pli du monde) est repris : `write` remplace tout le matériau.
+                    let scene = kept_scene(&rings, &rig.rings[i]);
+                    write(&mut rings, &rig.rings[i], DropRingMaterial { params, scene });
                     true
                 }
             }

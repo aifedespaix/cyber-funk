@@ -60,6 +60,19 @@ pub fn sparks_mesh() -> Mesh {
         .with_inserted_indices(Indices::U32(indices))
 }
 
+/// Cases d'une onde par côté : 6 × 6 cases de 5,3 m. Le pli se fait aux sommets ; à ce pas, le maillage plié s'écarte de
+/// la route pliée de moins d'un centimètre, diagonales comprises (l'onde est à 6 cm de la chaussée).
+const RING_CELLS: u32 = 6;
+
+/// Le maillage d'une onde : le carré unité du plan XY (comme `Rectangle`), subdivisé pour le pli du monde (C9).
+#[must_use]
+pub fn ring_mesh() -> Mesh {
+    Plane3d::new(Vec3::Z, Vec2::splat(0.5))
+        .mesh()
+        .subdivisions(RING_CELLS - 1)
+        .build()
+}
+
 /// Crée le pool d'entités, une fois, au démarrage. Tout est caché ; `sync` montre ce qui vit.
 pub(super) fn spawn_dropfx(
     mut commands: Commands,
@@ -67,7 +80,7 @@ pub(super) fn spawn_dropfx(
     mut ring_materials: ResMut<Assets<DropRingMaterial>>,
     mut spark_materials: ResMut<Assets<DropSparkMaterial>>,
 ) {
-    let quad = meshes.add(Rectangle::new(1.0, 1.0).mesh().build());
+    let quad = meshes.add(ring_mesh());
     let rings = std::array::from_fn::<_, RINGS, _>(|i| {
         let handle = ring_materials.add(DropRingMaterial::default());
         commands.spawn((

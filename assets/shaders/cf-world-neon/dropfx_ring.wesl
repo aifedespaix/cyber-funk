@@ -6,6 +6,10 @@
 // `level` est un niveau **accordé** (voir `dropfx/safety.rs`) : jamais plus que le plafond de la voie de flashs, nul quand les
 // flashs sont coupés. Bevy mélange `AlphaMode::Add` en alpha prémultiplié : couleur déjà multipliée, alpha nul.
 
+//
+// Pli du monde (C9) : le vertex est `fold_vertex.wesl` (le vertex standard plié), sur un quad de 6 × 6 cases (arêtes de
+// 5,3 m, `dropfx::rig::ring_mesh`) ; `in.uv` est celui du maillage, le motif ne change pas.
+
 import bevy_pbr::render::forward_io::VertexOutput;
 
 // Même ordre de champs que `RingParams` (Rust, `ShaderType`).

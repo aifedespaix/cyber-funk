@@ -19,6 +19,9 @@ pub const BEAM_DIP_RAD: f32 = 0.055;
 pub const POOL_WIDTH_M: f32 = 7.0;
 /// Profondeur de la flaque de lumière devant la voiture, m (`POOL_DEPTH`).
 pub const POOL_DEPTH_M: f32 = 22.0;
+/// Longueur maximale d'une rangée de flaque (m) : la diagonale d'une case de 7,5 × 7 m s'écarte de moins d'un centimètre
+/// de la route pliée au pli maximal (test `la_flaque_des_phares_pliee_reste_sur_la_route`).
+pub const POOL_ROW_M: f32 = 7.5;
 /// Segments autour du cône.
 const BEAM_SEGMENTS: u32 = 20;
 
@@ -66,20 +69,32 @@ pub fn beam() -> Mesh {
 /// Flaque de lumière : un rectangle posé sur la route (plan XZ), de `width` m de large, qui part de z = 0 et s'étend de
 /// `depth` m vers −Z (`direction` = −1, devant la voiture) ou vers +Z (+1, derrière). `uv.y` vaut 0 contre la voiture et
 /// 1 au bout de la flaque.
+///
+/// Pli du monde (C9) : la flaque est coupée en rangées d'au plus [`POOL_ROW_M`] en long. Pliée aux seuls sommets, une
+/// flaque de 22 m d'un seul tenant passerait plusieurs centimètres sous la route pliée, plus que sa hauteur (4 cm) moins
+/// l'écart de la route elle-même.
 #[must_use]
 pub fn pool(width: f32, depth: f32, direction: f32) -> Mesh {
     let h = width / 2.0;
     let z = direction.signum() * depth;
-    build(
-        vec![[-h, 0.0, 0.0], [h, 0.0, 0.0], [-h, 0.0, z], [h, 0.0, z]],
-        vec![[0.0, 1.0, 0.0]; 4],
-        vec![[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]],
-        if direction < 0.0 {
-            vec![0, 2, 1, 1, 2, 3]
-        } else {
-            vec![0, 1, 2, 1, 3, 2]
-        },
-    )
+    // Des dizaines de mètres au plus : la conversion ne déborde pas.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let rows = ((depth.abs() / POOL_ROW_M).ceil() as u32).max(1);
+    let mut positions = Vec::with_capacity(2 * (rows as usize + 1));
+    let mut uvs = Vec::with_capacity(positions.capacity());
+    let mut indices = Vec::with_capacity(6 * rows as usize);
+    for r in 0..=rows {
+        let t = r as f32 / rows as f32;
+        positions.extend([[-h, 0.0, z * t], [h, 0.0, z * t]]);
+        uvs.extend([[0.0, t], [1.0, t]]);
+    }
+    for r in 0..rows {
+        let (a, b, c, d) = (2 * r, 2 * r + 1, 2 * r + 2, 2 * r + 3);
+        // Même enroulement qu'avant la découpe : la face visible regarde vers le haut.
+        indices.extend(if direction < 0.0 { [a, c, b, b, c, d] } else { [a, b, c, b, d, c] });
+    }
+    let normals = vec![[0.0, 1.0, 0.0]; positions.len()];
+    build(positions, normals, uvs, indices)
 }
 
 /// Carré unité posé sur la route (plan XZ, centré) : l'échelle du nœud en fait une lueur ronde (`PlaneGeometry(1, 1)`

@@ -23,6 +23,7 @@ pub mod cabin;
 mod doc;
 pub mod double;
 pub mod effects;
+pub mod fold;
 pub mod frame;
 pub mod glass;
 pub mod glb;
@@ -49,6 +50,7 @@ pub mod trail;
 use bevy::pbr::PbrPlugin;
 use bevy::prelude::*;
 use bevy::shader::Shader;
+use bevy::transform::TransformSystems;
 use cf_render::{CfSet, ScenePalette, ThemeLibrary, WarmupAppExt, WorldSet};
 
 pub use glb::{CarModelError, Gltf};
@@ -194,6 +196,13 @@ impl Plugin for CarPlugin {
             .add_systems(
                 Update,
                 (effects::update_trail, effects::update_smoke, screens::update_screens).in_set(CfSet::Present),
+            )
+            // Pli du monde (C9) : la caisse est posée sur la route pliée, d'après la position rendue de la racine.
+            .add_systems(
+                PostUpdate,
+                fold::fold_car_bodies
+                    .after(WorldSet::Sync)
+                    .before(TransformSystems::Propagate),
             );
     }
 }

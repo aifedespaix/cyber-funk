@@ -2,6 +2,10 @@
 // vers la caméra, de côté fixe en mètres. Les quatre sommets d'une étincelle sont à son centre (relatif au point du drop, qui
 // est la position de l'entité) ; le vertex shader les écarte selon les axes de la vue. La couleur, éclat accordé compris, est
 // portée par le sommet.
+//
+// Pli du monde (C9) : `atmosphere.wesl` est ajouté au bout (bloc `SceneLight` à `@binding(9)`) et chaque coin passe par
+// `atmo_fold` : la gerbe jaillit de la voiture posée sur la route pliée. Le carré fait 18 cm : le plier par coin ou par
+// centre revient au même.
 
 import bevy_pbr::render::mesh_view_bindings::view;
 import bevy_pbr::render::mesh_functions::get_world_from_local;
@@ -30,7 +34,7 @@ fn vertex(v: SparkVertex) -> SparkVarying {
     let up = view.world_from_view[1].xyz;
     let c = (v.corner * 2.0 - 1.0) * HALF_M;
     var out: SparkVarying;
-    out.clip = position_world_to_clip(center + right * c.x + up * c.y);
+    out.clip = position_world_to_clip(atmo_fold(center + right * c.x + up * c.y, view.world_from_view));
     out.color = v.color.rgb;
     return out;
 }
