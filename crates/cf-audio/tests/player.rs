@@ -322,8 +322,20 @@ fn reordering_the_list_keeps_playing_the_same_track_at_the_same_position() {
         "la position est conservée : {}",
         state.position_frames
     );
+    // Le saut repasse le rendu en amorçage : silence tant que le décodeur n'a pas repris assez d'avance (quelques
+    // blocs sur une machine chargée), puis fondu d'entrée. On attend donc le retour du son au lieu de le supposer
+    // revenu à une trame fixe ; ce qui compte, c'est que ce soit t0 (0,1) et pas t1 ou t2.
+    let mut resumed = false;
+    for _ in 0..2_000 {
+        if pull_left(&mut driver, 128, 128).last().is_some_and(|&s| approx(s, 0.1)) {
+            resumed = true;
+            break;
+        }
+        sleep(Duration::from_millis(1));
+    }
+    assert!(resumed, "le son reprend après le changement de liste");
     let after = pull_left(&mut driver, 1_000, 500);
-    assert!(approx(after[999], 0.1), "t0 joue toujours : {}", after[999]);
+    assert!(after.iter().all(|&s| approx(s, 0.1)), "t0 joue toujours, à plein niveau");
     assert_eq!(player.tracks()[2].path, paths[0]);
     std::fs::remove_dir_all(&dir).unwrap();
 }
