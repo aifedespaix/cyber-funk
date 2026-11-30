@@ -51,8 +51,13 @@ Proptest de greffe B04 corrigé. Détail : `docs/REVUE-C5-C7.md`. Gain réel en 
 
 **Bug C9 corrigé** : depuis C9, la route disparaissait quand le monde se pliait (plan de 4 coins plié en corde à 85 m).
 Route, brume et voiles subdivisés (≤ 15 m), passe de profondeur pliée, faisceaux, traînées du trafic, pluie pliés.
-Ciel volontairement non plié (à l'infini). Captures `docs/captures/C9/08` à `12`. Reste : voiture et phares, anneaux
-et étincelles de drop, météores, panneaux du trafic, lettres DJ, graffitis hologrammes.
+Ciel volontairement non plié (à l'infini). Captures `docs/captures/C9/08` à `12`.
+
+Suite (df59700 à d3d815a) : anneaux et gerbe du drop, astres, panneaux du trafic (grille 3 × 3) et graffitis holo
+sont pliés au vertex. La voiture, l'enseigne et le portique du DJ sont posés sur le monde plié par un déplacement
+rigide (`atmosphere::rigid`). Les cônes des faisceaux sont découpés en 8 tranches. L'agent a été coupé par la limite
+d'usage avant les captures : tout a été revérifié ensuite (fmt, clippy, 2 768 tests verts). Ces objets ne sont pas
+encore vérifiés à l'image, seulement par les tests.
 
 ## Plan visuel C1-C9 : terminé
 

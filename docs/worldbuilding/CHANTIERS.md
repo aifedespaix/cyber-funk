@@ -359,6 +359,43 @@ Ordre : R1 → R2 → C5+C6 → C7 → C9 → C8 (C8 selon le concept).
 Une entrée par session, la plus récente en haut : date, chantier, ce qui est fait, décisions prises, critères
 non tenus et pourquoi, point de reprise si le chantier reste 🟨.
 
+### 2026-11-30 · Pli du monde : derniers objets · ✅
+
+Commits df59700, 6c3a5cc, d3d815a. L'agent a été coupé par la limite d'usage pendant qu'il préparait les captures.
+Le journal a été écrit après coup, une fois tout revérifié : `cargo fmt`, `cargo clippy --workspace --all-targets
+--all-features -D warnings` et `cargo test --workspace` (2 768 tests, 0 échec, toolchain stable 1.100.1) sont verts.
+
+**Fait**
+- **Drop** : anneaux (`dropfx_ring.wesl`, quad découpé en 6 × 6, `RING_CELLS`) et gerbe (`dropfx_spark.wesl`)
+  passent par `atmo_fold`. Test `l_onde_du_drop_pliee_reste_sur_la_route`.
+- **Voiture et objets compacts en `StandardMaterial`** : un déplacement rigide est calculé sur le CPU
+  (`atmosphere::rigid`, composant pivot `FoldBody`) au lieu d'un vertex plié. Envelopper chaque `StandardMaterial`
+  aurait ajouté trois familles de pipelines à préchauffer.
+  - Voiture : `FoldBody::LYING` (translation, pente et enroulement). Ses roues restent à quelques millimètres de la
+    route pliée (`la_caisse_rigide_epouse_la_route_pliee`).
+  - Enseigne et portique du DJ : `FoldBody::STANDING` (translation et enroulement, sans pente, pour qu'ils ne
+    basculent pas en arrière), test `une_enseigne_debout_monte_sans_basculer`.
+  - Les lettres, le pilote et les feux suivent le pivot. `car_light` ne se plie pas une seconde fois sous le pivot
+    (`params.z`), mais la flaque des phares au sol est pliée (`la_flaque_des_phares_pliee_reste_sur_la_route`).
+- **Astres** : surface, débris et effets (`meteor_*`) sont pliés. Les effets utilisent un quad de 16 × 16 cases
+  (`FX_CELLS`, `atmosphere::fold::fold_quad`, mêmes UV et même sens que `Rectangle`).
+- **Panneaux du trafic** : une grille de 3 × 3 cases par panneau (`PANEL_CELLS`) au lieu d'un quad. Sur une face de
+  tour, l'écart est d'au plus 5 cm.
+- **Graffitis hologrammes** : ils passent par le vertex plié.
+- **Cônes des faisceaux** : découpés en 8 tranches (`CONE_SLICES`), soit 189 sommets au lieu de 42, dans un maillage
+  partagé. Au milieu d'un faisceau de 60 m, l'écart passe de 18 cm à moins de 3 mm (`un_faisceau_long_tranche_suit_le_pli`).
+
+**Non vérifié à l'image** : aucune capture de ces objets pliés. La voiture, le drop, les astres, le trafic et
+l'enseigne du DJ n'apparaissent pas pliés dans les scènes de démo existantes. Ils ne sont vérifiés que par les
+tests de formule et de source.
+
+**Reste**
+- L'aurore (panneau de 1 100 m) découpée en 3 × 3 s'écarte encore de quelques mètres sur ses 260 m de haut. C'est
+  peu visible derrière la brume, mais il faudrait plus de cases si elle se voit pliée.
+- Coude à `z_max` (voir l'entrée précédente).
+- Captures à faire : une scène `city_demo` qui force le pli maximal pendant un drop, avec du trafic.
+- Le ciel reste plat, volontairement.
+
 ### 2026-11-30 · Pli du monde : éléments restants · ✅
 
 **Constat de départ** : la route **ne se dessinait plus du tout** dès que le monde se pliait, depuis C9. Son maillage
