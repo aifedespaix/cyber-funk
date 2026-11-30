@@ -47,6 +47,13 @@ Arches restées cachées (mais solides) après la sortie du tube : corrigé. `re
 (8 tronçons par passe, plus proche d'abord). `debug_assert!` qui pouvait faire paniquer un build debug en show : retiré.
 Proptest de greffe B04 corrigé. Détail : `docs/REVUE-C5-C7.md`. Gain réel en temps d'image non mesuré (pas d'écran).
 
+## Pli du monde, éléments restants (6fa01d4)
+
+**Bug C9 corrigé** : depuis C9, la route disparaissait quand le monde se pliait (plan de 4 coins plié en corde à 85 m).
+Route, brume et voiles subdivisés (≤ 15 m), passe de profondeur pliée, faisceaux, traînées du trafic, pluie pliés.
+Ciel volontairement non plié (à l'infini). Captures `docs/captures/C9/08` à `12`. Reste : voiture et phares, anneaux
+et étincelles de drop, météores, panneaux du trafic, lettres DJ, graffitis hologrammes.
+
 ## Plan visuel C1-C9 : terminé
 
 ## Reste à faire
