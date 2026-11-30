@@ -31,6 +31,7 @@ pub mod fold;
 pub mod formula;
 pub mod light;
 pub mod modulation;
+pub mod rigid;
 pub mod systems;
 
 use bevy::prelude::*;
@@ -40,6 +41,7 @@ use cf_render::{CfSet, WarmupAppExt};
 pub use dust::{Dust, DustMaterial, DustParams};
 pub use light::{ATMOSPHERE_WESL, FogReach, LightTuning, SceneLight, SceneLightParams, SceneLightUniform};
 pub use modulation::{FogModulation, FogState, FogTuning};
+pub use rigid::FoldBody;
 pub use systems::{AtmosphereLook, AtmosphereTuning, SceneLit};
 
 use crate::facade::FacadeMaterial;
@@ -98,13 +100,35 @@ impl Plugin for AtmospherePlugin {
                     systems::sync_scene_light::<crate::weather::MistMaterial>,
                     systems::sync_scene_light::<crate::weather::HazeMaterial>,
                     systems::sync_scene_light::<crate::weather::RainMaterial>,
-                    // Pli du monde, fin : drop, voiture, astres, panneaux, enseigne du DJ, graffitis holo.
-                    systems::sync_scene_light::<crate::dropfx::DropRingMaterial>,
-                    systems::sync_scene_light::<crate::dropfx::DropSparkMaterial>,
-                    systems::sync_scene_light::<crate::car::CarLightMaterial>,
                     systems::update_dust.run_if(resource_exists::<dust::DustRig>),
                 )
                     .in_set(CfSet::Present),
+            )
+            .add_systems(
+                Update,
+                (
+                    // Pli du monde, fin : drop, lumières de la voiture, astres, panneaux du trafic, graffitis holo.
+                    // L'enseigne et le portique du DJ suivent par `rigid::fold_bodies`.
+                    systems::sync_scene_light::<crate::dropfx::DropRingMaterial>,
+                    systems::sync_scene_light::<crate::dropfx::DropSparkMaterial>,
+                    systems::sync_scene_light::<crate::car::CarLightMaterial>,
+                    systems::sync_scene_light::<crate::meteors::material::MeteorSurfaceMaterial>,
+                    systems::sync_scene_light::<crate::meteors::material::MeteorFxMaterial>,
+                    systems::sync_scene_light::<crate::meteors::material::MeteorDebrisMaterial>,
+                    systems::sync_scene_light::<crate::traffic::render::PanelMaterial>,
+                    systems::sync_scene_light::<crate::traffic::render::HoloMaterial>,
+
+                    systems::sync_scene_light::<crate::graffiti::holo_material::HoloMaterial>,
+                )
+                    .in_set(CfSet::Present),
+            )
+            // Les objets en `StandardMaterial` (voiture, enseigne et portique du DJ) sont posés sur le monde plié par
+            // un déplacement rigide (`rigid.rs`), d'après la position rendue de leur racine.
+            .add_systems(
+                PostUpdate,
+                rigid::fold_bodies
+                    .after(cf_render::WorldSet::Sync)
+                    .before(TransformSystems::Propagate),
             );
     }
 }

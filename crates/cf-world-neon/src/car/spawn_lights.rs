@@ -118,7 +118,7 @@ fn halo(
     (center, outward, size, name): (Vec3, f32, f32, &str),
 ) -> HaloRig {
     let to_model: Mat4 = scene.frame.to_car.to_matrix().inverse();
-    // Sur le châssis, donc sous la carrosserie que le pli soulève déjà (`fold.rs`).
+    // Sur le châssis, donc sous la carrosserie que le pli soulève déjà (`atmosphere::rigid`).
     let material = assets.lights.add(CarLightMaterial::new(LightKind::Halo, 0.0).on_body());
     let local = to_model.transform_point3(center + Vec3::new(0.0, 0.0, outward));
     let entity = commands
@@ -147,7 +147,7 @@ pub(super) fn spawn_lights(
     let (front, back) = (scene.frame.bounds.min.z, scene.frame.bounds.max.z);
 
     // Volumes lumineux des phares : un par optique, fils de la racine (ils ne suivent pas la suspension du modèle). Pas
-    // sous la carrosserie : longs de 28 m, ils se plient au vertex, et le déplacement rigide de la caisse (`fold.rs`) les
+    // sous la carrosserie : longs de 28 m, ils se plient au vertex, et le déplacement rigide de la caisse les
     // soulèverait une seconde fois. La carrosserie est à l'identité hors du pli : la pose est la même qu'avant.
     let beam_mesh = assets.meshes.add(shapes::beam());
     let beam = light_material(assets, LightKind::Beam, 0.0);

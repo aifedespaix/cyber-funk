@@ -3,6 +3,10 @@
 //!
 //! Un matériau par pièce du pool (douze projecteurs, deux pièces) : les uniformes sont réécrits en place, aucune allocation.
 //! L'atlas holographique est partagé.
+//!
+//! Pli du monde (C9) : le matériau porte le bloc `SceneLight` (`@binding(9)`), dont seul `fold` est lu, et prend le vertex
+//! standard plié (`fold_vertex.wesl`) : le projecteur reste accroché à la façade pliée. Barre (20 m au plus) et panneau
+//! restent des pièces de quelques mètres, que le pli aux seuls sommets suit au centimètre.
 
 use bevy::asset::{Asset, Handle, uuid_handle};
 use bevy::material::AlphaMode;
@@ -47,9 +51,18 @@ pub struct HoloMaterial {
     #[texture(1, dimension = "2d_array")]
     #[sampler(2)]
     pub atlas: Option<Handle<Image>>,
+    /// Le bloc `SceneLight` (`atmosphere.wesl`) : seul `fold` est lu, par le vertex plié. Recopié par l'atmosphère.
+    #[uniform(9)]
+    pub scene: crate::atmosphere::SceneLightParams,
 }
 
+crate::atmosphere::systems::scene_lit!(HoloMaterial);
+
 impl Material for HoloMaterial {
+    fn vertex_shader() -> ShaderRef {
+        ShaderRef::Handle(crate::atmosphere::fold::FOLD_VERTEX_SHADER)
+    }
+
     fn fragment_shader() -> ShaderRef {
         ShaderRef::Handle(HOLO_SHADER)
     }

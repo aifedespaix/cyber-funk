@@ -25,6 +25,11 @@ use super::types::POOL;
 /// Demi-côté de l'`Aabb` du corps : 1,17 (bosselage) arrondi à 1,25.
 pub(super) const BODY_HALF_EXTENT: f32 = 1.25;
 
+/// Cases par côté du quad des lumières des astres (pli du monde, C9) : la plus grande, l'onde de choc, fait jusqu'à
+/// 300 m de côté ; à 16 cases de 19 m, l'enroulement latéral s'en écarte de moins de 2 cm, sous le flou d'une lumière
+/// additive. 289 sommets par quad, une vingtaine de quads.
+pub(super) const FX_CELLS: u32 = 16;
+
 /// Tout ce qui fait partie des astres : à interroger pour le compter ou le cacher en bloc.
 #[derive(Component, Debug, Default, Clone, Copy)]
 #[require(WorldLayer, AbsolutePosition)]
@@ -92,7 +97,7 @@ pub(super) struct MeteorMaterials<'w> {
 /// Crée le pool d'entités, une fois, au démarrage. Tout est caché ; `sync` montre ce qui vit.
 pub(super) fn spawn_meteors(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut materials: MeteorMaterials) {
     let sphere = meshes.add(Sphere::new(1.0).mesh().uv(28, 18));
-    let quad = meshes.add(Rectangle::new(1.0, 1.0).mesh().build());
+    let quad = meshes.add(crate::atmosphere::fold::fold_quad(FX_CELLS));
     let hidden = Visibility::Hidden;
 
     let body = std::array::from_fn::<_, POOL, _>(|i| {

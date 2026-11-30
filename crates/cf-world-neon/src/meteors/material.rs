@@ -10,6 +10,10 @@
 //!
 //! Les cinq lumières additives partagent un shader et un pipeline : le type de lumière est un champ de l'uniforme.
 //! Aucun matériau ne reçoit de lumière de la scène ni d'ombre, ni ne passe par le passage de profondeur.
+//!
+//! Pli du monde (C9) : les trois portent le bloc `SceneLight` (`@binding(9)`), dont seul `fold` est lu. La surface et les
+//! débris plient leurs sommets dans leur propre vertex ; les lumières prennent le vertex standard plié
+//! (`fold_vertex.wesl`) sur un quad découpé (`rig::FX_CELLS`) : une onde de 300 m de large s'enroulerait sinon en corde.
 
 use bevy::asset::{Asset, Assets, Handle, uuid_handle};
 use bevy::image::Image;
@@ -22,13 +26,21 @@ use bevy::render::render_resource::{AsBindGroup, RenderPipelineDescriptor, Shade
 use bevy::shader::{Shader, ShaderRef};
 
 const SURFACE: Handle<Shader> = uuid_handle!("6d1c8a20-7b34-4e59-8f0a-2c9e5d7b1a40");
-const SURFACE_SRC: &str = include_str!("../../../../assets/shaders/cf-world-neon/meteor_surface.wesl");
+const SURFACE_SRC: &str = concat!(
+    include_str!("../../../../assets/shaders/cf-world-neon/meteor_surface.wesl"),
+    "\n",
+    include_str!("../../../../assets/shaders/cf-world-neon/atmosphere.wesl")
+);
 const SURFACE_PATH: &str = "cf-world-neon/meteor_surface.wesl";
 const FX: Handle<Shader> = uuid_handle!("6d1c8a21-7b34-4e59-8f0a-2c9e5d7b1a41");
 const FX_SRC: &str = include_str!("../../../../assets/shaders/cf-world-neon/meteor_fx.wesl");
 const FX_PATH: &str = "cf-world-neon/meteor_fx.wesl";
 const DEBRIS: Handle<Shader> = uuid_handle!("6d1c8a22-7b34-4e59-8f0a-2c9e5d7b1a42");
-const DEBRIS_SRC: &str = include_str!("../../../../assets/shaders/cf-world-neon/meteor_debris.wesl");
+const DEBRIS_SRC: &str = concat!(
+    include_str!("../../../../assets/shaders/cf-world-neon/meteor_debris.wesl"),
+    "\n",
+    include_str!("../../../../assets/shaders/cf-world-neon/atmosphere.wesl")
+);
 const DEBRIS_PATH: &str = "cf-world-neon/meteor_debris.wesl";
 
 /// Enregistre les shaders des astres dans `Assets<Shader>`.
@@ -72,7 +84,12 @@ pub struct MeteorSurfaceMaterial {
     #[texture(1)]
     #[sampler(2)]
     pub map: Option<Handle<Image>>,
+    /// Le bloc `SceneLight` (`atmosphere.wesl`) : seul `fold` est lu. Recopié par l'atmosphère.
+    #[uniform(9)]
+    pub scene: crate::atmosphere::SceneLightParams,
 }
+
+crate::atmosphere::systems::scene_lit!(MeteorSurfaceMaterial, MeteorFxMaterial, MeteorDebrisMaterial);
 
 impl Material for MeteorSurfaceMaterial {
     fn vertex_shader() -> ShaderRef {
@@ -133,9 +150,16 @@ pub struct MeteorFxMaterial {
     /// Uniformes envoyés au shader.
     #[uniform(0)]
     pub params: FxParams,
+    /// Le bloc `SceneLight` (`atmosphere.wesl`) : seul `fold` est lu, par le vertex plié. Recopié par l'atmosphère.
+    #[uniform(9)]
+    pub scene: crate::atmosphere::SceneLightParams,
 }
 
 impl Material for MeteorFxMaterial {
+    fn vertex_shader() -> ShaderRef {
+        ShaderRef::Handle(crate::atmosphere::fold::FOLD_VERTEX_SHADER)
+    }
+
     fn fragment_shader() -> ShaderRef {
         ShaderRef::Handle(FX)
     }
@@ -167,9 +191,13 @@ impl Material for MeteorFxMaterial {
     }
 }
 
-/// Gerbe de débris : carrés additifs tournés vers la caméra, couleur par sommet. Sans uniforme.
+/// Gerbe de débris : carrés additifs tournés vers la caméra, couleur par sommet. Seul uniforme : le bloc `SceneLight`.
 #[derive(Asset, TypePath, AsBindGroup, Debug, Clone, PartialEq, Default)]
-pub struct MeteorDebrisMaterial {}
+pub struct MeteorDebrisMaterial {
+    /// Le bloc `SceneLight` (`atmosphere.wesl`) : seul `fold` est lu. Recopié par l'atmosphère.
+    #[uniform(9)]
+    pub scene: crate::atmosphere::SceneLightParams,
+}
 
 impl Material for MeteorDebrisMaterial {
     fn vertex_shader() -> ShaderRef {

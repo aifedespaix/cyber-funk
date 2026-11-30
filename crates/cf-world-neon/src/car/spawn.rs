@@ -233,8 +233,11 @@ pub fn spawn_car(
             .id()
     };
     let body = group("carrosserie", Transform::IDENTITY, root, commands);
-    // Le pli du monde pose la carrosserie sur la route pliée (`fold.rs`) : tout ce qui en descend est soulevé avec elle.
-    commands.entity(body).insert((CarPart, super::fold::CarBody));
+    // Le pli du monde pose la carrosserie sur la route pliée (`atmosphere::rigid`) : tout ce qui en descend est soulevé
+    // avec elle, pente comprise.
+    commands
+        .entity(body)
+        .insert((CarPart, crate::atmosphere::FoldBody::LYING));
     let holder = group("repère du modèle", frame.to_car, body, commands);
     let chassis = group("châssis", Transform::IDENTITY, holder, commands);
 

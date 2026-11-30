@@ -7,6 +7,10 @@
 //!
 //! Les deux se dessinent avec `traffic_panel.wesl`, qui choisit le motif par panneau. Les `Aabb` sont un volume centré sur
 //! la voiture, comme pour les points lumineux : jamais de `NoFrustumCulling`.
+//!
+//! Pli du monde (C9) : les deux matériaux portent le bloc `SceneLight` (`@binding(9)`) et le vertex passe par `atmo_fold`.
+//! Chaque panneau est une grille de [`PANEL_CELLS`] × [`PANEL_CELLS`] cases plutôt qu'un quad : l'aurore fait 1 100 m de
+//! large et les faces des tours une centaine de mètres de profondeur, et le pli ne courbe que ce qui a des sommets.
 
 use bevy::asset::{Asset, Assets, Handle, RenderAssetUsages, uuid_handle};
 use bevy::material::AlphaMode;
@@ -26,7 +30,12 @@ use crate::traffic::director::TrafficDirector;
 use crate::traffic::panels::{PANEL_CAPACITY, Panel};
 
 pub(super) const PANEL_SHADER: Handle<Shader> = uuid_handle!("3d71b8e4-9a05-4f62-b3c8-5e1a7f90d246");
-const PANEL_SOURCE: &str = include_str!("../../../../../assets/shaders/cf-world-neon/traffic_panel.wesl");
+/// `traffic_panel.wesl` suivi de `atmosphere.wesl` : le bloc `SceneLight` et `atmo_fold` (pli du monde, C9).
+const PANEL_SOURCE: &str = concat!(
+    include_str!("../../../../../assets/shaders/cf-world-neon/traffic_panel.wesl"),
+    "\n",
+    include_str!("../../../../../assets/shaders/cf-world-neon/atmosphere.wesl")
+);
 const PANEL_PATH: &str = "cf-world-neon/traffic_panel.wesl";
 /// Le temps du shader reboucle (s) : un `f32` garde la précision des motifs pendant des heures.
 const TIME_WRAP_S: f64 = 7_200.0;
@@ -104,7 +113,12 @@ macro_rules! panel_material {
             /// Uniformes envoyés au shader.
             #[uniform(0)]
             pub params: PanelParams,
+            /// Le bloc `SceneLight` (`atmosphere.wesl`) : seul `fold` est lu. Recopié par l'atmosphère.
+            #[uniform(9)]
+            pub scene: crate::atmosphere::SceneLightParams,
         }
+
+        crate::atmosphere::systems::scene_lit!($name);
 
         impl Material for $name {
             fn vertex_shader() -> ShaderRef {
@@ -160,17 +174,39 @@ pub struct TrafficPanelsSolid;
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct TrafficPanelsLight;
 
-/// Sommets d'un panneau : quatre coins, de −1 à 1 sur chaque axe.
-const CORNERS: [[f32; 2]; 4] = [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]];
+/// Cases d'un panneau par côté (pli du monde, C9). Le pli se fait aux sommets : une face de tour de 100 m de profondeur
+/// coupée en 3 s'écarte de la courbe d'au plus `κ_max·33²/8` = 5 cm, l'aurore (1 100 m) de quelques mètres sur ses
+/// 260 m de haut, contre 60 m en un seul quad. Seize sommets par panneau au lieu de quatre : les maillages restent de
+/// capacité fixe, réécrits sur place.
+pub const PANEL_CELLS: usize = 3;
+/// Sommets d'un panneau : une grille de `(PANEL_CELLS + 1)²` points.
+const PANEL_VERTICES: usize = (PANEL_CELLS + 1) * (PANEL_CELLS + 1);
+/// Indices d'un panneau : deux triangles par case.
+const PANEL_INDICES: usize = PANEL_CELLS * PANEL_CELLS * 6;
 
-/// Un maillage de panneaux : quatre sommets par panneau, dégénérés (de surface nulle) au départ.
+/// Le point `k` de la grille d'un panneau, de −1 à 1 sur chaque axe, ligne par ligne depuis le coin `(−1, −1)`.
+fn grid(k: usize) -> [f32; 2] {
+    let step = 2.0 / PANEL_CELLS as f32;
+    let (col, row) = (k % (PANEL_CELLS + 1), k / (PANEL_CELLS + 1));
+    [-1.0 + step * col as f32, -1.0 + step * row as f32]
+}
+
+/// Un maillage de panneaux : une grille de [`PANEL_VERTICES`] sommets par panneau, dégénérés (de surface nulle) au départ.
 #[must_use]
 pub fn panel_mesh() -> Mesh {
-    let n = PANEL_CAPACITY * 4;
-    let mut indices = Vec::with_capacity(PANEL_CAPACITY * 6);
+    let n = PANEL_CAPACITY * PANEL_VERTICES;
+    let mut indices = Vec::with_capacity(PANEL_CAPACITY * PANEL_INDICES);
+    let side = (PANEL_CELLS + 1) as u32;
     for i in 0..PANEL_CAPACITY as u32 {
-        let a = i * 4;
-        indices.extend_from_slice(&[a, a + 1, a + 2, a, a + 2, a + 3]);
+        let base = i * PANEL_VERTICES as u32;
+        for row in 0..PANEL_CELLS as u32 {
+            for col in 0..PANEL_CELLS as u32 {
+                let a = base + row * side + col;
+                let (b, c, d) = (a + 1, a + side + 1, a + side);
+                // Même sens que l'ancien quad (−1,−1) → (1,−1) → (1,1) → (−1,1).
+                indices.extend_from_slice(&[a, b, c, a, c, d]);
+            }
+        }
     }
     Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
         .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, vec![[0.0_f32; 3]; n])
@@ -194,32 +230,36 @@ pub fn write_panels(mesh: &mut Mesh, panels: &[Panel], previous: usize) -> usize
         match values {
             VertexAttributeValues::Float32x3(v) if attribute.id == Mesh::ATTRIBUTE_POSITION.id => {
                 for i in 0..touched {
-                    let corners = panels.get(i).map_or([[0.0; 3]; 4], corner_positions);
-                    v[i * 4..i * 4 + 4].copy_from_slice(&corners);
+                    let slot = &mut v[i * PANEL_VERTICES..(i + 1) * PANEL_VERTICES];
+                    match panels.get(i) {
+                        Some(panel) => write_grid(slot, panel),
+                        None => slot.fill([0.0; 3]),
+                    }
                 }
             }
             VertexAttributeValues::Float32x3(v) if attribute.id == Mesh::ATTRIBUTE_NORMAL.id => {
                 for (i, panel) in panels.iter().take(n).enumerate() {
-                    v[i * 4..i * 4 + 4].fill(panel.normal().to_array());
+                    v[i * PANEL_VERTICES..(i + 1) * PANEL_VERTICES].fill(panel.normal().to_array());
                 }
             }
             VertexAttributeValues::Float32x2(v) if attribute.id == Mesh::ATTRIBUTE_UV_0.id => {
                 for i in 0..n {
-                    for (k, corner) in CORNERS.iter().enumerate() {
-                        v[i * 4 + k] = [f32::midpoint(corner[0], 1.0), f32::midpoint(corner[1], 1.0)];
+                    for k in 0..PANEL_VERTICES {
+                        let [cu, cv] = grid(k);
+                        v[i * PANEL_VERTICES + k] = [f32::midpoint(cu, 1.0), f32::midpoint(cv, 1.0)];
                     }
                 }
             }
             VertexAttributeValues::Float32x2(v) if attribute.id == Mesh::ATTRIBUTE_UV_1.id => {
                 for (i, panel) in panels.iter().take(n).enumerate() {
                     let (w, h) = panel.size();
-                    v[i * 4..i * 4 + 4].fill([w, h]);
+                    v[i * PANEL_VERTICES..(i + 1) * PANEL_VERTICES].fill([w, h]);
                 }
             }
             VertexAttributeValues::Float32x4(v) if attribute.id == Mesh::ATTRIBUTE_COLOR.id => {
                 for (i, panel) in panels.iter().take(n).enumerate() {
                     let [r, g, b] = panel.color;
-                    v[i * 4..i * 4 + 4].fill([r, g, b, panel.kind_param]);
+                    v[i * PANEL_VERTICES..(i + 1) * PANEL_VERTICES].fill([r, g, b, panel.kind_param]);
                 }
             }
             _ => {}
@@ -228,9 +268,12 @@ pub fn write_panels(mesh: &mut Mesh, panels: &[Panel], previous: usize) -> usize
     n
 }
 
-/// Les quatre coins d'un panneau.
-fn corner_positions(panel: &Panel) -> [[f32; 3]; 4] {
-    CORNERS.map(|[cu, cv]| (panel.center + panel.u * cu + panel.v * cv).to_array())
+/// Les points de la grille d'un panneau.
+fn write_grid(slot: &mut [[f32; 3]], panel: &Panel) {
+    for (k, point) in slot.iter_mut().enumerate() {
+        let [cu, cv] = grid(k);
+        *point = (panel.center + panel.u * cu + panel.v * cv).to_array();
+    }
 }
 
 /// `CfSet::Present` : réécrit les maillages des panneaux, les centre sur la voiture et les cache quand il n'y a rien à
@@ -322,24 +365,44 @@ mod tests {
         let mut mesh = panel_mesh();
         assert_eq!(write_panels(&mut mesh, panels.light(), 0), 1);
         let positions = floats(&mesh, &Mesh::ATTRIBUTE_POSITION);
-        // Premier coin : centre − u − v, relatif à l'origine de l'image.
+        // Premier coin : centre − u − v, relatif à l'origine de l'image ; dernier : centre + u + v.
         assert_eq!(&positions[0..3], &[10.0, -50.0, -140.0]);
-        assert_eq!(&positions[6..9], &[10.0, 150.0, -60.0]);
+        let last = (PANEL_VERTICES - 1) * 3;
+        assert_eq!(&positions[last..last + 3], &[10.0, 150.0, -60.0]);
+        // Un point intérieur de la grille : à un tiers de chaque axe (pli du monde, C9).
+        let inner = (PANEL_CELLS + 2) * 3;
+        assert!((positions[inner + 1] - (-50.0 + 200.0 / 3.0)).abs() < 1e-3);
+        assert!((positions[inner + 2] - (-140.0 + 80.0 / 3.0)).abs() < 1e-3);
         assert_eq!(&floats(&mesh, &Mesh::ATTRIBUTE_UV_1)[0..2], &[80.0, 200.0]);
         let colors = floats(&mesh, &Mesh::ATTRIBUTE_COLOR);
         assert_eq!(&colors[0..3], &[1.0, 0.5, 0.0]);
         assert!((colors[3] - (PanelKind::Rails as u32 as f32 + 0.5)).abs() < 1e-6);
-        // Le panneau disparaît à l'image suivante : ses quatre coins se rejoignent, il n'a plus de surface.
+        // Le panneau disparaît à l'image suivante : tous ses sommets se rejoignent, il n'a plus de surface.
         assert_eq!(write_panels(&mut mesh, &[], 1), 0);
         let positions = floats(&mesh, &Mesh::ATTRIBUTE_POSITION);
-        assert!(positions[0..12].iter().all(|v| v.abs() < f32::EPSILON));
+        assert!(positions[0..PANEL_VERTICES * 3].iter().all(|v| v.abs() < f32::EPSILON));
     }
 
     #[test]
     fn le_maillage_a_la_capacite_des_panneaux() {
         let mesh = panel_mesh();
-        assert_eq!(mesh.count_vertices(), PANEL_CAPACITY * 4);
-        assert_eq!(mesh.indices().map(Indices::len), Some(PANEL_CAPACITY * 6));
+        assert_eq!(mesh.count_vertices(), PANEL_CAPACITY * PANEL_VERTICES);
+        assert_eq!(mesh.indices().map(Indices::len), Some(PANEL_CAPACITY * PANEL_INDICES));
+    }
+
+    #[test]
+    fn les_panneaux_se_plient_avec_la_route() {
+        // C9 : bloc `SceneLight` au bout, chaque sommet passe par `atmo_fold`.
+        assert!(PANEL_SOURCE.ends_with(crate::atmosphere::ATMOSPHERE_WESL));
+        assert_eq!(
+            PANEL_SOURCE.matches("position_world_to_clip(").count(),
+            PANEL_SOURCE.matches("position_world_to_clip(atmo_fold(").count()
+        );
+        assert!(PANEL_SOURCE.contains("position_world_to_clip(atmo_fold("));
+        // Les cases de la grille restent sous 40 m pour une face de tour : 5 cm d'écart au pli maximal au plus.
+        let kappa = cf_render::culling::FoldTuning::default().kappa_max;
+        let cell = 120.0 / PANEL_CELLS as f32;
+        assert!(kappa * cell * cell / 8.0 < 0.1);
     }
 
     #[test]

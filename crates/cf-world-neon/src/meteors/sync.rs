@@ -19,6 +19,8 @@ use super::material::{FxKind, FxParams, MeteorFxMaterial, MeteorSurfaceMaterial,
 use super::rig::{MeteorMaterials, MeteorRig, Piece};
 use super::systems::Meteors;
 use super::types::{HEAT_COUNT, Meteor};
+use crate::atmosphere::SceneLit;
+use crate::atmosphere::systems::kept_scene;
 
 /// Marge de l'`Aabb` des débris (m) : un carré de 2,3 m de côté, diagonale comprise, déborde de son centre d'un peu moins.
 const DEBRIS_MARGIN_M: f32 = 2.0;
@@ -38,8 +40,10 @@ fn heat(palette: &ScenePalette) -> [[f32; 3]; HEAT_COUNT] {
     ]
 }
 
-/// Écrit un matériau seulement s'il a changé.
-fn write<M: Asset + PartialEq>(assets: &mut Assets<M>, handle: &Handle<M>, value: M) {
+/// Écrit un matériau seulement s'il a changé. Le bloc `SceneLight` (pli du monde) déjà en place est repris : `value`
+/// remplace tout le matériau, et seule l'atmosphère recopie le bloc.
+fn write<M: SceneLit + PartialEq>(assets: &mut Assets<M>, handle: &Handle<M>, mut value: M) {
+    value.set_scene_light(kept_scene(assets, handle));
     if assets.get(handle).is_some_and(|m| *m == value) {
         return;
     }
@@ -146,7 +150,11 @@ pub(super) fn sync_meteors(
                     let gain = if s.flash_granted { GRANTED_GAIN } else { UNGRANTED_GAIN };
                     let level = rise(s.age_s) * (1.0 - s.t()) * (1.0 - s.t()) * gain;
                     let params = FxParams::new(FxKind::Splash, heat[s.tint], level, 0.0);
-                    write(&mut materials.fx, &rig.splash[i], MeteorFxMaterial { params });
+                    write(
+                        &mut materials.fx,
+                        &rig.splash[i],
+                        MeteorFxMaterial { params, ..default() },
+                    );
                     true
                 }
             }
@@ -160,7 +168,11 @@ pub(super) fn sync_meteors(
                     transform.rotation = billboard(from_eye(eye, b.at));
                     transform.scale = Vec3::splat(b.flash_scale());
                     let params = FxParams::new(FxKind::Flash, heat[b.tint], flash_level, 0.0);
-                    write(&mut materials.fx, &rig.flash[i], MeteorFxMaterial { params });
+                    write(
+                        &mut materials.fx,
+                        &rig.flash[i],
+                        MeteorFxMaterial { params, ..default() },
+                    );
                     true
                 }
             }
@@ -175,7 +187,11 @@ pub(super) fn sync_meteors(
                     let gain = if b.flash_granted { GRANTED_GAIN } else { UNGRANTED_GAIN };
                     let level = b.shock_fade() * b.attack() * gain;
                     let params = FxParams::new(FxKind::Shock, heat[b.tint], level, b.shock_radius());
-                    write(&mut materials.fx, &rig.shock[i], MeteorFxMaterial { params });
+                    write(
+                        &mut materials.fx,
+                        &rig.shock[i],
+                        MeteorFxMaterial { params, ..default() },
+                    );
                     true
                 }
             }
@@ -233,6 +249,7 @@ fn body(
                 seed: Vec4::new(m.seed, 0.0, 0.0, 0.0),
             },
             map,
+            ..default()
         },
     );
     true
@@ -259,14 +276,22 @@ fn trail_or_glow(
             transform.rotation = rotation;
             transform.scale = scale;
             let params = FxParams::new(FxKind::Trail, heat[m.tint], level, 0.0);
-            write(&mut materials.fx, &rig.trail[i], MeteorFxMaterial { params });
+            write(
+                &mut materials.fx,
+                &rig.trail[i],
+                MeteorFxMaterial { params, ..default() },
+            );
         }
         Piece::Glow(i) => {
             absolute.set_if_neq(AbsolutePosition(m.position));
             transform.rotation = billboard(-to_camera);
             transform.scale = Vec3::splat(m.radius * 6.5);
             let params = FxParams::new(FxKind::Glow, heat[m.tint], level, 0.0);
-            write(&mut materials.fx, &rig.glow[i], MeteorFxMaterial { params });
+            write(
+                &mut materials.fx,
+                &rig.glow[i],
+                MeteorFxMaterial { params, ..default() },
+            );
         }
         _ => return false,
     }

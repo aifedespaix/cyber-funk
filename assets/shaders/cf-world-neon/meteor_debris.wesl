@@ -3,6 +3,9 @@
 // Portage des `Points` de `engine/meteor-blast.ts` (`size: 4`, `sizeAttenuation`, couleurs par sommet). Les quatre sommets
 // d'un débris sont à son centre (relatif au point d'impact, qui est la position de l'entité) ; le vertex shader les écarte
 // selon les axes de la vue. La couleur est portée par le sommet : teinte de chaleur × niveau d'incandescence.
+//
+// Pli du monde (C9) : `atmosphere.wesl` est ajouté au bout (bloc `SceneLight` à `@binding(9)`) et chaque coin passe par
+// `atmo_fold`, comme l'astre qui explose.
 
 import bevy_pbr::render::mesh_view_bindings::view;
 import bevy_pbr::render::mesh_functions::get_world_from_local;
@@ -31,7 +34,7 @@ fn vertex(v: DebrisVertex) -> DebrisVarying {
     let up = view.world_from_view[1].xyz;
     let c = (v.corner * 2.0 - 1.0) * HALF_M;
     var out: DebrisVarying;
-    out.clip = position_world_to_clip(center + right * c.x + up * c.y);
+    out.clip = position_world_to_clip(atmo_fold(center + right * c.x + up * c.y, view.world_from_view));
     out.color = v.color.rgb;
     return out;
 }

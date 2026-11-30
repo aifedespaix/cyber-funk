@@ -2,6 +2,9 @@
 //
 // Portage de `surfaceMaterial` (`engine/meteor-materials.ts`), mêmes constantes. Le vertex shader bosselle la sphère : un
 // bloc irrégulier, jusqu'à 17 % au-delà du rayon (l'`Aabb` de l'entité en tient compte).
+//
+// Pli du monde (C9) : `atmosphere.wesl` est ajouté au bout (bloc `SceneLight` à `@binding(9)`) et le sommet passe par
+// `atmo_fold` : l'astre tombe sur la ville pliée, pas sur la ville à plat. `out.world` reste d'avant le pli.
 
 import bevy_pbr::render::mesh_functions::get_world_from_local;
 import bevy_pbr::render::mesh_view_bindings::view;
@@ -47,7 +50,7 @@ fn vertex(v: SurfaceVertex) -> SurfaceVarying {
     let world_from_local = get_world_from_local(v.instance_index);
     let world = world_from_local * vec4<f32>(p, 1.0);
     var out: SurfaceVarying;
-    out.clip = position_world_to_clip(world.xyz);
+    out.clip = position_world_to_clip(atmo_fold(world.xyz, view.world_from_view));
     out.uv = v.uv;
     out.normal = normalize((world_from_local * vec4<f32>(v.normal, 0.0)).xyz);
     out.world = world.xyz;

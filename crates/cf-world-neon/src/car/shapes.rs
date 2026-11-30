@@ -91,7 +91,11 @@ pub fn pool(width: f32, depth: f32, direction: f32) -> Mesh {
     for r in 0..rows {
         let (a, b, c, d) = (2 * r, 2 * r + 1, 2 * r + 2, 2 * r + 3);
         // Même enroulement qu'avant la découpe : la face visible regarde vers le haut.
-        indices.extend(if direction < 0.0 { [a, c, b, b, c, d] } else { [a, b, c, b, d, c] });
+        indices.extend(if direction < 0.0 {
+            [a, c, b, b, c, d]
+        } else {
+            [a, b, c, b, d, c]
+        });
     }
     let normals = vec![[0.0, 1.0, 0.0]; positions.len()];
     build(positions, normals, uvs, indices)

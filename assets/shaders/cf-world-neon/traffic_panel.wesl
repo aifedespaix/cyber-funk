@@ -23,6 +23,9 @@
 // Lumière additive : `AlphaMode::Add` de Bevy mélange `src + (1 - src.a) × dst` (alpha prémultiplié), donc les motifs
 // additifs rendent `rgb × alpha` avec un alpha de 0 (voir `traffic_trail.wesl`).
 
+// Pli du monde (C9) : `atmosphere.wesl` est ajouté au bout (bloc `SceneLight` à `@binding(9)`) et le sommet passe par
+// `atmo_fold` ; chaque panneau est une grille de 3 × 3 cases (`PANEL_CELLS`). `out.world` reste d'avant le pli.
+
 import bevy_pbr::render::mesh_view_bindings::view;
 import bevy_pbr::render::mesh_functions::get_world_from_local;
 import bevy_pbr::render::view_transformations::position_world_to_clip;
@@ -115,7 +118,7 @@ fn vertex(v: Vertex) -> VertexOut {
     var out: VertexOut;
     let model = get_world_from_local(v.instance_index);
     let world = model * vec4<f32>(v.position, 1.0);
-    out.clip = position_world_to_clip(world.xyz);
+    out.clip = position_world_to_clip(atmo_fold(world.xyz, view.world_from_view));
     out.uv = v.uv;
     out.size = v.size;
     out.color = v.color.rgb;

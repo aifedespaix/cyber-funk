@@ -25,6 +25,19 @@ fn la_route_et_les_brumes_prennent_le_vertex_plie() {
     assert!(is(&RoadMaterial::vertex_shader(), &FOLD_VERTEX_SHADER));
     assert!(is(&MistMaterial::vertex_shader(), &FOLD_VERTEX_SHADER));
     assert!(is(&HazeMaterial::vertex_shader(), &FOLD_VERTEX_SHADER));
+    // Pli du monde, fin : les matériaux sans vertex à eux prennent aussi le vertex plié.
+    assert!(is(
+        &crate::dropfx::DropRingMaterial::vertex_shader(),
+        &FOLD_VERTEX_SHADER
+    ));
+    assert!(is(
+        &crate::meteors::material::MeteorFxMaterial::vertex_shader(),
+        &FOLD_VERTEX_SHADER
+    ));
+    assert!(is(
+        &crate::graffiti::holo_material::HoloMaterial::vertex_shader(),
+        &FOLD_VERTEX_SHADER
+    ));
     // Le passage de profondeur de la route se plie aussi : l'occlusion GPU voit la route où elle est dessinée.
     assert!(is(&RoadMaterial::prepass_vertex_shader(), &FOLD_PREPASS_SHADER));
     assert!(FOLD_VERTEX_SOURCE.ends_with(ATMOSPHERE_WESL));
@@ -139,13 +152,19 @@ fn les_subdivisions_gardent_des_aretes_sous_le_pas() {
 fn l_onde_du_drop_pliee_reste_sur_la_route() {
     use bevy::prelude::{Quat, Transform};
     // L'onde est posée sur la route au point du drop (la voiture, 14 m devant la caméra), carré de 32 m couché.
-    let lay = Transform::from_rotation(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2))
-        .with_scale(Vec3::new(crate::dropfx::material::RING_HALF_M * 2.0, crate::dropfx::material::RING_HALF_M * 2.0, 1.0));
+    let lay = Transform::from_rotation(Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2)).with_scale(Vec3::new(
+        crate::dropfx::material::RING_HALF_M * 2.0,
+        crate::dropfx::material::RING_HALF_M * 2.0,
+        1.0,
+    ));
     let at = Vec3::new(0.0, -7.0, -14.0);
     let gap = worst_gap(&crate::dropfx::rig::ring_mesh().transformed_by(lay), at, f32::INFINITY);
     assert!(gap < 0.01, "onde subdivisée : {gap} m");
     // Le carré de quatre coins d'avant : sa corde passait sous la route pliée.
-    let flat = bevy::prelude::Rectangle::new(1.0, 1.0).mesh().build().transformed_by(lay);
+    let flat = bevy::prelude::Rectangle::new(1.0, 1.0)
+        .mesh()
+        .build()
+        .transformed_by(lay);
     assert!(worst_gap(&flat, at, f32::INFINITY) > 0.03);
 }
 
@@ -156,4 +175,52 @@ fn la_flaque_des_phares_pliee_reste_sur_la_route() {
     let at = Vec3::new(0.0, -7.0 + 0.04, -14.0 - 3.5);
     let gap = worst_gap(&pool(POOL_WIDTH_M, POOL_DEPTH_M, -1.0), at, f32::INFINITY);
     assert!(gap < 0.01, "flaque : {gap} m");
+}
+
+#[test]
+fn le_quad_decoupe_garde_les_uv_et_le_sens_du_rectangle() {
+    use bevy::prelude::Rectangle;
+    let uv_at = |mesh: &Mesh, p: [f32; 3]| -> Option<[f32; 2]> {
+        let (Some(VertexAttributeValues::Float32x3(pos)), Some(VertexAttributeValues::Float32x2(uv))) = (
+            mesh.attribute(Mesh::ATTRIBUTE_POSITION),
+            mesh.attribute(Mesh::ATTRIBUTE_UV_0),
+        ) else {
+            return None;
+        };
+        pos.iter()
+            .position(|q| Vec3::from_array(*q).distance(Vec3::from_array(p)) < 1e-5)
+            .map(|i| uv[i])
+    };
+    let rect = Rectangle::new(1.0, 1.0).mesh().build();
+    let quad = super::fold::fold_quad(6);
+    for corner in [[0.5, 0.5, 0.0], [-0.5, 0.5, 0.0], [-0.5, -0.5, 0.0], [0.5, -0.5, 0.0]] {
+        assert_eq!(uv_at(&quad, corner), uv_at(&rect, corner), "coin {corner:?}");
+        assert!(uv_at(&quad, corner).is_some());
+    }
+    // Chaque triangle regarde vers +Z, comme ceux du rectangle.
+    let pos: Vec<Vec3> = match quad.attribute(Mesh::ATTRIBUTE_POSITION) {
+        Some(VertexAttributeValues::Float32x3(p)) => p.iter().map(|p| Vec3::from_array(*p)).collect(),
+        _ => Vec::new(),
+    };
+    let indices: Vec<usize> = quad.indices().map_or_default(|i| i.iter().collect());
+    assert_eq!(indices.len(), 6 * 36);
+    for t in indices.as_chunks::<3>().0 {
+        assert!((pos[t[1]] - pos[t[0]]).cross(pos[t[2]] - pos[t[0]]).z > 0.0);
+    }
+}
+
+#[test]
+fn un_faisceau_long_tranche_suit_le_pli() {
+    use bevy::prelude::{Quat, Transform};
+    // Faisceau de 60 m, d'un mât à 10 m de haut vers la route 60 m plus loin (presque dans l'axe de visée : c'est le
+    // long de la profondeur que la flèche courbe).
+    let dir = Vec3::new(0.0, -10.0, -59.0).normalize();
+    let pose = Transform::from_rotation(Quat::from_rotation_arc(Vec3::Y, dir)).with_scale(Vec3::new(1.0, 60.0, 1.0));
+    let mesh = crate::beams::rig::cone_mesh().transformed_by(pose);
+    let gap = worst_gap(&mesh, Vec3::new(4.0, 3.0, -40.0), f32::INFINITY);
+    assert!(gap < 0.01, "faisceau : {gap} m");
+    // Deux anneaux (l'ancien cône) : la corde s'écartait de κ·L²/8 ≈ 18 cm au milieu.
+    let kappa = FoldTuning::default().kappa_max;
+    assert!(kappa * 60.0 * 60.0 / 8.0 > 0.15);
+    assert!(kappa * (60.0 / crate::beams::rig::CONE_SLICES as f32).powi(2) / 8.0 < 0.005);
 }

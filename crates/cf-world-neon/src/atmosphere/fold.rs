@@ -64,3 +64,39 @@ pub fn fold_uniform(fold: &WorldFold) -> Vec4 {
     let tuning = FoldTuning::default();
     Vec4::new(fold.kappa, fold.inv_radius, tuning.z_max, tuning.lateral)
 }
+
+/// Le carré unité du plan XY de `Rectangle::new(1.0, 1.0)` (normale +Z, `u` vers +x, `v` vers −y), découpé en
+/// `cells × cells` cases : pour les quads qu'une échelle agrandit (ondes, lumières des astres), que le pli, appliqué aux
+/// sommets, doit pouvoir courber. Mêmes UV aux coins que `Rectangle` : les motifs ne changent pas.
+#[must_use]
+pub fn fold_quad(cells: u32) -> bevy::mesh::Mesh {
+    use bevy::asset::RenderAssetUsages;
+    use bevy::mesh::{Indices, Mesh, PrimitiveTopology};
+    let n = cells.max(1);
+    let side = n as usize + 1;
+    let mut positions = Vec::with_capacity(side * side);
+    let mut uvs = Vec::with_capacity(side * side);
+    for row in 0..=n {
+        for col in 0..=n {
+            let (u, v) = (col as f32 / n as f32, row as f32 / n as f32);
+            positions.push([u - 0.5, 0.5 - v, 0.0]);
+            uvs.push([u, v]);
+        }
+    }
+    let mut indices = Vec::with_capacity(6 * (n * n) as usize);
+    let side = n + 1;
+    for row in 0..n {
+        for col in 0..n {
+            let a = row * side + col;
+            let (b, c, d) = (a + 1, a + side, a + side + 1);
+            // Sens trigonométrique vu de +Z, comme `Rectangle`.
+            indices.extend([a, c, b, b, c, d]);
+        }
+    }
+    let normals = vec![[0.0, 0.0, 1.0]; positions.len()];
+    Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uvs)
+        .with_inserted_indices(Indices::U32(indices))
+}

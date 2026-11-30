@@ -65,7 +65,7 @@ pub struct LightParams {
     /// `rgb` : teinte (lumière linéaire, au-delà de 1 le bloom s'en empare) ; `w` : opacité (`uK`).
     pub color: Vec4,
     /// `x` : motif ([`LightKind`]), `y` : écart des lobes de la flaque (`uSplit`), `z` : 1 si la pièce est portée par la
-    /// carrosserie (déjà posée sur la route pliée par `car::fold`, elle ne se plie pas au vertex).
+    /// carrosserie (déjà posée sur la route pliée par `atmosphere::rigid`, elle ne se plie pas au vertex).
     pub params: Vec4,
 }
 
@@ -100,7 +100,7 @@ impl CarLightMaterial {
     }
 
     /// La même lumière, portée par la carrosserie (halos, pads des roues) : la caisse est déjà posée sur la route pliée
-    /// par un déplacement rigide (`car::fold`), le vertex ne la plie pas une seconde fois.
+    /// par un déplacement rigide (`atmosphere::rigid`), le vertex ne la plie pas une seconde fois.
     #[must_use]
     pub fn on_body(mut self) -> Self {
         self.params.params.z = 1.0;
@@ -192,7 +192,7 @@ mod tests {
     #[test]
     fn les_lumieres_de_la_voiture_se_plient_sauf_celles_de_la_caisse() {
         // C9 : bloc `SceneLight` au bout, une seule projection, qui passe par `atmo_fold` sauf pour les pièces portées
-        // par la carrosserie (déjà soulevée par `car::fold`).
+        // par la carrosserie (déjà soulevée par `atmosphere::rigid`).
         assert!(LIGHT_SOURCE.ends_with(crate::atmosphere::ATMOSPHERE_WESL));
         assert_eq!(LIGHT_SOURCE.matches("position_world_to_clip(").count(), 1);
         assert!(LIGHT_SOURCE.contains("position_world_to_clip(folded)"));

@@ -22,6 +22,10 @@ use super::material::BeamMaterial;
 const SEGMENTS: usize = 20;
 /// Rayon de la pointe du cône (m).
 const TIP_RADIUS: f32 = 0.1;
+/// Tranches du cône le long de son axe (pli du monde, C9). Le pli se fait aux sommets : un faisceau de 60 m à deux anneaux
+/// fléchissait de 18 cm au milieu ; en 8 tranches de 7,5 m, l'écart tombe sous 3 mm. 189 sommets au lieu de 42, un seul
+/// maillage partagé par tous les faisceaux.
+pub const CONE_SLICES: usize = 8;
 
 /// Tout ce qui fait partie des projecteurs : à interroger pour le compter ou le cacher en bloc.
 #[derive(Component, Debug, Default, Clone, Copy)]
@@ -52,22 +56,30 @@ pub struct BeamRig {
 /// ferait dépendre l'éclat de l'angle de vue le long du faisceau plutôt que de son épaisseur (voir `beam.wesl`).
 #[must_use]
 pub fn cone_mesh() -> Mesh {
-    let mut positions = Vec::with_capacity((SEGMENTS + 1) * 2);
-    let mut normals = Vec::with_capacity((SEGMENTS + 1) * 2);
-    let mut uvs = Vec::with_capacity((SEGMENTS + 1) * 2);
-    let mut indices = Vec::with_capacity(SEGMENTS * 6);
+    let rings = CONE_SLICES + 1;
+    let mut positions = Vec::with_capacity((SEGMENTS + 1) * rings);
+    let mut normals = Vec::with_capacity((SEGMENTS + 1) * rings);
+    let mut uvs = Vec::with_capacity((SEGMENTS + 1) * rings);
+    let mut indices = Vec::with_capacity(SEGMENTS * CONE_SLICES * 6);
     for i in 0..=SEGMENTS {
         let u = i as f32 / SEGMENTS as f32;
         let (sin, cos) = (u * std::f32::consts::TAU).sin_cos();
-        for (y, radius) in [(0.0, TIP_RADIUS), (1.0, BEAM_RADIUS)] {
+        for k in 0..rings {
+            // Le rayon croît linéairement de la pointe à la base : les tranches ne changent pas la forme du cône.
+            let y = k as f32 / CONE_SLICES as f32;
+            let radius = TIP_RADIUS + (BEAM_RADIUS - TIP_RADIUS) * y;
             positions.push([cos * radius, y, sin * radius]);
             normals.push([cos, 0.0, sin]);
             uvs.push([u, y]);
         }
     }
+    let rings = rings as u32;
     for i in 0..SEGMENTS as u32 {
-        let (a, b, c, d) = (i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 3);
-        indices.extend([a, c, b, b, c, d]);
+        for k in 0..CONE_SLICES as u32 {
+            let (a, b) = (i * rings + k, i * rings + k + 1);
+            let (c, d) = (a + rings, b + rings);
+            indices.extend([a, c, b, b, c, d]);
+        }
     }
     Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
         .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)

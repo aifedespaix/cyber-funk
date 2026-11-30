@@ -11,7 +11,7 @@
 //
 // Pli du monde (C9) : `atmosphere.wesl` est ajouté au bout (bloc `SceneLight` à `@binding(9)`) et le sommet passe par
 // `atmo_fold`, comme la route : un faisceau de 28 m ou une flaque de 22 m suivent la courbe. Sauf les pièces portées par
-// la carrosserie (`params.z` = 1 : halos, pads des roues), que `car::fold` a déjà posées sur la route pliée.
+// la carrosserie (`params.z` = 1 : halos, pads des roues), que `atmosphere::rigid` a déjà posées sur la route pliée.
 
 import bevy_pbr::render::{
     mesh_functions,

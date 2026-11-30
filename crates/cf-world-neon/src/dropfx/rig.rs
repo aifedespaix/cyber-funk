@@ -67,10 +67,7 @@ const RING_CELLS: u32 = 6;
 /// Le maillage d'une onde : le carré unité du plan XY (comme `Rectangle`), subdivisé pour le pli du monde (C9).
 #[must_use]
 pub fn ring_mesh() -> Mesh {
-    Plane3d::new(Vec3::Z, Vec2::splat(0.5))
-        .mesh()
-        .subdivisions(RING_CELLS - 1)
-        .build()
+    crate::atmosphere::fold::fold_quad(RING_CELLS)
 }
 
 /// Crée le pool d'entités, une fois, au démarrage. Tout est caché ; `sync` montre ce qui vit.

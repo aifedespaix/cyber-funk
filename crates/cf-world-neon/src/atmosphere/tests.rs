@@ -98,6 +98,9 @@ fn tous_les_vertex_du_monde_se_plient() {
         "fold_prepass.wesl",
         // Pli du monde, fin.
         "dropfx_spark.wesl",
+        "meteor_surface.wesl",
+        "meteor_debris.wesl",
+        "traffic_panel.wesl",
     ] {
         let text = std::fs::read_to_string(format!("{dir}{file}")).unwrap_or_default();
         let calls = text.matches("position_world_to_clip(").count();

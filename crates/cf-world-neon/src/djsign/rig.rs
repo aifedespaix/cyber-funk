@@ -107,6 +107,18 @@ pub(crate) fn spawn_rig(
             Visibility::Hidden,
         ))
         .id();
+    // Pli du monde (C9) : lettres et ossature sont posées sur le monde plié par un déplacement rigide de ce pivot
+    // (`atmosphere::rigid`, debout : translation et enroulement, sans pente), ancré sur la racine posée sur le toit.
+    // L'ossature est en `StandardMaterial`, que le pli ne courbe pas au vertex ; les lettres suivent le même pivot.
+    let pivot = commands
+        .spawn((
+            Name::new("enseigne du DJ : pli"),
+            crate::atmosphere::FoldBody::STANDING,
+            Transform::IDENTITY,
+            Visibility::Inherited,
+            ChildOf(root),
+        ))
+        .id();
     let plane = meshes.add(Rectangle::new(1.0, 1.0));
     let letters = (0..MAX_SIGN_CHARS)
         .map(|i| {
@@ -122,7 +134,7 @@ pub(crate) fn spawn_rig(
                     MeshMaterial3d(material.clone()),
                     Transform::default(),
                     Visibility::Hidden,
-                    ChildOf(root),
+                    ChildOf(pivot),
                 ))
                 .id();
             (entity, material)
@@ -143,7 +155,7 @@ pub(crate) fn spawn_rig(
             Aabb::default(),
             Transform::default(),
             Visibility::Hidden,
-            ChildOf(root),
+            ChildOf(pivot),
         ))
         .id();
     let site = std::array::from_fn(|i| {

@@ -13,6 +13,9 @@
 //
 // Mélange « alpha prémultiplié » : une sortie à alpha nul s'additionne à la scène.
 
+// Pli du monde (C9) : le vertex est `fold_vertex.wesl` (le vertex standard plié) ; `in.world_position` reste d'avant le
+// pli, le motif ne change pas.
+
 import bevy_pbr::render::forward_io::VertexOutput;
 import bevy_pbr::render::mesh_view_bindings::view;
 

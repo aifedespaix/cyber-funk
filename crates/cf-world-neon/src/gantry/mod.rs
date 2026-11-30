@@ -114,6 +114,18 @@ pub(crate) fn spawn_gantry(
             Visibility::Inherited,
         ))
         .id();
+    // Pli du monde (C9) : le portique (métal en `StandardMaterial`, lettres) est posé sur la route pliée par un
+    // déplacement rigide de ce pivot (`atmosphere::rigid`, debout : translation et enroulement), ancré au pied du
+    // portique sur l'axe de la route. Sans lui, à 100 m il s'enfonçait de 4 m dans la route pliée.
+    let pivot = commands
+        .spawn((
+            Name::new("portique du DJ : pli"),
+            crate::atmosphere::FoldBody::STANDING,
+            Transform::IDENTITY,
+            Visibility::Inherited,
+            ChildOf(root),
+        ))
+        .id();
     let metal = standard.add(StandardMaterial {
         base_color: Color::linear_rgb(0.05, 0.05, 0.07),
         metallic: 0.95,
@@ -129,7 +141,7 @@ pub(crate) fn spawn_gantry(
             MeshMaterial3d(metal.clone()),
             Transform::from_translation(piece.center).with_scale(piece.size),
             Visibility::Inherited,
-            ChildOf(root),
+            ChildOf(pivot),
         ));
     }
     let face = commands
@@ -137,7 +149,7 @@ pub(crate) fn spawn_gantry(
             Name::new("portique du DJ : face"),
             Transform::from_xyz(0.0, CLEARANCE_M + BEAM_H_M / 2.0, PYLON_W_M / 2.0 + 0.06),
             Visibility::Inherited,
-            ChildOf(root),
+            ChildOf(pivot),
         ))
         .id();
     let plane = meshes.add(Rectangle::new(1.0, 1.0));

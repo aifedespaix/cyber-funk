@@ -6,6 +6,9 @@
 // `level` remplace le `uFade` de Sillage : c'est toujours un niveau **accordé** (voir `meteors/flash.rs`), jamais une
 // demande. Pour l'éclair il vaut au plus `MAX_FLASH_PEAK`.
 
+// Pli du monde (C9) : le vertex est `fold_vertex.wesl` (le vertex standard plié), sur un quad de 16 × 16 cases
+// (`meteors::rig::FX_CELLS`) ; `in.uv` est celui du maillage, aux mêmes coins que l'ancien `Rectangle`.
+
 import bevy_pbr::render::forward_io::VertexOutput;
 
 // Même ordre de champs que `FxParams` (Rust, `ShaderType`).
