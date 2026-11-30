@@ -69,6 +69,7 @@ pub fn fold_uniform(fold: &WorldFold) -> Vec4 {
 /// `cells × cells` cases : pour les quads qu'une échelle agrandit (ondes, lumières des astres), que le pli, appliqué aux
 /// sommets, doit pouvoir courber. Mêmes UV aux coins que `Rectangle` : les motifs ne changent pas.
 #[must_use]
+#[allow(clippy::many_single_char_names)] // a, b, c, d : coins d'une case, comme `Rectangle`.
 pub fn fold_quad(cells: u32) -> bevy::mesh::Mesh {
     use bevy::asset::RenderAssetUsages;
     use bevy::mesh::{Indices, Mesh, PrimitiveTopology};

@@ -193,6 +193,7 @@ fn grid(k: usize) -> [f32; 2] {
 
 /// Un maillage de panneaux : une grille de [`PANEL_VERTICES`] sommets par panneau, dégénérés (de surface nulle) au départ.
 #[must_use]
+#[allow(clippy::many_single_char_names)] // n, a…d : sommets, coins d'une case.
 pub fn panel_mesh() -> Mesh {
     let n = PANEL_CAPACITY * PANEL_VERTICES;
     let mut indices = Vec::with_capacity(PANEL_CAPACITY * PANEL_INDICES);

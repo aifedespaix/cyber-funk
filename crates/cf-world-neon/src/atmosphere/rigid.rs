@@ -109,9 +109,9 @@ mod tests {
         Transform::from_xyz(0.0, 7.0, 14.0).looking_at(Vec3::new(0.0, 1.0, -20.0), Vec3::Y)
     }
 
-    fn fold_world(p: Vec3, camera: &Transform, fold: &WorldFold) -> Vec3 {
+    fn fold_world(p: Vec3, camera: &Transform, fold: WorldFold) -> Vec3 {
         let v = camera.rotation.inverse() * (p - camera.translation);
-        camera.translation + camera.rotation * fold_view(v, fold, &FoldTuning::default())
+        camera.translation + camera.rotation * fold_view(v, &fold, &FoldTuning::default())
     }
 
     fn max_fold() -> WorldFold {
@@ -136,14 +136,14 @@ mod tests {
                 Vec3::new(-1.0, 0.0, -2.3),
             ] {
                 let p = at + corner;
-                let gap = (rigid.transform_point3(p) - fold_world(p, &camera, &fold)).length();
+                let gap = (rigid.transform_point3(p) - fold_world(p, &camera, fold)).length();
                 assert!(gap < 0.006, "x = {x}, coin {corner} : {gap} m");
             }
         }
         // Le contre-exemple : sans pente, le seul soulèvement du centre laisse les pare-chocs à 2,6 cm de la route.
         let lift = rigid_fold(Vec3::ZERO, &camera, &fold, false).transform_point3(Vec3::ZERO);
         let nose = Vec3::new(0.0, 0.0, -2.3);
-        assert!(((nose + lift) - fold_world(nose, &camera, &fold)).length() > 0.02);
+        assert!(((nose + lift) - fold_world(nose, &camera, fold)).length() > 0.02);
     }
 
     #[test]
@@ -158,13 +158,13 @@ mod tests {
             Vec3::new(0.0, 12.0, -0.3),
         ] {
             let p = at + corner;
-            let gap = (rigid.transform_point3(p) - fold_world(p, &camera, &fold)).length();
+            let gap = (rigid.transform_point3(p) - fold_world(p, &camera, fold)).length();
             assert!(gap < 0.25, "coin {corner} : {gap} m");
         }
         // Penchée de la pente (14° à 300 m), son sommet partirait de plusieurs mètres.
         let tilted = rigid_fold(at, &camera, &fold, true);
         let top = at + Vec3::new(0.0, 12.0, 0.0);
-        assert!((tilted.transform_point3(top) - fold_world(top, &camera, &fold)).length() > 2.0);
+        assert!((tilted.transform_point3(top) - fold_world(top, &camera, fold)).length() > 2.0);
     }
 
     #[test]

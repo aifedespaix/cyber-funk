@@ -74,6 +74,7 @@ pub fn beam() -> Mesh {
 /// flaque de 22 m d'un seul tenant passerait plusieurs centimètres sous la route pliée, plus que sa hauteur (4 cm) moins
 /// l'écart de la route elle-même.
 #[must_use]
+#[allow(clippy::many_single_char_names)] // h, z, a…d : demi-largeur, bout, coins d'une rangée.
 pub fn pool(width: f32, depth: f32, direction: f32) -> Mesh {
     let h = width / 2.0;
     let z = direction.signum() * depth;
