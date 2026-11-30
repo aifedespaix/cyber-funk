@@ -9,6 +9,9 @@
 // n'a que des sommets nuls : la position de l'entité (le centre de la boîte) n'est lue que pour décider où replier les
 // gouttes ; le vertex shader n'applique pas la matrice du maillage.
 //
+// Pli du monde (C9) : `atmosphere.wesl` est ajouté au bout (bloc `SceneLight` à `@binding(9)`) ; chaque goutte passe par
+// `atmo_fold` avant la projection, pour tomber sur la route pliée et non sur la route à plat.
+//
 // Densité (qualité adaptative) : une goutte n'existe que si sa graine passe sous la densité. Les quatre sommets d'une goutte
 // absente sont envoyés derrière le plan lointain : le rasterizer rejette le quad sans produire un seul fragment.
 
@@ -87,7 +90,7 @@ fn vertex(v: RainVertex) -> RainVarying {
     let world = p - fall * len * v.corner.y + right * 0.014 * v.corner.x;
     out.world = world;
     out.dist = length(world - view.world_position);
-    out.clip = position_world_to_clip(world);
+    out.clip = position_world_to_clip(atmo_fold(world, view.world_from_view));
     return out;
 }
 

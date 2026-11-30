@@ -54,7 +54,9 @@ const RAIN_SHADER: Handle<Shader> = uuid_handle!("9c4e2f17-3a8b-4d65-b1e0-5f7a2c
 const RAIN_SOURCE: &str = concat!(
     include_str!("../../../../../assets/shaders/cf-world-neon/weather_rain.wesl"),
     "\n",
-    include_str!("../../../../../assets/shaders/cf-world-neon/field.wesl")
+    include_str!("../../../../../assets/shaders/cf-world-neon/field.wesl"),
+    "\n",
+    include_str!("../../../../../assets/shaders/cf-world-neon/atmosphere.wesl")
 );
 const RAIN_PATH: &str = "cf-world-neon/weather_rain.wesl";
 
@@ -90,7 +92,12 @@ pub struct RainMaterial {
     /// Le champ de la ville : les enseignes et les immeubles-vitrines éclairent les gouttes.
     #[uniform(1)]
     pub field: FieldParams,
+    /// Le bloc `SceneLight` (`atmosphere.wesl`) : le pli du monde (C9). Recopié par l'atmosphère.
+    #[uniform(9)]
+    pub scene: crate::atmosphere::SceneLightParams,
 }
+
+crate::atmosphere::systems::scene_lit!(RainMaterial);
 
 impl Material for RainMaterial {
     fn vertex_shader() -> ShaderRef {
@@ -200,6 +207,13 @@ pub(super) fn spawn_rain(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn la_pluie_se_plie_avec_le_monde() {
+        // C9 : le bloc `SceneLight` est ajouté au bout du shader, et chaque goutte passe par `atmo_fold`.
+        assert!(RAIN_SOURCE.ends_with(crate::atmosphere::ATMOSPHERE_WESL));
+        assert!(RAIN_SOURCE.contains("position_world_to_clip(atmo_fold("));
+    }
 
     #[test]
     fn le_maillage_a_un_quad_par_goutte() {

@@ -13,6 +13,7 @@
 //! Dès que la qualité retire des particules (`QualityLevers::particle_density` < 1), le shader n'évalue plus qu'une couche
 //! de bruit à trois octaves au lieu de deux couches à quatre : le plan couvre l'écran entier, son coût est celui du bruit.
 
+use crate::atmosphere::fold::fold_subdivisions;
 use bevy::asset::{Asset, Assets, Handle, uuid_handle};
 use bevy::math::Vec4;
 use bevy::pbr::Material;
@@ -66,9 +67,20 @@ pub struct MistMaterial {
     /// Uniformes envoyés au shader.
     #[uniform(0)]
     pub params: MistParams,
+    /// Le bloc `SceneLight` (`atmosphere.wesl`), lu par le vertex plié : la nappe suit la route quand le monde se plie
+    /// (C9). Recopié par l'atmosphère ; à zéro, rien ne se plie.
+    #[uniform(9)]
+    pub scene: crate::atmosphere::SceneLightParams,
 }
 
+crate::atmosphere::systems::scene_lit!(MistMaterial);
+
 impl Material for MistMaterial {
+    /// Le vertex standard plié (pli du monde, C9) : sans lui, la nappe resterait à plat sous la route qui monte.
+    fn vertex_shader() -> ShaderRef {
+        ShaderRef::Handle(crate::atmosphere::fold::FOLD_VERTEX_SHADER)
+    }
+
     fn fragment_shader() -> ShaderRef {
         ShaderRef::Handle(MIST_SHADER)
     }
@@ -149,7 +161,15 @@ pub(super) fn spawn_mist(
     commands.spawn((
         Name::new("brume"),
         Mist,
-        Mesh3d(meshes.add(Plane3d::new(Vec3::Y, Vec2::splat(SIZE_M / 2.0)).mesh().build())),
+        // Subdivisé pour se plier avec la route (C9) : quatre coins feraient une corde qui la recouvre.
+        Mesh3d(
+            meshes.add(
+                Plane3d::new(Vec3::Y, Vec2::splat(SIZE_M / 2.0))
+                    .mesh()
+                    .subdivisions(fold_subdivisions(SIZE_M))
+                    .build(),
+            ),
+        ),
         MeshMaterial3d(material.clone()),
     ));
     commands.insert_resource(MistRig { material });

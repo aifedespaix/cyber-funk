@@ -9,6 +9,10 @@
 //
 // Bevy mélange `AlphaMode::Add` en alpha prémultiplié (`src + dst × (1 − α)`) : chaque lumière rend sa couleur et un alpha
 // nul, ce qui s'ajoute à l'image comme le `AdditiveBlending` de Three.js.
+//
+// Pli du monde (C9) : `atmosphere.wesl` est ajouté au bout (bloc `SceneLight` à `@binding(9)`) et le vertex passe par
+// `atmo_fold`, comme les façades et la route : sans lui, le cône et sa tache resteraient à plat quand la route monte.
+// La position transmise au fragment reste celle d'avant le pli (fondu lointain et bords doux s'y calculent).
 
 import bevy_pbr::render::mesh_view_bindings::view;
 import bevy_pbr::render::mesh_functions::{get_world_from_local, get_tag};
@@ -55,7 +59,7 @@ fn vertex(v: BeamIn) -> BeamOut {
         f32((tag >> 10u) & 0x3FFu),
         f32((tag >> 20u) & 0x3FFu),
     ) / 1023.0;
-    out.clip = position_world_to_clip(wp.xyz);
+    out.clip = position_world_to_clip(atmo_fold(wp.xyz, view.world_from_view));
     return out;
 }
 

@@ -338,7 +338,7 @@ Statuts : ⬜ à faire · 🟨 en cours (le journal dit où reprendre) · ✅ te
 | C5+C6 | Ville : distribution, archétypes **et** habillage (un seul lot, même moteur de quartiers) | ✅ | voir `git log` (« C5+C6 ») | Matériel cible : cadence avec ~450 sockets habillés en Ruche (les visuels sont calculés par pixel, G02 fait 80 échantillons), lisibilité des enseignes à 20 m, bloom des hologrammes et des tags laser, ressenti des extinctions limitées. Écarts consignés au journal (superquadrique, balancement des câbles, faisceaux de la Ruche, phase propre des balises, police des enseignes). |
 | C7 | Tunnel, événements, LOD et culling | ✅ | voir `git log` (« C7 ») | Matériel cible : coût GPU du tube (3 tubes de 768 triangles par rangée, nervures et néons calculés par pixel), lisibilité des anneaux de lumière à 20 m de l'écran, ressenti de la courbure saturée et de l'hyperdrive, éclats EV1/EV2/EV5, arcs EV3 et stroboscope **avec un spectacle** (les captures sont sans spectacle : le limiteur coupe tout éclat), fondu tramé des câbles en mouvement. Écarts consignés au journal (vitesse de la voiture non verrouillée, coup de FOV, LOD de la ville C5, silhouettes C5, cône réduit aux rangées). |
 | C8 | Personnages et tenues | ✅ | voir `git log` (« C8 ») | Concept tranché (journal). Critère `[~]` : lisibilité des dix tenues à 20 m de l'écran (coutures de 6 à 14 mm, rubans sombres) ; ressenti de l'onde de kick des coutures et de la cape au vent **avec un spectacle** ; carrosseries des motos très claires dans `outfit_demo` (éclairage de la démo, hors tenue, à vérifier en jeu) ; coût GPU des coutures (calculées par pixel sur tout le matériau du pilote). |
-| C9 | Mise en scène et signatures | ✅ | voir `git log` (« C9 ») | Matériel cible : ressenti des bornes de caméra, du tremblement et du coup de focale ; recalages de `side-track`/`flyby` (≈ 1 par 11 s simulées) ; coût GPU du balayage et du vertex plié ; lisibilité et bloom du colosse ; balayage à pleine cadence. Non pliés : faisceaux, ciel, météo, traînées du trafic, passage de profondeur de la route. Pulsation d'échelle non faite. |
+| C9 | Mise en scène et signatures | ✅ | voir `git log` (« C9 ») | Matériel cible : ressenti des bornes de caméra, du tremblement et du coup de focale ; recalages de `side-track`/`flyby` (≈ 1 par 11 s simulées) ; coût GPU du balayage et du vertex plié ; lisibilité et bloom du colosse ; balayage à pleine cadence. Non pliés : faisceaux, ciel, météo, traînées du trafic, passage de profondeur de la route (pliés depuis, sauf le ciel : entrée « Pli du monde : éléments restants »). Pulsation d'échelle non faite. |
 
 ## Lots fusionnés (décision du 2026-11-22)
 
@@ -358,6 +358,64 @@ Ordre : R1 → R2 → C5+C6 → C7 → C9 → C8 (C8 selon le concept).
 
 Une entrée par session, la plus récente en haut : date, chantier, ce qui est fait, décisions prises, critères
 non tenus et pourquoi, point de reprise si le chantier reste 🟨.
+
+### 2026-11-30 · Pli du monde : éléments restants · ✅
+
+**Constat de départ** : la route **ne se dessinait plus du tout** dès que le monde se pliait, depuis C9. Son maillage
+était un plan de 1 200 m à quatre sommets ; le pli se fait aux sommets, donc le plan devenait une corde droite qui passait
+≈ 85 m au-dessus de la voiture (≈ 330 m de flèche au bout), vue par en dessous et rejetée (faces arrière). Ce qui
+ressemblait à la route sur `C9/02` et `C9/03` était la silhouette du passage de profondeur **à plat** (qui masquait la nappe
+de brume) sous les voiles de brume basse : ni marquage, ni liserés. La brume (1 500 m) et les voiles (900 m) avaient le
+même défaut une fois pliés (corde opaque qui recouvrait tout le fond de rue).
+
+**Fait**
+- **Grands plans subdivisés** : `atmosphere::fold::FOLD_SEGMENT_M = 15 m` et `fold_subdivisions(côté)` ; une arête de `L`
+  s'écarte de la courbe d'au plus `κ_max·L²/8` (1,1 cm). Route : `road::road_mesh()` (81 × 4 arêtes en long et en large ;
+  en large parce que l'enroulement soulève les bords de 1,6 cm, assez pour cacher les taches des projecteurs posées à 6 cm).
+  Brume et voiles : même pas, dans les deux sens.
+- **Route** : passage de profondeur plié (`fold_prepass.wesl` = vertex de préparation standard + `atmo_fold`,
+  `FOLD_PREPASS_SHADER`, `RoadMaterial::prepass_vertex_shader`). L'occlusion GPU voit la route où elle est dessinée.
+- **Faisceaux** (`beam.wesl`, cône et tache) : `atmosphere.wesl` au bout, bloc `SceneLight` à `@binding(9)` dans
+  `BeamMaterial`, sommet par `atmo_fold`. Les taches restent posées sur la route pliée (captures).
+- **Trafic** : traînées, points lumineux et murs de lumière (`traffic_trail/glint/wall.wesl`, macro `additive_material!`) ;
+  le pli ne change pas `clip.w`, la taille des points à l'écran est inchangée.
+- **Météo** : brume et voiles bas prennent le vertex plié (`FOLD_VERTEX_SHADER`) ; la pluie plie chaque goutte.
+- Le bloc est recopié par `sync_scene_light` (sept matériaux de plus). Les systèmes qui réécrivent tout le matériau
+  (projecteurs, brumes, pluie) reprennent le bloc en place (`atmosphere::systems::kept_scene`), sinon ils l'effaceraient à
+  chaque image et le matériau serait re-préparé deux fois par image.
+- `city_demo` : scène `32-pli-max-haut` (pli maximal vu de 45 m) ; `CF_OCCLUSION=0` coupe l'occlusion GPU (diagnostic).
+
+**Ciel : non plié, volontairement.** Il est dans la couche de fond, sous sa propre caméra, à l'infini ; le pli est une flèche
+bornée à `z_max` en repère de la caméra du monde. La route monte **vers** un ciel immobile (idée n° 3). Test
+`le_ciel_ne_se_plie_pas`.
+
+**Culling** : tous ces éléments portent `WorldLayer`, donc passent par le frustum élargi de `widen_frusta` ; il suffit que
+leur `Aabb` à plat soit juste (Bevy les calcule pour les plans et les cônes, `rain_aabb` couvre la boîte de pluie).
+`a_kappa_max_aucun_objet_visible_n_est_coupe` couvre x ±3 km, y −1 200..800 m, z 0..3 km : brume (y −50 m, 1 500 m), pluie,
+faisceaux et trafic y sont. Subdiviser ne change pas les `Aabb`. Aucun `NoFrustumCulling`.
+
+**Tests** : `tous_les_vertex_du_monde_se_plient` étendu (`beam`, `traffic_trail/glint/wall`, `weather_rain`,
+`fold_prepass`) ; `atmosphere::fold_tests` : route et brumes sur le vertex plié, profondeur pliée, ciel non plié, écart
+maillage/pli exact au pli maximal (route < 3 cm, contre > 50 m pour l'ancien plan ; brume et voiles < 5 cm), pas des
+subdivisions ; tests de source dans `beams/material.rs`, `traffic/render/materials.rs`, `weather/rain`.
+
+**Captures** (`docs/captures/C9/`, Xvfb + lavapipe, regardées) : `08-pli-max-avant` / `09-pli-max-apres` (la route réapparaît,
+marquage et liserés compris, et monte vers le ciel ; les taches des projecteurs sont dessus), `10-pli-max-haut-avant` /
+`11-pli-max-haut-apres` (de haut : avant, une fente sombre à la place de la route ; après, la route entière qui grimpe entre
+les tours), `12-pli-montee-apres` (mi-course). Entités visibles inchangées (740 à `κ_max`, 772 de haut). La pluie n'apparaît
+pas dans `city_demo` (la météo y est figée) : vérifiée par test seulement, comme le trafic (pas de véhicule à l'image).
+
+**Reste**
+- Non pliés, hors de la liste de cette passe : feux de la voiture (`car_light`) et la voiture elle-même (vertex standard ;
+  à 14 m la flèche vaut 8 cm), gerbe et anneaux du drop (`dropfx_*`), astres (`meteor_*`), panneaux du trafic
+  (`traffic_panel`), lettres du DJ (`djsign_letter`), graffitis holo. Les anneaux et la gerbe du drop, posés sur la
+  route, seraient les premiers à faire.
+- **Coude à `z_max`** : la flèche cesse de croître à 1 000 m, sa pente casse de `2·κ·z_max` à 0 ; une arête de 15 m à
+  cheval s'écarte de 2 m. C'est au-delà de la portée de la brume, mais les tours très hautes vues de haut pourraient le
+  montrer. Lisser la fin (raccord quadratique) toucherait `atmo_fold`, `fold_view` et `margins` ensemble.
+- Cône des projecteurs : deux anneaux de sommets seulement (pointe, base) ; un faisceau de 60 m s'écarte de ≈ 18 cm au
+  milieu, invisible dans un cône additif flou. À subdiviser si un faisceau long se voit plié.
+- Le passage de profondeur plié n'a pas pu être jugé sur l'occlusion en rendu logiciel (le CPU ne voit pas l'occlusion GPU).
 
 ### 2026-11-29 · Améliorations après C9 (points ouverts C5-C7) · ✅
 

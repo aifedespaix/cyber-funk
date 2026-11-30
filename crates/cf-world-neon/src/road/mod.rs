@@ -68,13 +68,29 @@ impl Plugin for RoadPlugin {
     }
 }
 
+/// Subdivisions de la route en large (arêtes de 4,5 m) : l'enroulement s'y écarte de la courbe de moins d'un millimètre.
+const ROAD_WIDTH_SUBDIVISIONS: u32 = 3;
+
+/// Le maillage de la route. Subdivisé pour se plier (C9) : le pli se fait aux sommets, et un plan de quatre coins devient
+/// une corde qui passe au-dessus de la caméra (à `κ_max`, ≈ 330 m de flèche au bout, ≈ 85 m au-dessus de la voiture) : la
+/// route disparaissait, vue par en dessous. En long, des arêtes de `FOLD_SEGMENT_M` ; en large aussi, car sur 18 m sans
+/// sommet au milieu l'enroulement soulève les bords de 1,6 cm au-dessus du centre, assez pour cacher les taches des
+/// projecteurs (6 cm) une fois ajouté à l'écart en long.
+#[must_use]
+pub fn road_mesh() -> Mesh {
+    Plane3d::new(Vec3::Y, Vec2::new(crate::route::ROAD_HALF_WIDTH_M, LENGTH_M / 2.0))
+        .mesh()
+        .subdivisions_x(ROAD_WIDTH_SUBDIVISIONS)
+        .subdivisions_z(crate::atmosphere::fold::fold_subdivisions(LENGTH_M))
+        .build()
+}
+
 /// Crée le plan de la route, une fois, au démarrage.
 fn spawn_road(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut materials: ResMut<Assets<RoadMaterial>>) {
-    let plane = Plane3d::new(Vec3::Y, Vec2::new(crate::route::ROAD_HALF_WIDTH_M, LENGTH_M / 2.0));
     commands.spawn((
         Name::new("route"),
         Road,
-        Mesh3d(meshes.add(plane.mesh().build())),
+        Mesh3d(meshes.add(road_mesh())),
         MeshMaterial3d(materials.add(RoadMaterial::default())),
         cf_render::AbsolutePosition::default(),
     ));

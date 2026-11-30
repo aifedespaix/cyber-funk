@@ -89,6 +89,13 @@ fn tous_les_vertex_du_monde_se_plient() {
         "rider_cloth.wesl",
         "traffic_vehicle.wesl",
         "atmosphere_dust.wesl",
+        // Éléments restants du pli (C9, suite) : faisceaux, lumières du trafic, pluie, profondeur de la route.
+        "beam.wesl",
+        "traffic_trail.wesl",
+        "traffic_glint.wesl",
+        "traffic_wall.wesl",
+        "weather_rain.wesl",
+        "fold_prepass.wesl",
     ] {
         let text = std::fs::read_to_string(format!("{dir}{file}")).unwrap_or_default();
         let calls = text.matches("position_world_to_clip(").count();

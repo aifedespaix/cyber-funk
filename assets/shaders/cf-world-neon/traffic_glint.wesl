@@ -5,6 +5,9 @@
 //
 // Un sommet par coin : `position` est le centre du point (relatif à l'entité), `color.rgb` sa couleur déjà multipliée
 // par l'intensité, `color.a` son diamètre en mètres, `uv` le coin (−1 ou 1 sur chaque axe).
+//
+// Pli du monde (C9) : `atmosphere.wesl` est ajouté au bout (bloc `SceneLight` à `@binding(9)`) et le sommet passe par
+// `atmo_fold` avant la projection, comme le véhicule qu'il suit. Le pli ne change pas la profondeur (`clip.w`).
 
 import bevy_pbr::render::mesh_view_bindings::view;
 import bevy_pbr::render::mesh_functions::get_world_from_local;
@@ -36,7 +39,7 @@ struct VertexOut {
 fn vertex(v: Vertex) -> VertexOut {
     var out: VertexOut;
     let world = get_world_from_local(v.instance_index) * vec4<f32>(v.position, 1.0);
-    var clip = position_world_to_clip(world.xyz);
+    var clip = position_world_to_clip(atmo_fold(world.xyz, view.world_from_view));
     // Pixels par mètre à un mètre de distance : `viewportHeight / (2 tan(fov / 2))`.
     let scale = view.clip_from_view[1][1] * view.viewport.w * 0.5;
     let diameter_px = clamp(v.color.a * scale / max(clip.w, 1.0), 0.0, MAX_POINT_PX);

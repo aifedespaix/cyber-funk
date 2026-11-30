@@ -14,6 +14,7 @@
 //!
 //! `QualityLevers::particle_density` baisse la densité et allège le bruit ; sous 0,5, le voile du haut est caché.
 
+use crate::atmosphere::fold::fold_subdivisions;
 use bevy::asset::{Asset, Assets, Handle, uuid_handle};
 use bevy::material::AlphaMode;
 use bevy::math::Vec4;
@@ -67,9 +68,20 @@ pub struct HazeMaterial {
     /// Uniformes envoyés au shader.
     #[uniform(0)]
     pub params: HazeParams,
+    /// Le bloc `SceneLight` (`atmosphere.wesl`), lu par le vertex plié : la nappe suit la route quand le monde se plie
+    /// (C9). Recopié par l'atmosphère ; à zéro, rien ne se plie.
+    #[uniform(9)]
+    pub scene: crate::atmosphere::SceneLightParams,
 }
 
+crate::atmosphere::systems::scene_lit!(HazeMaterial);
+
 impl Material for HazeMaterial {
+    /// Le vertex standard plié (pli du monde, C9) : sans lui, la nappe resterait à plat sous la route qui monte.
+    fn vertex_shader() -> ShaderRef {
+        ShaderRef::Handle(crate::atmosphere::fold::FOLD_VERTEX_SHADER)
+    }
+
     fn fragment_shader() -> ShaderRef {
         ShaderRef::Handle(HAZE_SHADER)
     }
@@ -170,7 +182,13 @@ pub(super) fn spawn_haze(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<HazeMaterial>>,
 ) {
-    let mesh = meshes.add(Plane3d::new(Vec3::Y, Vec2::splat(SIZE_M / 2.0)).mesh().build());
+    // Subdivisé pour se plier avec la route (C9) : quatre coins feraient une corde au-dessus d'elle.
+    let mesh = meshes.add(
+        Plane3d::new(Vec3::Y, Vec2::splat(SIZE_M / 2.0))
+            .mesh()
+            .subdivisions(fold_subdivisions(SIZE_M))
+            .build(),
+    );
     let handles: [Handle<HazeMaterial>; LAYERS.len()] = std::array::from_fn(|_| materials.add(HazeMaterial::default()));
     for (index, handle) in handles.iter().enumerate() {
         commands.spawn((

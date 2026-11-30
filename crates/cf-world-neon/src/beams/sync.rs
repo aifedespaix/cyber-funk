@@ -12,6 +12,7 @@ use cf_render::AbsolutePosition;
 use super::Beams;
 use super::material::{BeamKind, BeamMaterial, BeamParams};
 use super::rig::{BeamPiece, BeamRig};
+use crate::atmosphere::systems::kept_scene;
 
 /// Pose d'un faisceau : rotation qui mène l'axe +y vers la cible, échelle `(1, longueur, 1)`. `None` si l'origine et la
 /// cible se confondent.
@@ -67,11 +68,13 @@ pub(super) fn sync_beams(
     )>,
 ) {
     let field = beams.field();
+    let (cone_scene, pool_scene) = (kept_scene(&materials, &rig.cone), kept_scene(&materials, &rig.pool));
     write(
         &mut materials,
         &rig.cone,
         BeamMaterial {
             params: BeamParams::new(BeamKind::Cone, field.cone_level()),
+            scene: cone_scene,
         },
     );
     write(
@@ -79,6 +82,7 @@ pub(super) fn sync_beams(
         &rig.pool,
         BeamMaterial {
             params: BeamParams::new(BeamKind::Pool, field.pool_level()),
+            scene: pool_scene,
         },
     );
     let pool = pool_pose(field.radius());

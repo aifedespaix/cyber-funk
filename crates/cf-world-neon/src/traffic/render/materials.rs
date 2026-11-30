@@ -21,13 +21,25 @@ const VEHICLE_SOURCE: &str = concat!(
 );
 const VEHICLE_PATH: &str = "cf-world-neon/traffic_vehicle.wesl";
 const TRAIL_SHADER: Handle<Shader> = uuid_handle!("e1d47b92-6a05-4c38-9f2e-b3a8c7d15f60");
-const TRAIL_SOURCE: &str = include_str!("../../../../../assets/shaders/cf-world-neon/traffic_trail.wesl");
+const TRAIL_SOURCE: &str = concat!(
+    include_str!("../../../../../assets/shaders/cf-world-neon/traffic_trail.wesl"),
+    "\n",
+    include_str!("../../../../../assets/shaders/cf-world-neon/atmosphere.wesl")
+);
 const TRAIL_PATH: &str = "cf-world-neon/traffic_trail.wesl";
 const GLINT_SHADER: Handle<Shader> = uuid_handle!("7f30c8a5-d142-4e9b-8b67-1a5e9d2c4f08");
-const GLINT_SOURCE: &str = include_str!("../../../../../assets/shaders/cf-world-neon/traffic_glint.wesl");
+const GLINT_SOURCE: &str = concat!(
+    include_str!("../../../../../assets/shaders/cf-world-neon/traffic_glint.wesl"),
+    "\n",
+    include_str!("../../../../../assets/shaders/cf-world-neon/atmosphere.wesl")
+);
 const GLINT_PATH: &str = "cf-world-neon/traffic_glint.wesl";
 const WALL_SHADER: Handle<Shader> = uuid_handle!("a2b6d9f1-0e73-4584-b1c9-3f7a5e8d2c46");
-const WALL_SOURCE: &str = include_str!("../../../../../assets/shaders/cf-world-neon/traffic_wall.wesl");
+const WALL_SOURCE: &str = concat!(
+    include_str!("../../../../../assets/shaders/cf-world-neon/traffic_wall.wesl"),
+    "\n",
+    include_str!("../../../../../assets/shaders/cf-world-neon/atmosphere.wesl")
+);
 const WALL_PATH: &str = "cf-world-neon/traffic_wall.wesl";
 
 /// Enregistre les shaders du trafic dans `Assets<Shader>`.
@@ -143,7 +155,8 @@ impl Material for VehicleMaterial {
     }
 }
 
-/// Une lumière additive sans uniformes : traînées, points, murs. Un type par shader (Bevy en tire un pipeline).
+/// Une lumière additive : traînées, points, murs. Un type par shader (Bevy en tire un pipeline). Seul uniforme utile : le
+/// bloc `SceneLight`, dont le vertex lit le pli du monde (C9) pour suivre les véhicules pliés.
 macro_rules! additive_material {
     ($(#[$meta:meta])* $name:ident, $shader:ident) => {
         $(#[$meta])*
@@ -152,7 +165,12 @@ macro_rules! additive_material {
             /// Réservé : un matériau sans champ n'a pas de groupe de liaison utile.
             #[uniform(0)]
             pub gain: Vec4,
+            /// Le bloc `SceneLight` (`atmosphere.wesl`) : le pli du monde. Recopié par l'atmosphère.
+            #[uniform(9)]
+            pub scene: crate::atmosphere::SceneLightParams,
         }
+
+        crate::atmosphere::systems::scene_lit!($name);
 
         impl Material for $name {
             fn vertex_shader() -> ShaderRef {
@@ -209,6 +227,19 @@ additive_material!(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn les_lumieres_du_trafic_se_plient_avec_les_vehicules() {
+        // C9 : traînées, points et murs suivent le véhicule plié (bloc `SceneLight` au bout, sommet par `atmo_fold`).
+        for source in [TRAIL_SOURCE, GLINT_SOURCE, WALL_SOURCE] {
+            assert!(source.ends_with(crate::atmosphere::ATMOSPHERE_WESL));
+            assert_eq!(
+                source.matches("position_world_to_clip(").count(),
+                source.matches("position_world_to_clip(atmo_fold(").count()
+            );
+            assert!(source.contains("atmo_fold("));
+        }
+    }
 
     #[test]
     fn les_uniformes_derivent_de_la_palette_comme_sillage() {

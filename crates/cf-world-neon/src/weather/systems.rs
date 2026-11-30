@@ -20,6 +20,7 @@ use super::logic::Weather;
 use super::mist::{Mist, MistMaterial, MistRig, mist_params, mist_position};
 use super::rain::{AHEAD_FRACTION, BOX_M, Rain, RainMaterial, RainParams, RainRig, TIME_WRAP_S};
 use super::storm::Lightning;
+use crate::atmosphere::systems::kept_scene;
 use crate::car::{Car, CarState};
 use crate::landmarks::CityField;
 use crate::road::RoadLook;
@@ -226,13 +227,8 @@ pub(super) fn update_haze(
         speed_mps: car.single().map_or(0.0, |c| c.speed_mps.max(0.0)),
     };
     for (index, handle) in rig.materials.iter().enumerate() {
-        write(
-            &mut materials,
-            handle,
-            HazeMaterial {
-                params: haze_params(&palette, &frame, index),
-            },
-        );
+        let (params, scene) = (haze_params(&palette, &frame, index), kept_scene(&materials, handle));
+        write(&mut materials, handle, HazeMaterial { params, scene });
     }
     let shown = control.is_none_or(|c| c.haze);
     for (haze, mut visibility) in &mut hazes {
@@ -285,7 +281,8 @@ pub(super) fn update_mist(
         state.lightning.level(),
         cheap,
     );
-    write(&mut materials, &rig.material, MistMaterial { params });
+    let scene = kept_scene(&materials, &rig.material);
+    write(&mut materials, &rig.material, MistMaterial { params, scene });
 }
 
 /// `CfSet::Present` : remplit le matériau de la pluie, place la boîte devant la caméra et la cache sans averse.
@@ -348,7 +345,8 @@ pub(super) fn update_rain(
         mood: rgb(mood),
     };
     let field = field.as_deref().map_or_default(|f| f.params(origin.origin()));
-    write(&mut materials, &rig.material, RainMaterial { params, field });
+    let scene = kept_scene(&materials, &rig.material);
+    write(&mut materials, &rig.material, RainMaterial { params, field, scene });
 }
 
 #[cfg(test)]

@@ -94,6 +94,11 @@ impl Material for RoadMaterial {
         ShaderRef::Handle(ROAD_SHADER)
     }
 
+    /// Le passage de profondeur plié lui aussi : sinon l'occlusion GPU et le test de profondeur verraient la route à plat.
+    fn prepass_vertex_shader() -> ShaderRef {
+        ShaderRef::Handle(crate::atmosphere::fold::FOLD_PREPASS_SHADER)
+    }
+
     /// Pas de lumières ni d'ombres : la route est entièrement émissive, comme son `ShaderMaterial` de Sillage.
     fn enable_shadows() -> bool {
         false

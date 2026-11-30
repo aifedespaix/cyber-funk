@@ -1,5 +1,6 @@
-//! Le pli du monde côté monde (C9, DA §5 idée n° 3) : l'uniforme du bloc `SceneLight` et le vertex plié des matériaux
-//! qui n'ont pas de vertex à eux (route, enseignes). La formule et le culling sont dans `cf_render::culling::fold`.
+//! Le pli du monde côté monde (C9, DA §5 idée n° 3) : l'uniforme du bloc `SceneLight`, le vertex plié des matériaux
+//! qui n'ont pas de vertex à eux (route, enseignes, brumes) et le passage de profondeur plié de la route. La formule et
+//! le culling sont dans `cf_render::culling::fold`.
 
 use bevy::asset::{Assets, Handle, uuid_handle};
 use bevy::math::Vec4;
@@ -11,22 +12,50 @@ use super::light::ATMOSPHERE_WESL;
 /// Le vertex standard plié (`fold_vertex.wesl` + `atmosphere.wesl`).
 pub const FOLD_VERTEX_SHADER: Handle<Shader> = uuid_handle!("3f7c2e19-8a54-4d0b-b6e1-0c9a5d7f2b83");
 const FOLD_VERTEX_PATH: &str = "cf-world-neon/fold_vertex.wesl";
-const FOLD_VERTEX_SOURCE: &str = concat!(
+pub(super) const FOLD_VERTEX_SOURCE: &str = concat!(
     include_str!("../../../../assets/shaders/cf-world-neon/fold_vertex.wesl"),
     "\n",
     include_str!("../../../../assets/shaders/cf-world-neon/atmosphere.wesl")
 );
 
-/// Enregistre le vertex plié (à l'ouverture).
+/// Le passage de profondeur standard plié (`fold_prepass.wesl` + `atmosphere.wesl`) : la profondeur que la route écrit
+/// pour l'occlusion est celle de la route pliée.
+pub const FOLD_PREPASS_SHADER: Handle<Shader> = uuid_handle!("3f7c2e1a-8a54-4d0b-b6e1-0c9a5d7f2b84");
+const FOLD_PREPASS_PATH: &str = "cf-world-neon/fold_prepass.wesl";
+pub(super) const FOLD_PREPASS_SOURCE: &str = concat!(
+    include_str!("../../../../assets/shaders/cf-world-neon/fold_prepass.wesl"),
+    "\n",
+    include_str!("../../../../assets/shaders/cf-world-neon/atmosphere.wesl")
+);
+
+/// Enregistre le vertex plié et le passage de profondeur plié (à l'ouverture).
 pub(super) fn embed_shader(shaders: &mut Assets<Shader>) {
     debug_assert!(FOLD_VERTEX_SOURCE.ends_with(ATMOSPHERE_WESL));
-    if let Err(error) = shaders.insert(
-        FOLD_VERTEX_SHADER.id(),
-        Shader::from_wesl(FOLD_VERTEX_SOURCE, FOLD_VERTEX_PATH),
-    ) {
-        // Impossible avec un identifiant UUID ; au pire la route et les enseignes ne s'affichent pas, le show continue.
-        tracing::error!(%error, "vertex plié non enregistré");
+    debug_assert!(FOLD_PREPASS_SOURCE.ends_with(ATMOSPHERE_WESL));
+    for (handle, source, path) in [
+        (&FOLD_VERTEX_SHADER, FOLD_VERTEX_SOURCE, FOLD_VERTEX_PATH),
+        (&FOLD_PREPASS_SHADER, FOLD_PREPASS_SOURCE, FOLD_PREPASS_PATH),
+    ] {
+        if let Err(error) = shaders.insert(handle.id(), Shader::from_wesl(source, path)) {
+            // Impossible avec un identifiant UUID ; au pire les matériaux pliés ne s'affichent pas, le show continue.
+            tracing::error!(%error, path, "shader plié non enregistré");
+        }
     }
+}
+
+/// Longueur maximale d'une arête de grand plan plié (m). Le pli est appliqué aux **sommets** : un plan de quatre coins
+/// devient une corde droite au-dessus de la parabole de la route (à `κ_max`, 400 m de flèche au bout d'une nappe de
+/// 1 500 m) et la recouvre. Une arête de longueur `L` s'écarte de la courbe d'au plus `κ_max·L²/8` : 1,1 cm à 15 m, sous
+/// la hauteur des taches des projecteurs au-dessus de la chaussée (6 cm), qui sinon passeraient sous la corde de la route.
+pub const FOLD_SEGMENT_M: f32 = 15.0;
+
+/// Subdivisions d'un plan de côté `size_m` pour que ses arêtes restent sous [`FOLD_SEGMENT_M`] (`PlaneMeshBuilder`).
+#[must_use]
+pub fn fold_subdivisions(size_m: f32) -> u32 {
+    // Côtés de quelques kilomètres au plus : la conversion ne déborde pas.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let segments = (size_m.max(0.0) / FOLD_SEGMENT_M).ceil() as u32;
+    segments.saturating_sub(1)
 }
 
 /// Le champ `fold` du bloc `SceneLight` : `κ`, `1/R`, `z_max`, `T`.

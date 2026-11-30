@@ -76,6 +76,13 @@ fn main() {
         ..default()
     })
     .insert_resource(AudioFeatures(cf_analysis::AudioFeatures::NEUTRAL));
+    // `CF_OCCLUSION=0` : sans l'occlusion GPU (isoler un objet que la pyramide de profondeur cacherait à tort).
+    if std::env::var("CF_OCCLUSION").is_ok_and(|v| v == "0") {
+        app.insert_resource(cf_render::culling::CullingSettings {
+            occlusion: false,
+            ..default()
+        });
+    }
     // `CF_ATMO=0` : le brouillard d'avant le chantier C3 (captures « avant »).
     if std::env::var("CF_ATMO").is_ok_and(|v| v == "0") {
         let mut tuning = cf_world_neon::AtmosphereTuning::default();

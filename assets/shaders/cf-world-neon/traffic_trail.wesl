@@ -4,6 +4,9 @@
 // Portage de `createTrailMaterial` de `vehicle-material.ts`. La teinte vient du `MeshTag` du véhicule (voir
 // `traffic_vehicle.wesl`). Lumière additive : `AlphaMode::Add` de Bevy mélange `src + (1 - src.a) × dst`
 // (alpha prémultiplié), donc le fragment rend `rgb × alpha` avec un alpha de 0.
+//
+// Pli du monde (C9) : `atmosphere.wesl` est ajouté au bout (bloc `SceneLight` à `@binding(9)`) et le sommet passe par
+// `atmo_fold` avant la projection, comme le véhicule qu'il suit. Le pli ne change pas la profondeur (`clip.w`).
 
 import bevy_pbr::render::mesh_view_bindings::view;
 import bevy_pbr::render::mesh_functions::{get_world_from_local, get_tag};
@@ -40,7 +43,7 @@ struct VertexOut {
 fn vertex(v: Vertex) -> VertexOut {
     var out: VertexOut;
     let world = get_world_from_local(v.instance_index) * vec4<f32>(v.position, 1.0);
-    out.clip = position_world_to_clip(world.xyz);
+    out.clip = position_world_to_clip(atmo_fold(world.xyz, view.world_from_view));
     out.along = v.position.z;
     out.across = max(abs(v.position.x), abs(v.position.y)) * 2.0;
     out.world = world.xyz;

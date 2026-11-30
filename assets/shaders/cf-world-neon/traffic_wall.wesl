@@ -2,6 +2,9 @@
 // s'éteignent au loin. Portage de `walls.ts`.
 //
 // Par sommet : `color.rgb` la teinte de la moto, `uv.x` l'opacité (âge), `uv.y` la hauteur (0 : pied, 1 : haut du mur).
+//
+// Pli du monde (C9) : `atmosphere.wesl` est ajouté au bout (bloc `SceneLight` à `@binding(9)`) et le sommet passe par
+// `atmo_fold` avant la projection, comme le véhicule qu'il suit. Le pli ne change pas la profondeur (`clip.w`).
 
 import bevy_pbr::render::mesh_view_bindings::view;
 import bevy_pbr::render::mesh_functions::get_world_from_local;
@@ -25,7 +28,7 @@ struct VertexOut {
 fn vertex(v: Vertex) -> VertexOut {
     var out: VertexOut;
     let world = get_world_from_local(v.instance_index) * vec4<f32>(v.position, 1.0);
-    out.clip = position_world_to_clip(world.xyz);
+    out.clip = position_world_to_clip(atmo_fold(world.xyz, view.world_from_view));
     out.color = v.color.rgb;
     out.fade = v.fade;
     out.world = world.xyz;

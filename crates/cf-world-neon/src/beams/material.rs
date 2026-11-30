@@ -14,7 +14,12 @@ use bevy::render::render_resource::{AsBindGroup, RenderPipelineDescriptor, Shade
 use bevy::shader::{Shader, ShaderRef};
 
 const BEAM: Handle<Shader> = uuid_handle!("6d1c8a30-7b34-4e59-8f0a-2c9e5d7b1a50");
-const BEAM_SRC: &str = include_str!("../../../../assets/shaders/cf-world-neon/beam.wesl");
+/// `beam.wesl` suivi de `atmosphere.wesl` : le bloc `SceneLight` et `atmo_fold` (pli du monde, C9).
+const BEAM_SRC: &str = concat!(
+    include_str!("../../../../assets/shaders/cf-world-neon/beam.wesl"),
+    "\n",
+    include_str!("../../../../assets/shaders/cf-world-neon/atmosphere.wesl")
+);
 const BEAM_PATH: &str = "cf-world-neon/beam.wesl";
 
 /// Enregistre le shader des projecteurs dans `Assets<Shader>`.
@@ -58,7 +63,13 @@ pub struct BeamMaterial {
     /// Uniformes envoyés au shader.
     #[uniform(0)]
     pub params: BeamParams,
+    /// Le bloc `SceneLight` (`atmosphere.wesl`) : seul son champ `fold` est lu, pour plier le cône et sa tache avec la
+    /// route (C9). Recopié par l'atmosphère ; à zéro, rien ne se plie.
+    #[uniform(9)]
+    pub scene: crate::atmosphere::SceneLightParams,
 }
+
+crate::atmosphere::systems::scene_lit!(BeamMaterial);
 
 impl Material for BeamMaterial {
     fn vertex_shader() -> ShaderRef {
@@ -94,5 +105,17 @@ impl Material for BeamMaterial {
             depth.depth_write_enabled = false.into();
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn le_faisceau_et_sa_tache_se_plient_avec_le_monde() {
+        // C9 : le bloc `SceneLight` est ajouté au bout du shader, et le sommet passe par `atmo_fold`.
+        assert!(BEAM_SRC.ends_with(crate::atmosphere::ATMOSPHERE_WESL));
+        assert!(BEAM_SRC.contains("position_world_to_clip(atmo_fold("));
     }
 }

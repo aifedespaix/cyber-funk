@@ -90,6 +90,14 @@ impl Plugin for AtmospherePlugin {
                     systems::sync_scene_light::<DustMaterial>,
                     systems::sync_scene_light::<crate::hyper::material::HyperMaterial>,
                     systems::sync_scene_light::<crate::rider::outfit::cloth::ClothMaterial>,
+                    // Pli du monde (C9) : les éléments qui ne lisent du bloc que `fold`.
+                    systems::sync_scene_light::<crate::beams::material::BeamMaterial>,
+                    systems::sync_scene_light::<crate::traffic::render::TrailMaterial>,
+                    systems::sync_scene_light::<crate::traffic::render::GlintMaterial>,
+                    systems::sync_scene_light::<crate::traffic::render::WallMaterial>,
+                    systems::sync_scene_light::<crate::weather::MistMaterial>,
+                    systems::sync_scene_light::<crate::weather::HazeMaterial>,
+                    systems::sync_scene_light::<crate::weather::RainMaterial>,
                     systems::update_dust.run_if(resource_exists::<dust::DustRig>),
                 )
                     .in_set(CfSet::Present),
@@ -97,5 +105,7 @@ impl Plugin for AtmospherePlugin {
     }
 }
 
+#[cfg(test)]
+mod fold_tests;
 #[cfg(test)]
 mod tests;

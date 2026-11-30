@@ -47,6 +47,12 @@ pub trait SceneLit: Asset {
     fn set_scene_light(&mut self, params: SceneLightParams);
 }
 
+/// Le bloc `SceneLight` qu'un matériau porte déjà (défaut s'il n'existe pas) : à reprendre quand un système réécrit tout
+/// le matériau, pour ne pas effacer ce que [`sync_scene_light`] y a recopié (le pli du monde).
+pub(crate) fn kept_scene<M: SceneLit>(assets: &Assets<M>, handle: &Handle<M>) -> SceneLightParams {
+    assets.get(handle).map_or_default(|m| *m.scene_light())
+}
+
 /// Déclare [`SceneLit`] pour un matériau dont le champ s'appelle `scene`.
 macro_rules! scene_lit {
     ($($material:ty),+ $(,)?) => {$(
