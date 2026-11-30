@@ -55,14 +55,16 @@ impl MeshBuilder {
 
     /// Ajoute un maillage de Bevy (boîte, cylindre, tore, sphère…), transformé.
     pub fn add_mesh(&mut self, mesh: &Mesh, transform: Mat4, kind: f32) {
-        let Some(positions) = mesh.attribute(Mesh::ATTRIBUTE_POSITION).and_then(|a| a.as_float3()) else {
+        let attribute = |id| mesh.try_attribute_option(id).ok().flatten().and_then(|a| a.as_float3());
+        let Some(positions) = attribute(Mesh::ATTRIBUTE_POSITION) else {
             return;
         };
-        let normals = mesh
-            .attribute(Mesh::ATTRIBUTE_NORMAL)
-            .and_then(|a| a.as_float3())
-            .unwrap_or(&[]);
-        let indices: Option<Vec<u32>> = mesh.indices().map(|i| i.iter().map(|v| v as u32).collect());
+        let normals = attribute(Mesh::ATTRIBUTE_NORMAL).unwrap_or(&[]);
+        let indices: Option<Vec<u32>> = mesh
+            .try_indices_option()
+            .ok()
+            .flatten()
+            .map(|i| i.iter().map(|v| v as u32).collect());
         self.add_triangles(positions, normals, indices.as_deref(), transform, kind);
     }
 

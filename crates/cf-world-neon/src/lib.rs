@@ -35,6 +35,9 @@
 //! invisible pour la caméra du monde. Les pièces que les tronçons créent (J5-02) en héritent par le bundle qu'on
 //! déclare à `PieceRegistry::add` : y mettre `WorldLayer`.
 
+// Les tests lisent des maillages neufs, jamais extraits vers le monde de rendu (voir clippy.toml).
+#![cfg_attr(test, allow(clippy::disallowed_methods))]
+
 pub mod atmosphere;
 pub mod automation;
 #[cfg(test)]

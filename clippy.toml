@@ -6,3 +6,17 @@ cognitive-complexity-threshold = 30
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 allow-print-in-tests = true
+
+# Accesseurs de `Mesh` qui paniquent quand le maillage a été extrait vers le monde de rendu (usage `RENDER_WORLD`
+# seul) : crash en prod au démarrage (0.1.108, préchauffe). On passe par les variantes `try_*`, qui rendent une erreur.
+# Les tests (maillages neufs, jamais extraits) en sont dispensés par `cfg_attr(test, allow(...))`.
+disallowed-methods = [
+    { path = "bevy::mesh::Mesh::attribute", reason = "panique si le maillage est extrait : try_attribute_option" },
+    { path = "bevy::mesh::Mesh::attribute_mut", reason = "panique si le maillage est extrait : try_attribute_mut_option" },
+    { path = "bevy::mesh::Mesh::attributes", reason = "panique si le maillage est extrait : try_attributes" },
+    { path = "bevy::mesh::Mesh::attributes_mut", reason = "panique si le maillage est extrait : try_attributes_mut" },
+    { path = "bevy::mesh::Mesh::indices", reason = "panique si le maillage est extrait : try_indices_option" },
+    { path = "bevy::mesh::Mesh::indices_mut", reason = "panique si le maillage est extrait : try_indices_mut_option" },
+    { path = "bevy::mesh::Mesh::count_vertices", reason = "panique si le maillage est extrait (pas de variante try_ : compter les positions via try_attribute_option)" },
+    { path = "bevy::mesh::Mesh::contains_attribute", reason = "panique si le maillage est extrait : try_contains_attribute" },
+]

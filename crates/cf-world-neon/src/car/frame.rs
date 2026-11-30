@@ -90,7 +90,9 @@ impl CarModelAsset {
                     continue;
                 }
                 let positions = self.meshes[mesh]
-                    .attribute(Mesh::ATTRIBUTE_POSITION)
+                    .try_attribute_option(Mesh::ATTRIBUTE_POSITION)
+                    .ok()
+                    .flatten()
                     .and_then(|a| a.as_float3());
                 out.extend(
                     positions

@@ -1,7 +1,7 @@
 //! Le conducteur de la voiture (X-10) dans une vraie `App` Bevy, sans rendu : la dirty car porte le manul sur sa caisse,
 //! la `CyberCar` n'en a pas, et un changement de voiture ne laisse ni doublon ni conducteur orphelin.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::disallowed_methods)]
 
 use std::time::Duration;
 

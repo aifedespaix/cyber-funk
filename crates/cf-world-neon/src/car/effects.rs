@@ -106,10 +106,11 @@ pub(super) fn spawn_effects(
 
 /// Copie les tampons dans les attributs du maillage, en place.
 fn upload(mesh: &mut Mesh, positions: &[[f32; 3]], colors: &[[f32; 4]]) {
-    if let Some(VertexAttributeValues::Float32x3(target)) = mesh.attribute_mut(Mesh::ATTRIBUTE_POSITION) {
+    if let Ok(Some(VertexAttributeValues::Float32x3(target))) = mesh.try_attribute_mut_option(Mesh::ATTRIBUTE_POSITION)
+    {
         target.copy_from_slice(positions);
     }
-    if let Some(VertexAttributeValues::Float32x4(target)) = mesh.attribute_mut(Mesh::ATTRIBUTE_COLOR) {
+    if let Ok(Some(VertexAttributeValues::Float32x4(target))) = mesh.try_attribute_mut_option(Mesh::ATTRIBUTE_COLOR) {
         target.copy_from_slice(colors);
     }
 }

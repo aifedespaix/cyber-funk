@@ -44,9 +44,19 @@ pub(super) fn mirror_material<M: Material>(world: &mut World) -> Vec<Entity> {
             let (Some(mesh), Some(material)) = (meshes.get(&mesh_handle), materials.get(&material_handle)) else {
                 continue;
             };
-            let names: Vec<&str> = mesh.attributes().map(|(attribute, _)| attribute.name).collect();
+            // Un maillage `RENDER_WORLD` seul a rendu ses sommets au monde de rendu dès sa première image : ses
+            // attributs ne sont plus lisibles ici (la préchauffe passe après plusieurs images de chargement). On ne
+            // sait alors plus quelle disposition il partage avec les autres : il a sa propre copie (une de trop au
+            // pire, jamais un pipeline oublié).
+            let layout = match mesh.try_attributes() {
+                Ok(attributes) => format!(
+                    "{:?}",
+                    attributes.map(|(attribute, _)| attribute.name).collect::<Vec<_>>()
+                ),
+                Err(_) => format!("extrait:{:?}", mesh_handle.id()),
+            };
             let key = format!(
-                "{:?}|{names:?}|{:?}|{layers:?}",
+                "{:?}|{layout}|{:?}|{layers:?}",
                 mesh.primitive_topology(),
                 material.alpha_mode()
             );
@@ -117,7 +127,53 @@ pub(super) fn place_warm_entities(
 
 #[cfg(test)]
 mod tests {
+    use bevy::asset::RenderAssetUsages;
+    use bevy::mesh::{Indices, PrimitiveTopology};
+
     use super::*;
+
+    fn triangle(usage: RenderAssetUsages) -> Mesh {
+        Mesh::new(PrimitiveTopology::TriangleList, usage)
+            .with_inserted_attribute(
+                Mesh::ATTRIBUTE_POSITION,
+                vec![[0.0_f32, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+            )
+            .with_inserted_indices(Indices::U32(vec![0, 1, 2]))
+    }
+
+    /// Crash de la 0.1.108 : un maillage `RENDER_WORLD` seul, déjà rendu une image (donc extrait) avant la préchauffe,
+    /// faisait paniquer `Mesh::attributes`. La préchauffe doit le copier quand même, avec son enveloppe.
+    #[test]
+    fn un_maillage_deja_extrait_vers_le_rendu_ne_fait_pas_paniquer_la_prechauffe() {
+        let mut world = World::new();
+        world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<Assets<StandardMaterial>>();
+        let mut extracted = triangle(RenderAssetUsages::RENDER_WORLD);
+        // Ce que fait l'extraction : les sommets partent au monde de rendu, l'enveloppe reste.
+        extracted.take_gpu_data().expect("extraction simulée");
+        let fresh = triangle(RenderAssetUsages::default());
+        let (extracted, fresh) = {
+            let mut meshes = world.resource_mut::<Assets<Mesh>>();
+            (meshes.add(extracted), meshes.add(fresh))
+        };
+        let material = world
+            .resource_mut::<Assets<StandardMaterial>>()
+            .add(StandardMaterial::default());
+        for mesh in [extracted, fresh] {
+            world.spawn((Mesh3d(mesh), MeshMaterial3d(material.clone())));
+        }
+        let copies = mirror_material::<StandardMaterial>(&mut world);
+        assert_eq!(copies.len(), 2, "le maillage extrait a sa propre copie");
+        let radii: Vec<f32> = copies
+            .iter()
+            .filter_map(|&e| world.get::<WarmEntity>(e))
+            .map(|w| w.radius)
+            .collect();
+        assert!(
+            radii.iter().all(|r| *r > 0.1),
+            "enveloppe connue même après extraction : {radii:?}"
+        );
+    }
 
     #[test]
     fn la_distance_est_dans_le_volume_de_vision() {

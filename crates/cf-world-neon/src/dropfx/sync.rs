@@ -87,12 +87,14 @@ pub(super) fn sync_dropfx(
 
 /// Réécrit positions et couleurs des carrés de la gerbe, en place (aucune allocation : les attributs existent déjà).
 fn write_sparks(mesh: &mut Mesh, fx: &DropFx) {
-    if let Some(VertexAttributeValues::Float32x3(positions)) = mesh.attribute_mut(Mesh::ATTRIBUTE_POSITION) {
+    if let Ok(Some(VertexAttributeValues::Float32x3(positions))) =
+        mesh.try_attribute_mut_option(Mesh::ATTRIBUTE_POSITION)
+    {
         for (i, quad) in positions.as_chunks_mut::<4>().0.iter_mut().enumerate().take(PARTICLES) {
             quad.fill(fx.particle_offset(i).to_array());
         }
     }
-    if let Some(VertexAttributeValues::Float32x4(colors)) = mesh.attribute_mut(Mesh::ATTRIBUTE_COLOR) {
+    if let Ok(Some(VertexAttributeValues::Float32x4(colors))) = mesh.try_attribute_mut_option(Mesh::ATTRIBUTE_COLOR) {
         for (i, quad) in colors.as_chunks_mut::<4>().0.iter_mut().enumerate().take(PARTICLES) {
             let [r, g, b] = fx.particle_color(i);
             quad.fill([r, g, b, 1.0]);

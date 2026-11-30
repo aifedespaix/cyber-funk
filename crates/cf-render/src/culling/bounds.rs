@@ -80,11 +80,12 @@ pub fn follow_camera_bounds(reach_m: f32) -> (Aabb, NoAutoAabb) {
 
 /// Vrai si `aabb` contient toutes les positions de `mesh`, à `tolerance_m` près.
 ///
-/// Un mesh sans positions `Float32x3` n'est contenu dans rien : la réponse est `false`. Sert aux tests et aux
+/// Un mesh sans positions `Float32x3` (ou déjà extrait vers le monde de rendu) n'est contenu dans rien : la réponse est `false`. Sert aux tests et aux
 /// vérifications de développement, pas à l'image.
 #[must_use]
 pub fn aabb_encloses_mesh(aabb: &Aabb, mesh: &Mesh, tolerance_m: f32) -> bool {
-    let Some(VertexAttributeValues::Float32x3(positions)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION) else {
+    let Ok(Some(VertexAttributeValues::Float32x3(positions))) = mesh.try_attribute_option(Mesh::ATTRIBUTE_POSITION)
+    else {
         return false;
     };
     let (min, max) = (

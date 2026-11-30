@@ -1,7 +1,7 @@
 //! Les motos texturées du trafic (X-10) : les GLB portent bien les matériaux de carrosserie qu'on teinte, et le pool de la
 //! variante moto est préalloué avec ses modèles, sans entité créée ensuite.
 
-#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic, clippy::disallowed_methods)]
 
 use std::path::Path;
 use std::time::Duration;

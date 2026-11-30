@@ -10,7 +10,7 @@
 //!
 //! Sans rendu : `MinimalPlugins` et le `CameraPlugin` de Bevy (frustum, visibilité), aucune carte graphique.
 
-#![allow(clippy::expect_used, clippy::panic)]
+#![allow(clippy::expect_used, clippy::panic, clippy::disallowed_methods)]
 
 use bevy::camera::Projection;
 use bevy::camera::primitives::{Aabb, Frustum, Sphere as BoundingSphere};

@@ -55,7 +55,7 @@ pub fn measure_model(model: &CarModelAsset) -> Option<RiderFrame> {
         if let Some(VertexAttributeValues::Float32x3(p)) = model
             .meshes
             .get(mesh)
-            .and_then(|m| m.attribute(Mesh::ATTRIBUTE_POSITION))
+            .and_then(|m| m.try_attribute_option(Mesh::ATTRIBUTE_POSITION).ok().flatten())
         {
             points.extend_from_slice(p);
         }

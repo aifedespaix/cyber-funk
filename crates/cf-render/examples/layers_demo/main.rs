@@ -86,7 +86,7 @@ fn spawn_scene(
 ) {
     // Ciel : voûte dégradée (violet profond au zénith, rose à l'horizon, nuit sous le sol), vue de l'intérieur.
     let mut sky = Sphere::new(1000.0).mesh().uv(32, 18);
-    let colors: Option<Vec<[f32; 4]>> = match sky.attribute(Mesh::ATTRIBUTE_POSITION) {
+    let colors: Option<Vec<[f32; 4]>> = match sky.try_attribute_option(Mesh::ATTRIBUTE_POSITION).ok().flatten() {
         Some(VertexAttributeValues::Float32x3(positions)) => Some(
             positions
                 .iter()
