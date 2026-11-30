@@ -335,7 +335,10 @@ fn reordering_the_list_keeps_playing_the_same_track_at_the_same_position() {
     }
     assert!(resumed, "le son reprend après le changement de liste");
     let after = pull_left(&mut driver, 1_000, 500);
-    assert!(after.iter().all(|&s| approx(s, 0.1)), "t0 joue toujours, à plein niveau");
+    assert!(
+        after.iter().all(|&s| approx(s, 0.1)),
+        "t0 joue toujours, à plein niveau"
+    );
     assert_eq!(player.tracks()[2].path, paths[0]);
     std::fs::remove_dir_all(&dir).unwrap();
 }

@@ -451,7 +451,8 @@ mod tests {
             while let Some(item) = osc.try_recv() {
                 received.push(item);
             }
-            if received.len() == 2 {
+            // Le troisième paquet (jeté) peut arriver après les deux transmis : on attend aussi son compte.
+            if received.len() == 2 && osc.stats().ignored.load(Ordering::Relaxed) == 1 {
                 break;
             }
             std::thread::sleep(Duration::from_millis(20));
