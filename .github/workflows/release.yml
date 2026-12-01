@@ -117,7 +117,7 @@ jobs:
       - name: AppRun exécutable par tous (Linux)
         if: runner.os == 'Linux'
         run: |
-          tools="${XDG_CACHE_HOME:-$HOME/.cache}/.cargo-packager"
+          tools="${XDG_CACHE_HOME:-$HOME/.cache}/.cargo-packager/AppImage"
           mkdir -p "$tools"
           curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --retry 5 \
             -o "$tools/AppRun-x86_64" \
