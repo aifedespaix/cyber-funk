@@ -50,7 +50,8 @@ fn decide(read: Result<Option<ShowSave>, String>, event_name: &str, wall_now_s: 
 /// ou pour une mesure (`--soak`, `--rehearse`, `--self-check`), qui ne doit ni reprendre ni écraser le set de
 /// l'opérateur.
 pub fn autosave_plugin(cli: &Cli, show: Option<&LoadedShow>, log: Option<&Recorder>) -> Option<AutosavePlugin> {
-    if cli.soak.is_some() || cli.rehearse.is_some() || cli.self_check {
+    // Un rejeu ne doit ni proposer ni écraser la sauvegarde de l'opérateur.
+    if cli.soak.is_some() || cli.rehearse.is_some() || cli.self_check || cli.replay.is_some() {
         return None;
     }
     let show = show?;

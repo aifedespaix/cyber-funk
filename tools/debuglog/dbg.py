@@ -11,6 +11,8 @@ Conçu pour qu'un agent trouve la cause d'un plantage sans charger le journal : 
     python tools/debuglog/dbg.py spans            # durées par type de fait + faits jamais terminés
     python tools/debuglog/dbg.py check            # incohérences logiques
     python tools/debuglog/dbg.py sessions         # liste des sessions
+    python tools/debuglog/dbg.py replay           # enregistrement des entrées (inputs.cfrec) : durée, taille, actions, trous
+    python tools/debuglog/dbg.py replay --actions # chaque action enregistrée, avec son image et son instant
 
 Options communes : --root logs (dossier des sessions), --session NOM (défaut : la dernière), --limit N.
 """
@@ -360,9 +362,26 @@ def cmd_sessions(args, root: Path) -> None:
     print("\n".join(out) or "(aucune session)")
 
 
+def cmd_replay(args, session: Path) -> None:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import cfrec
+
+    path = session / "inputs.cfrec"
+    if not path.is_file():
+        print(f"{session.name} : pas d'enregistrement des entrées (show sans --show, --no-record, ou disque refusé)")
+        return
+    try:
+        rec = cfrec.read(path)
+    except cfrec.Corrupt as e:
+        sys.exit(f"{path} : {e}")
+    lines = cfrec.actions(rec) if args.actions else cfrec.summary(rec)
+    lines.append(f"rejouer : cargo run -p cyber-funk -- --replay {session}")
+    emit(lines, args.limit)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["crash", "summary", "timeline", "find", "spans", "check", "sessions"])
+    parser.add_argument("command", choices=["crash", "summary", "timeline", "find", "spans", "check", "sessions", "replay"])
     parser.add_argument("target", nargs="?", help="pour find : référence ou nom de cue")
     parser.add_argument("--root")
     parser.add_argument("--session")
@@ -374,6 +393,7 @@ def main() -> None:
     parser.add_argument("--ref")
     parser.add_argument("--level", help="ex. warn,error")
     parser.add_argument("--skip-noise", action="store_true")
+    parser.add_argument("--actions", action="store_true", help="pour replay : lister les actions")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -383,6 +403,9 @@ def main() -> None:
         cmd_sessions(args, root)
         return
     session = pick_session(root, args.session)
+    if args.command == "replay":
+        cmd_replay(args, session)
+        return
     events = read_events(session)
     if args.command == "find" and not args.target:
         sys.exit("find demande une référence (ex. slot1/cue2 ou un nom)")

@@ -23,6 +23,7 @@ gardées. `logs/LATEST.txt` nomme la plus récente.
 | `session.json` | `status` = `running` ou `closed`. **`running` sur un processus mort = plantage** (aucune fermeture propre). |
 | `heartbeat.json` | Dernier état connu, réécrit chaque seconde : image, horloge de simulation, pause, cue en cours, fps, audio. |
 | `events.jsonl` | Un fait par ligne. |
+| `inputs.cfrec` | Enregistrement binaire des entrées du chef du spectacle (rejeu déterministe). Ne jamais le lire : `dbg.py replay`. |
 
 Une ligne : `seq` (numéro continu : un trou = lignes perdues), `wall` (UTC ISO ms), `up` (ms depuis le lancement),
 `sim` (ms de simulation, **pauses exclues**), `frame`, `lvl` (debug/info/warn/error), `ph` (`point`, `start`, `end` ;
@@ -38,7 +39,9 @@ cue ». `label` donne « DJ · nom du cue ».
 `sim.pause` / `sim.resume` / `sim.reset` · `perf.slow_frame` (image > 100 ms) · `audio.track` / `audio.underrun` /
 `audio.device_error` · `watchdog.stall` / `watchdog.recovered` / `watchdog.restart` (gel trop long : le processus s'abandonne, code 75) ·
 `supervisor.restart` (en tête d'une session relancée par le superviseur : numéro et cause, `label`) · `panic` (message, lieu, trace) ·
-`log` (tout `warn!`/`error!` des bibliothèques, dont `wgpu`).
+`log` (tout `warn!`/`error!` des bibliothèques, dont `wgpu`) · `replay.recorded` (début/fin de l'enregistrement des entrées :
+taille, images, blocs sautés) · `replay.result` (verdict d'un rejeu rendu) · `health` (changement de couleur du voyant de
+santé : `light`, `previous`, `causes`).
 
 ## Quelle question, quelle commande
 
@@ -51,6 +54,8 @@ cue ». `label` donne « DJ · nom du cue ».
 | Quels faits durent trop / ne finissent jamais ? | `spans` |
 | Y a-t-il un paradoxe de logique ? | `check` : deux cues actifs, horloge qui recule sans reset, activité pendant une pause, reprise sans pause, débuts sans fin, trous de `seq` |
 | Quelles sessions existent ? | `sessions` (`PLANTAGE?` = jamais fermée) |
+| Que contient l'enregistrement des entrées ? | `replay` (durée, taille, Mo/h, segments, trous, actions par type) ; `replay --actions` (chaque action, image et instant) |
+| Pourquoi le show a-t-il fait ça ? | rejouer : `cargo run -p cyber-funk -- --replay logs/session-…` (voir ci-dessous) |
 
 ## Méthode d'enquête
 
@@ -69,6 +74,24 @@ cue ». `label` donne « DJ · nom du cue ».
    `sim.reset` apparaît dans le journal.
 4. Pour un **paradoxe**, lancer `check`, puis `timeline` autour de chaque numéro `#seq` cité.
 5. Citer toujours `session`, `#seq` et `sim` dans le compte rendu : l'utilisateur et toi parlez du même fait.
+
+## Rejouer un incident
+
+Le journal dit **quoi** ; le rejeu dit **pourquoi** et à quelle image le chef du spectacle a fait autre chose.
+
+1. `dbg.py replay --session NOM` : l'enregistrement existe-t-il, est-il fermé, a-t-il des trous ? Un trou (bloc sauté,
+   fin tronquée après un plantage) arrête le segment : seule la partie d'avant est rejouable.
+2. `cargo run -p cyber-funk -- --replay logs/NOM` (logique seule, sans fenêtre, quelques secondes par heure de show).
+   Même show, mêmes looks qu'à l'enregistrement : un show modifié est refusé (empreinte), des looks modifiés donnent un
+   avertissement. Code 0 identique, 1 écart, 2 rien de rejouable.
+3. **Trace identique** : le chef a fait exactement ce que ses entrées demandaient ; la cause est dans les entrées
+   (`dbg.py replay --actions`, `timeline` autour de l'instant) ou hors du chef (monde, rendu). Pour enquêter, rejouer le
+   même enregistrement après avoir instrumenté le chef (une trace, un `assert`) : il refait la même chose.
+4. **Écart** : image, instant `sim`, groupe de champs et valeur du rejeu. Après une modification du code du chef, c'est
+   attendu (le comportement a changé) ; sinon c'est une source de non-déterminisme à corriger (champ d'`AudioFeatures`
+   lu mais non enregistré, geste du monde hors de la bande, horloge murale lue dans la logique).
+5. `--replay logs/NOM --replay-render` : le même rejeu dans l'application (fenêtre), pour voir l'image ; seul le chef
+   est comparé.
 
 ## Ajouter un fait au journal
 

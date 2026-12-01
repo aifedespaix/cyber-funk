@@ -274,6 +274,11 @@ impl DensityConductor {
         self.limiter.link(gate, crate::limiter::FlashSource::Density);
     }
 
+    /// Réponse du guichet de flashs au creux d'avant-drop depuis l'appel précédent (`None` : pas demandé).
+    pub fn take_gate_answer(&mut self) -> Option<bool> {
+        self.limiter.take_gate_answer()
+    }
+
     /// Dernier état publié.
     #[must_use]
     pub const fn state(&self) -> &DensityState {

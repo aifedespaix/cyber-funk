@@ -129,6 +129,9 @@ pub struct FlashLimiter {
     rise: [f32; CHANNELS],
     fall: [f32; CHANNELS],
     rising: [bool; CHANNELS],
+    /// Dernière réponse du guichet depuis `take_gate_answer` (`None` : pas demandé). Enregistrée avec les entrées du
+    /// show : le guichet dépend de tout l'écran, le rejeu doit retrouver la même réponse (`cf_show::replay`).
+    gate_answer: Option<bool>,
 }
 
 impl Default for FlashLimiter {
@@ -152,6 +155,7 @@ impl FlashLimiter {
             rise: [0.0; CHANNELS],
             fall: [0.0; CHANNELS],
             rising: [false; CHANNELS],
+            gate_answer: None,
         }
     }
 
@@ -240,10 +244,12 @@ impl FlashLimiter {
         }
         // En dernier : le jeton du budget unique n'est demandé que pour un départ que le limiteur accorderait, pour ne
         // jamais consommer un départ de l'écran sans flash.
-        if let Some(link) = &self.link
-            && !link.gate.take(link.source, link.priority)
-        {
-            return false;
+        if let Some(link) = &self.link {
+            let granted = link.gate.take(link.source, link.priority);
+            self.gate_answer = Some(granted);
+            if !granted {
+                return false;
+            }
         }
         self.starts[self.cursor] = now;
         self.cursor = (self.cursor + 1) % MAX_FLASHES_PER_SECOND;
@@ -254,6 +260,11 @@ impl FlashLimiter {
         self.rise[c] = p / attack_s.clamp(MIN_FADE, MAX_FADE);
         self.fall[c] = p / decay_s.clamp(MIN_FADE, MAX_FADE);
         true
+    }
+
+    /// La dernière réponse du guichet depuis l'appel précédent (`None` : le guichet n'a pas été demandé), et l'oublie.
+    pub fn take_gate_answer(&mut self) -> Option<bool> {
+        self.gate_answer.take()
     }
 
     /// Fait avancer les fondus de `dt_s` secondes (borné à `MAX_STEP`). Un `dt_s` négatif ou non fini est ignoré.

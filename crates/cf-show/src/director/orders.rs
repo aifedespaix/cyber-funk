@@ -81,7 +81,11 @@ impl Orders {
     /// Vrai une seule fois après un ordre encore vivant, puis il retombe.
     pub(crate) fn take(&mut self, order: Order) -> bool {
         let live = self.pending(order);
-        self.left[order.index()] = 0.0;
+        // Seul un ordre vivant change l'état : un `take` à vide (les systèmes demandent à chaque image) ne laisse aucune
+        // trace, donc rien à enregistrer pour le rejeu (`cf_show::replay`).
+        if live {
+            self.left[order.index()] = 0.0;
+        }
         live
     }
 
@@ -95,12 +99,6 @@ impl Orders {
             .unwrap_or(0);
         self.triggers[slot] = Some((id, ORDER_TTL));
         self.trigger_seq = self.trigger_seq.wrapping_add(1);
-    }
-
-    /// Prend le plus ancien déclencheur du monde encore vivant.
-    pub(crate) fn take_trigger(&mut self) -> Option<TriggerId> {
-        let i = self.oldest_trigger()?;
-        self.triggers[i].take().map(|(id, _)| id)
     }
 
     /// Le plus ancien déclencheur en attente que `wanted` reconnaît, sans le consommer. Un identifiant inconnu du système
@@ -191,7 +189,7 @@ mod tests {
             orders.tick(0.01 * (i as f32 + 1.0));
         }
         assert_eq!(orders.trigger_seq(), 9);
-        let taken: Vec<String> = std::iter::from_fn(|| orders.take_trigger())
+        let taken: Vec<String> = std::iter::from_fn(|| orders.take_trigger_where(|_| true))
             .map(|id| id.0.to_string())
             .collect();
         assert_eq!(
@@ -226,6 +224,6 @@ mod tests {
         orders.give_trigger(TriggerId::new("storm"));
         assert_eq!(orders.trigger_pending().map(|id| &*id.0), Some("storm"));
         orders.tick(ORDER_TTL + 0.01);
-        assert!(orders.take_trigger().is_none());
+        assert!(orders.take_trigger_where(|_| true).is_none());
     }
 }

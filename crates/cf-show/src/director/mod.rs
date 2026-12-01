@@ -42,6 +42,8 @@ mod looks;
 mod orders;
 mod prepared;
 mod state;
+mod steps;
+mod tape;
 
 use std::fmt;
 use std::sync::Arc;
@@ -59,12 +61,14 @@ pub use looks::{MACROS, MacroKnob};
 pub use orders::{ORDER_TTL, Order, Orders, TRIGGER_QUEUE};
 pub use prepared::{DirectorError, look_level};
 pub use state::{Handover, HandoverPhase, ShowState};
+pub use tape::{External, ExternalMismatch, TAPE_CAPACITY, TapeView};
 
 use self::clock::{Beats, CueClock};
 use self::looks::LookMixer;
 use self::prepared::Prepared;
-use crate::density::{DensityConductor, DensityInput, DensityState};
-use crate::drop::{DropConductor, DropInput, DropPlan, DropTitles};
+use self::tape::Tape;
+use crate::density::{DensityConductor, DensityState};
+use crate::drop::{DropConductor, DropPlan, DropTitles};
 use crate::freshness::Freshness;
 use crate::gates::Variation;
 use crate::load::LoadedShow;
@@ -119,6 +123,10 @@ pub struct ShowDirector<R> {
     /// Fondus de l'opérateur par couche : fond, monde, avant-plan, surcouche.
     layer_fades: [Fade; 4],
     heat_snap: bool,
+    /// Gestes du monde entre deux images, et mode scellé du rejeu rendu (voir [`tape`]).
+    tape: Tape,
+    /// Réponse du guichet de flashs au creux d'avant-drop pendant la dernière image.
+    density_gate: Option<bool>,
 }
 
 impl<R> fmt::Debug for ShowDirector<R> {
@@ -227,6 +235,8 @@ impl<R: Rng + SeedableRng + Send + Sync + 'static> ShowDirector<R> {
             blackout: Fade::new(0.0, BLACKOUT_FADE),
             layer_fades: [Fade::new(1.0, OPERATOR_FADE); 4],
             heat_snap: true,
+            tape: Tape::new(),
+            density_gate: None,
         };
         director.events.push(ShowEvent::SlotLoaded {
             slot: start,
@@ -241,6 +251,11 @@ impl<R: Rng> ShowDirector<R> {
     /// Avance le spectacle d'une image et rend l'état, à lire par tous les systèmes de l'image.
     pub fn update(&mut self, input: &ShowInput<'_>) -> &ShowState {
         let dt = if input.dt.is_finite() { input.dt.max(0.0) } else { 0.0 };
+        // Les gestes du monde depuis l'image précédente ont été lus (enregistreur) ou rejoués (rejeu) : la bande repart
+        // vide, et la fraîcheur accepte les marques internes (drop) même scellée.
+        self.tape.clear();
+        self.freshness.clear_journal();
+        self.freshness.set_sealed(false);
         self.frame = Frame {
             dt,
             now: input.now,
@@ -290,6 +305,9 @@ impl<R: Rng> ShowDirector<R> {
             self.events.push(ShowEvent::Title(title));
         }
         self.state.time_scale = self.scale.update(dt);
+        // Les marques internes de l'image (drop) ne sont pas des gestes du monde : hors de la bande.
+        self.freshness.clear_journal();
+        self.freshness.set_sealed(self.tape.sealed());
         &self.state
     }
 
@@ -303,24 +321,6 @@ impl<R: Rng> ShowDirector<R> {
     /// mémoire et n'alloue pas tant qu'elle reste sous sa capacité.
     pub fn drain_events(&mut self) -> std::vec::Drain<'_, ShowEvent> {
         self.events.drain(..)
-    }
-
-    /// Vrai une seule fois après un ordre encore vivant (`take` de Sillage), à appeler par le système concerné.
-    pub fn take(&mut self, order: Order) -> bool {
-        self.state.orders.take(order)
-    }
-
-    /// Prend le plus ancien déclencheur du monde en attente (`Trigger`), à appeler par le système du trafic.
-    pub fn take_trigger(&mut self) -> Option<cf_control::TriggerId> {
-        self.state.orders.take_trigger()
-    }
-
-    /// Prend le plus ancien déclencheur que `wanted` reconnaît (les autres restent en file pour leur système).
-    pub fn take_trigger_where(
-        &mut self,
-        wanted: impl Fn(&cf_control::TriggerId) -> bool,
-    ) -> Option<cf_control::TriggerId> {
-        self.state.orders.take_trigger_where(wanted)
     }
 
     /// Le drop préparé pendant une montée, lisible jusqu'à l'image où il frappe (`ShowState.drop` de Sillage).
@@ -340,11 +340,6 @@ impl<R: Rng> ShowDirector<R> {
         &mut self.freshness
     }
 
-    /// Ralentit le monde à `scale` (0,1 → 1) pendant `seconds`, puis revient progressivement à 1.
-    pub fn request_time_scale(&mut self, scale: f32, seconds: f32) {
-        self.scale.request(scale, seconds);
-    }
-
     /// Nombre de créneaux DJ de l'événement.
     #[must_use]
     pub fn slot_count(&self) -> usize {
@@ -360,64 +355,6 @@ impl<R: Rng> ShowDirector<R> {
     #[must_use]
     pub fn seed(&self) -> u64 {
         self.seed
-    }
-
-    /// Fondus de sécurité et de l'opérateur : ils suivent leur consigne à vitesse bornée.
-    fn step_fades(&mut self, dt: f32) {
-        self.blackout.set_target(if self.state.blackout_on { 1.0 } else { 0.0 });
-        self.state.blackout = self.blackout.step(dt);
-        self.state.master = self.master.step(dt);
-        for fade in &mut self.layer_fades {
-            fade.step(dt);
-        }
-    }
-
-    /// Le chef d'orchestre du drop : repère la montée, prépare, frappe.
-    fn run_conductor(&mut self) {
-        let forced = std::mem::take(&mut self.force_drop);
-        let input = drop_input(&self.state, &self.frame, &self.prepared, forced);
-        self.conductor.update(&mut self.freshness, &input);
-        self.state.drop_now = self.conductor.drop_now();
-    }
-
-    /// Avance la densité visuelle `Δ`. Le creux d'avant-drop n'est offert que lorsqu'une montée a armé un drop (un plan
-    /// est publié) et que la fin de phrase, où tombent les drops, est à portée.
-    fn run_density(&mut self) {
-        let audio = &self.frame.audio;
-        let strike_in_beats = self
-            .conductor
-            .plan()
-            .filter(|_| audio.live && audio.intensity >= PREDROP_MIN_INTENSITY)
-            .map(|_| PHRASE_BEATS as f32 - (audio.beat % f64::from(PHRASE_BEATS)) as f32);
-        let input = DensityInput {
-            dt: self.frame.dt,
-            now: self.frame.now,
-            bpm: audio.bpm,
-            section: audio.section,
-            intensity: audio.intensity,
-            count: audio.count,
-            strike_in_beats,
-            drop_now: self.state.drop_now,
-            flashes: self.state.flashes,
-            breathing: self.state.breathing,
-        };
-        self.state.density = *self.density.update(&input);
-    }
-}
-
-/// Les entrées du chef d'orchestre du drop pour l'image en cours.
-fn drop_input<'a>(state: &'a ShowState, frame: &Frame, prepared: &Prepared, forced: bool) -> DropInput<'a> {
-    DropInput {
-        dt: frame.dt,
-        now: frame.now,
-        intensity: frame.audio.intensity,
-        real_drop: frame.real_drop,
-        forced,
-        gates: state.gates(),
-        heat: state.heat,
-        level: state.level,
-        flashes: state.flashes && !state.breathing,
-        language: prepared.language,
     }
 }
 

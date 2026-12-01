@@ -18,6 +18,7 @@ pub mod limiter;
 pub mod load;
 pub mod model;
 pub mod persist;
+pub mod replay;
 pub mod sim;
 pub mod stage;
 pub mod time_scale;

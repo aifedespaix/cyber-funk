@@ -1,6 +1,7 @@
 //! Anti-répétition sur la longue durée (portage de `show/freshness.ts`).
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// Après ce délai (s) sans usage, un élément a retrouvé tout son poids.
 const RECOVERY_SECONDS: f64 = 600.0;
@@ -8,6 +9,8 @@ const RECOVERY_SECONDS: f64 = 600.0;
 const JUST_USED: f64 = 0.2;
 /// Bonus d'un élément jamais (ou rarement) utilisé.
 const NEW_BONUS: f64 = 0.4;
+/// Usages notés retenus entre deux vidanges du journal (`take_journal`) ; au-delà, ils sont comptés perdus.
+pub const JOURNAL_CAPACITY: usize = 32;
 
 #[derive(Debug, Clone, Copy)]
 struct Usage {
@@ -31,9 +34,18 @@ impl Usage {
 /// Aucune allocation par appel (hors première rencontre d'un id). Le temps est injecté (`now`, en secondes).
 #[derive(Debug, Clone)]
 pub struct Freshness {
-    records: HashMap<String, Usage>,
+    /// Clés partagées (`Arc<str>`) : le journal en garde une copie sans allouer.
+    records: HashMap<Arc<str>, Usage>,
     total: u64,
     recovery_s: f64,
+    /// Usages notés depuis la dernière vidange (id, instant), pour l'enregistrement des entrées du show : le chef du
+    /// spectacle y lit les marques posées par le monde entre deux images (voir `cf_show::replay`). Borné, sans
+    /// allocation après l'ouverture.
+    journal: Vec<(Arc<str>, f64)>,
+    /// Usages notés qui n'ont pas tenu dans le journal depuis la dernière vidange.
+    journal_lost: u32,
+    /// Rejeu rendu : les marques du monde sont ignorées, celles de l'enregistrement sont appliquées à leur place.
+    sealed: bool,
 }
 
 impl Default for Freshness {
@@ -54,6 +66,9 @@ impl Freshness {
             records: HashMap::new(),
             total: 0,
             recovery_s,
+            journal: Vec::with_capacity(JOURNAL_CAPACITY),
+            journal_lost: 0,
+            sealed: false,
         };
         freshness.known(ids);
         freshness
@@ -64,7 +79,7 @@ impl Freshness {
     pub fn known<S: AsRef<str>>(&mut self, ids: &[S]) {
         for id in ids {
             if !self.records.contains_key(id.as_ref()) {
-                self.records.insert(id.as_ref().to_owned(), Usage::UNUSED);
+                self.records.insert(Arc::from(id.as_ref()), Usage::UNUSED);
             }
         }
     }
@@ -93,12 +108,33 @@ impl Freshness {
 
     /// Note un usage à l'instant `now` (s).
     pub fn mark(&mut self, id: &str, now: f64) {
-        if !self.records.contains_key(id) {
-            self.records.insert(id.to_owned(), Usage::UNUSED);
+        if !self.sealed {
+            self.record(id, now);
         }
-        if let Some(record) = self.records.get_mut(id) {
-            record.count += 1;
-            record.last = now;
+    }
+
+    /// Scelle (ou descelle) la mémoire : scellée, `mark` est sans effet (rejeu rendu, `cf_show::replay`).
+    pub fn set_sealed(&mut self, sealed: bool) {
+        self.sealed = sealed;
+    }
+
+    /// Note un usage même scellée : c'est ainsi que le rejeu applique les marques enregistrées.
+    pub(crate) fn record(&mut self, id: &str, now: f64) {
+        if !self.records.contains_key(id) {
+            self.records.insert(Arc::from(id), Usage::UNUSED);
+        }
+        if let Some((key, record)) = self.records.get_key_value(id) {
+            let key = Arc::clone(key);
+            let record = Usage {
+                count: record.count + 1,
+                last: now,
+            };
+            if self.journal.len() < JOURNAL_CAPACITY {
+                self.journal.push((Arc::clone(&key), now));
+            } else {
+                self.journal_lost = self.journal_lost.saturating_add(1);
+            }
+            self.records.insert(key, record);
         }
         self.total += 1;
     }
@@ -107,6 +143,19 @@ impl Freshness {
     pub fn reset(&mut self) {
         self.records.clear();
         self.total = 0;
+        self.clear_journal();
+    }
+
+    /// Les usages notés depuis la dernière vidange, dans l'ordre, et le nombre de ceux qui n'y ont pas tenu.
+    #[must_use]
+    pub fn journal(&self) -> (&[(Arc<str>, f64)], u32) {
+        (&self.journal, self.journal_lost)
+    }
+
+    /// Vide le journal (sa mémoire est gardée).
+    pub fn clear_journal(&mut self) {
+        self.journal.clear();
+        self.journal_lost = 0;
     }
 }
 

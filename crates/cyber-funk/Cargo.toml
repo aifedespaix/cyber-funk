@@ -32,6 +32,7 @@ cf-probe-proto = { workspace = true, optional = true }
 serde_json.workspace = true
 cf-render.workspace = true
 cf-show.workspace = true
+rand_pcg.workspace = true
 cf-world-neon.workspace = true
 clap.workspace = true
 dirs.workspace = true

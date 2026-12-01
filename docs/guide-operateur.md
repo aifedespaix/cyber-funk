@@ -85,7 +85,24 @@ Deux entrées réseau existent, **absentes des paquets livrés** (elles se compi
 
 **Onglets.** En haut : **Live** (`Ctrl+1`), **DJs** (`Ctrl+2`), **Debug** (`Ctrl+3`), **Looks** (`Ctrl+4`). Le dernier onglet ouvert est rouvert
 au lancement suivant. À droite de la barre : le menu **⚙ Écran de rendu** et, quand une version plus récente existe, un
-bouton coloré de mise à jour (grisé tant que le show joue : on n'installe jamais en plein set). `M` pose un repère dans
+bouton coloré de mise à jour (grisé tant que le show joue : on n'installe jamais en plein set), le voyant **Image
+mesurée** et le voyant de **Santé**.
+
+**Voyant de santé** (● vert, ⚠ orange, ⛔ rouge). Une seule couleur pour toute l'application ; survolez-le pour lire
+les causes :
+
+| Domaine | Orange | Rouge |
+| --- | --- | --- |
+| Images | moins de 50 i/s, ou une image sur cent au-delà de 50 ms | moins de 30 i/s, ou au-delà de 100 ms |
+| Audio | sous-alimentation ou erreur du pilote dans les 10 dernières secondes ; pas de signal pendant le show | analyse arrêtée ; micro ou ligne perdu |
+| MIDI | MIDI impossible à démarrer ; contrôleur déconnecté (il est repris seul) | |
+| Gel | un gel de l'image dans les 5 dernières minutes | |
+| Sauvegarde | dernière sauvegarde de plus de 15 s pendant le show ; sauvegarde sautée | plus de 60 s ; écriture en échec |
+| Verrou final | plafond engagé ; mesure en retard | |
+| Enregistrement | blocs sautés (disque lent) ; écriture en échec (le rejeu sera incomplet) | |
+
+Le rouge s'affiche tout de suite ; les autres changements attendent 2 s (pas de clignotement). Orange : le show
+continue, à surveiller. Rouge : agir (voir « En cas de pépin »). Chaque changement est noté au journal (`health`). `M` pose un repère dans
 le journal de session, dans tous les onglets (sauf pendant la saisie d'un texte).
 
 **Live** : trois colonnes.
@@ -468,6 +485,8 @@ Passation de DJ : armez le suivant (J) si l'ordre prévu change, puis G au momen
 | L'application plante ou gèle (plus d'image pendant 20 s) | elle se **relance seule** en ~1 s (superviseur, au plus 5 fois en 10 min) et **reprend le set** au DJ et au cue en cours (sauvegarde toutes les 5 s), quartier debout, sans la séquence d'ouverture. Rien à faire, sinon vérifier le cue ; si la reprise est refusée (événement modifié, sauvegarde de plus de 15 min), le show attend **Démarrer** |
 | Au lancement, une fenêtre « Reprendre le set ? » s'affiche | un set de cette soirée a été interrompu il y a moins de 15 min (fermeture forcée, coupure de courant) : **Reprendre** relance le show au DJ et au cue indiqués, sans ouverture ; **Repartir du début** l'écarte. Démarrer normalement l'écarte aussi |
 | Elle ne revient pas après plusieurs plantages | le superviseur a abandonné (5 relances en 10 min) : relancer à la main ; récupérer le dossier de sessions pour l'enquête |
+| Voyant de santé orange ou rouge | survoler le voyant : il dit quoi (images, audio, MIDI, gel, sauvegarde, verrou, enregistrement). Le show continue ; traiter la cause rouge d'abord |
+| Le show a fait quelque chose d'incompréhensible | `M` pour marquer l'instant, continuer ; après le set, joindre le dossier de session : il contient l'enregistrement des entrées (`inputs.cfrec`), qui permet de **rejouer** exactement ce qu'a fait le chef du spectacle |
 | Image saccadée | onglet Statistiques (`Ctrl+2`) pour mesurer ; baisser la qualité n'est pas manuel : elle est adaptative |
 
 Dans les versions livrées (pas en développement), le journal est écrit dans un fichier ; son dossier exact n'est pas documenté ici. Joignez-le à tout signalement.

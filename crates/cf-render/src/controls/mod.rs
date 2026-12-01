@@ -125,6 +125,7 @@ impl Plugin for ControlsPlugin {
             epoch,
             ..MidiConfig::default()
         };
+        app.world_mut().resource_mut::<ControlsStatus>().midi_requested = !matches!(self.config.midi, MidiChoice::Off);
         let started = match &self.config.midi {
             MidiChoice::Off => Ok(None),
             MidiChoice::System => MidiInput::open(midi_config).map(Some),

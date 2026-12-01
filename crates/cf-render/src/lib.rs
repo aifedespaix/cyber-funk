@@ -18,6 +18,7 @@ mod event_journal;
 mod events_catalog;
 mod flash_budget;
 mod graffiti_tuning;
+pub mod health;
 pub mod layers;
 mod manual_drive;
 pub mod origin;

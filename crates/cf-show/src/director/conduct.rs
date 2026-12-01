@@ -4,13 +4,14 @@ use std::sync::Arc;
 
 use rand_core::Rng;
 
+use super::ShowDirector;
 use super::clock::{Beats, DOWNBEAT_MAX_WAIT, PendingCue, bar_seconds};
 use super::event::{CueCause, ShowEvent, ShowToggle};
 use super::looks::{MACROS, MacroKnob, Target, rest_position};
 use super::orders::Order;
 use super::prepared::{CueTrigger, DirectorError, Prepared, PreparedCue};
 use super::state::{Handover, HandoverPhase, ShowState};
-use super::{ShowDirector, drop_input};
+use super::steps::drop_input;
 use crate::model::{CueEntry, SlotMode, Theme};
 
 impl<R: Rng> ShowDirector<R> {

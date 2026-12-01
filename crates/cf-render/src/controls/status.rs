@@ -29,6 +29,8 @@ pub enum LastInput {
 /// État des contrôles pour l'interface.
 #[derive(Resource, Debug, Clone)]
 pub struct ControlsStatus {
+    /// Le MIDI a été demandé au lancement (faux avec `--no-midi`) : sans lui, son absence n'est pas une panne.
+    pub midi_requested: bool,
     /// Le MIDI est démarré (faux : désactivé ou impossible à démarrer, voir `notes`).
     pub midi_running: bool,
     /// Ports MIDI présents et ouverts, rafraîchis quelques fois par seconde.
@@ -66,6 +68,7 @@ pub struct ControlsStatus {
 impl Default for ControlsStatus {
     fn default() -> Self {
         Self {
+            midi_requested: false,
             midi_running: false,
             ports: PortsSnapshot::default(),
             midi_delivered: 0,

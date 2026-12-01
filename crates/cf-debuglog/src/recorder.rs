@@ -249,6 +249,12 @@ impl Recorder {
         self.shared.log.clone()
     }
 
+    /// Gels détectés par le watchdog depuis le lancement (voyant de santé de l'opérateur).
+    #[must_use]
+    pub fn stalls(&self) -> u64 {
+        self.shared.stalls.load(Ordering::Relaxed)
+    }
+
     /// Millisecondes écoulées depuis le démarrage du processus.
     #[must_use]
     pub fn uptime_ms(&self) -> u64 {

@@ -159,6 +159,19 @@ pub struct Cli {
     #[arg(long, value_name = "DOSSIER", conflicts_with = "soak", hide = true)]
     pub rehearse: Option<PathBuf>,
 
+    /// Rejoue l'enregistrement des entrées d'une session (dossier `logs/session-…` ou fichier `inputs.cfrec`) et
+    /// vérifie que le chef du spectacle refait exactement la même chose, image par image. Sans fenêtre (logique seule,
+    /// rapide) sauf avec `--replay-render`. Code 0 : trace identique ; 1 : écart (instant, image, champ) ; 2 : rien de
+    /// rejouable.
+    #[arg(long, value_name = "SESSION", conflicts_with_all = ["soak", "self_check", "rehearse", "soak_report"])]
+    pub replay: Option<PathBuf>,
+    /// Avec `--replay` : rejoue dans l'application complète (fenêtre, monde, rendu), une image enregistrée par image
+    /// affichée. Seul le chef du spectacle est comparé (le rendu n'est pas déterministe).
+    #[arg(long, requires = "replay")]
+    pub replay_render: bool,
+    /// N'enregistre pas les entrées du show (`inputs.cfrec` du journal de session) : pas de rejeu possible.
+    #[arg(long)]
+    pub no_record: bool,
     /// Pas de superviseur : en cas de plantage ou de gel, l'application n'est pas relancée. Par défaut une release se
     /// lance sous superviseur (deux processus : un surveillant sans fenêtre et l'application).
     #[arg(long, conflicts_with = "supervisor")]

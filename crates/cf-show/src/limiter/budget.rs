@@ -104,6 +104,14 @@ impl FlashGate {
         }
     }
 
+    /// Ouvre le guichet à tout départ de tout rang (vrai) ou le ferme (faux), sans passer par le budget. Réservé au
+    /// rejeu d'un enregistrement (`cf_show::replay`) et aux tests : le rejeu rend à chaque image la réponse que le
+    /// guichet avait donnée pendant le show.
+    pub fn set_open(&self, open: bool) {
+        // Source réservée 0 (toutes), rang minimal 1 (le plus bas) : tout demandeur l'obtient.
+        self.token.store(if open { 1 } else { NO_TOKEN }, Ordering::Release);
+    }
+
     /// Un jeton est-il disponible pour ce rang (sans le prendre) ? Pour l'affichage et les tests.
     #[must_use]
     pub fn available(&self, priority: FlashPriority) -> bool {

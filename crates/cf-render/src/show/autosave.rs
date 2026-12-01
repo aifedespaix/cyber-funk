@@ -14,6 +14,8 @@
 //! jamais une image.
 
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 use std::thread::JoinHandle;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -67,6 +69,8 @@ pub enum SaveJob {
 pub struct SaveWriter {
     tx: Option<SyncSender<SaveJob>>,
     thread: Option<JoinHandle<()>>,
+    /// Écritures en échec (compté par le fil d'écriture, lu par le voyant de santé).
+    failures: Arc<AtomicU64>,
 }
 
 impl SaveWriter {
@@ -76,7 +80,21 @@ impl SaveWriter {
     ///
     /// Le système refuse de créer le fil.
     pub fn spawn(path: PathBuf) -> std::io::Result<Self> {
-        Self::with_sink(move |job| run_job(&path, job))
+        let failures = Arc::new(AtomicU64::new(0));
+        let counted = Arc::clone(&failures);
+        let mut writer = Self::with_sink(move |job| {
+            if !run_job(&path, job) {
+                counted.fetch_add(1, Ordering::Relaxed);
+            }
+        })?;
+        writer.failures = failures;
+        Ok(writer)
+    }
+
+    /// Écritures en échec depuis l'ouverture.
+    #[must_use]
+    pub fn failures(&self) -> u64 {
+        self.failures.load(Ordering::Relaxed)
     }
 
     /// Fil d'écriture qui confie chaque ordre à `sink` (les tests y observent le fil qui exécute l'I/O).
@@ -96,6 +114,7 @@ impl SaveWriter {
         Ok(Self {
             tx: Some(tx),
             thread: Some(thread),
+            failures: Arc::new(AtomicU64::new(0)),
         })
     }
 
@@ -130,8 +149,9 @@ impl Drop for SaveWriter {
     }
 }
 
-/// L'I/O, sur le fil d'écriture seulement. Un échec est journalisé : le set continue, sans reprise tant que ça dure.
-fn run_job(path: &std::path::Path, job: SaveJob) {
+/// L'I/O, sur le fil d'écriture seulement. Un échec est journalisé (et rendu faux) : le set continue, sans reprise tant
+/// que ça dure.
+fn run_job(path: &std::path::Path, job: SaveJob) -> bool {
     let result = match job {
         SaveJob::Write(save) => {
             if let Some(dir) = path.parent()
@@ -143,15 +163,29 @@ fn run_job(path: &std::path::Path, job: SaveJob) {
         }
         SaveJob::Clear => clear_save(path),
     };
-    if let Err(error) = result {
+    if let Err(error) = &result {
         tracing::warn!(%error, "sauvegarde du set impossible");
     }
+    result.is_ok()
 }
 
 /// Compte à rebours des sauvegardes.
 #[derive(Resource, Debug, Default)]
 struct Autosave {
     pacer: SavePacer,
+}
+
+/// Ce que le voyant de santé lit de la sauvegarde continue.
+#[derive(Resource, Debug, Clone, Copy, Default, PartialEq)]
+pub struct AutosaveStatus {
+    /// Le show est armé (en cours ou en passation) : il doit se sauvegarder.
+    pub armed: bool,
+    /// Instant (s, temps réel de l'application) de la dernière sauvegarde postée depuis l'armement.
+    pub last_posted_s: Option<f64>,
+    /// Sauvegardes sautées (canal plein) depuis le lancement.
+    pub skipped: u64,
+    /// Écritures en échec depuis le lancement.
+    pub write_errors: u64,
 }
 
 /// Sauvegarde continue et reprise. À ajouter après `ShowPlugin` (sans show chargé, il ne fait rien).
@@ -189,7 +223,8 @@ pub fn install(app: &mut App, writer: SaveWriter, offer: Option<ResumeOffer>) {
         .add_message::<ResumeDecline>()
         .add_message::<AudioCommand>()
         .insert_resource(writer)
-        .init_resource::<Autosave>();
+        .init_resource::<Autosave>()
+        .init_resource::<AutosaveStatus>();
     if let Some(offer) = offer {
         app.insert_resource(offer);
     }
@@ -224,6 +259,10 @@ fn log_point(log: Option<&DebugLog>, level: Level, ev: &str, label: &str, data: 
 }
 
 /// `CfSet::Show` : photographie le show armé toutes les `SAVE_EVERY_S`, efface la sauvegarde à l'arrêt volontaire.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "système Bevy : chaque paramètre est une ressource lue"
+)]
 fn autosave_show(
     time: Res<Time<Real>>,
     phase: Option<Res<RunPhase>>,
@@ -233,7 +272,9 @@ fn autosave_show(
     mut autosave: ResMut<Autosave>,
     log: Option<Res<DebugLog>>,
     mut previous: Local<Option<Phase>>,
+    mut status: ResMut<AutosaveStatus>,
 ) {
+    status.write_errors = writer.failures();
     // Sans séquenceur, le show joue dès l'ouverture : il se sauvegarde comme un show en cours.
     let now = phase.map_or(Phase::Running, |p| p.phase);
     let was = previous.replace(now);
@@ -250,8 +291,15 @@ fn autosave_show(
         );
         return;
     }
-    if !matches!(now, Phase::Running | Phase::Handover) {
+    let armed = matches!(now, Phase::Running | Phase::Handover);
+    if armed && !status.armed {
+        // L'âge se compte depuis l'armement : la première sauvegarde part 5 s après.
+        status.last_posted_s = Some(time.elapsed_secs_f64());
+    }
+    status.armed = armed;
+    if !armed {
         autosave.pacer.reset();
+        status.last_posted_s = None;
         return;
     }
     if !autosave.pacer.tick(time.delta_secs()) {
@@ -263,7 +311,11 @@ fn autosave_show(
         runtime.director.seed(),
         wall_now_s(),
     );
-    writer.post(SaveJob::Write(save));
+    if writer.post(SaveJob::Write(save)) {
+        status.last_posted_s = Some(time.elapsed_secs_f64());
+    } else {
+        status.skipped += 1;
+    }
 }
 
 /// `Last` : une fermeture propre efface la sauvegarde (le prochain lancement repart à neuf, sans proposition).
@@ -339,6 +391,7 @@ fn apply_resume(
             runtime.director = director;
             runtime.guard.reset();
             runtime.actions.clear();
+            runtime.segment = Some(cf_show::replay::SegmentStart::Resume(Box::new(save.clone())));
             autosave.pacer.reset();
             runs.write(RunOrder::Resume);
             // La démo reprend avec le show (sans effet sur une source micro ou ligne).

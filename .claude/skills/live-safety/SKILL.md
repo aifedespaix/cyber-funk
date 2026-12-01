@@ -68,6 +68,29 @@ d'onglets de l'opérateur. Toucher aux seuils = relancer le proptest **et** une 
   lancement manuel → reprise **proposée** en un clic. Journal : `show.resume` (`resumed`, slot, cue, `age_s`, ou
   `reason`). Pas de sauvegarde en `--soak`, `--rehearse`, `--self-check`.
 
+## Rejeu déterministe et voyant de santé
+
+- **Enregistrement des entrées** (`cf_show::replay`, branché dans `cf-render/src/show/{frame,record}.rs`) : à chaque image
+  où le chef tourne, `run_show` écrit dt, horloge, heure locale (ms), audio **compacté** (`ShowAudio` : les 7 champs que
+  lit le chef, intensité sur 16 bits — le chef reçoit cette valeur quantifiée, même sans enregistreur), actions, gestes
+  du monde depuis l'image précédente (`ShowDirector::tape` : ordres et déclencheurs pris, ralentis, marques de
+  fraîcheur), réponse du guichet de flashs au creux, puis l'**empreinte** de l'état et des faits (`Fingerprint` :
+  `Debug` haché, 64 bits + 18 groupes). Un chef neuf (ouverture, reset, reprise, rechargement des looks) écrit un début
+  de segment (`ShowRuntime::segment`). Fil `cf-replay`, blocs de 8 Kio, parc de tampons fixe : zéro allocation par
+  image, un canal plein saute un bloc. Fichier `<session>/inputs.cfrec`, ~15 Mo/h à 60 i/s. Journal `replay.recorded`.
+- **Règle** : un nouveau geste du monde sur le chef passe par une méthode de `ShowDirector` qui l'inscrit sur la bande
+  (`director/tape.rs`), jamais par un accès direct à son état ; un nouveau champ de `ShowState` doit être rangé dans un
+  groupe de `replay/fingerprint.rs` (la déstructuration exhaustive l'impose) ; un nouveau champ d'`AudioFeatures` lu
+  par le chef s'ajoute à `ShowAudio` (sinon le rejeu diverge, et le dit). Toute nouvelle `Action` reçoit une étiquette
+  dans `replay/codec.rs` (jamais réutilisée) et `FORMAT_VERSION` monte si le format change.
+- **Rejeu** : `cyber-funk --replay <session>` (logique seule, sans GPU : 10 min de show en ~1 s) ou `--replay-render`
+  (l'application complète pilotée par l'enregistrement, chef **scellé** : le monde voit les mêmes ordres, ses gestes ne
+  changent rien). Premier écart : image, instant, groupe de champs et valeur du rejeu. Hors comparaison : rendu, GPU,
+  audio réel, monde, heure murale.
+- **Voyant de santé** (`cf_render::health` : logique pure `logic.rs`, golden testé) : images/s et p99, audio, MIDI,
+  watchdog, sauvegarde continue, verrou final, enregistrement → vert/orange/rouge, rouge immédiat, sinon 2 s de tenue ;
+  journal `health` à chaque changement. Une nouvelle source de panne s'y ajoute (entrée + règle + golden).
+
 ## Préchargement
 
 À l'ouverture d'un show : charger tous les assets référencés par toutes les listes de cues, compiler tous les

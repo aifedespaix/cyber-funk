@@ -12,31 +12,33 @@
 //! La sauvegarde continue et la reprise après plantage vivent dans [`autosave`].
 
 pub mod autosave;
+mod frame;
+pub mod record;
+pub mod replay_drive;
 mod sheet;
 
-pub use autosave::{AutosavePlugin, ResumeDecline, ResumeOffer, ResumeRequest};
+pub use autosave::{AutosavePlugin, AutosaveStatus, ResumeDecline, ResumeOffer, ResumeRequest};
+pub use record::{InputRecordPlugin, RecordStatus};
+pub use replay_drive::{ReplayDrive, ReplayDrivePlugin};
 pub use sheet::{SheetCue, SheetSlot, ShowSheet};
 
+pub(crate) use frame::run_show;
+
 use std::fmt;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use bevy::prelude::*;
 use cf_control::Action;
-use cf_show::director::{ShowDirector, ShowEvent, ShowInput, ShowState};
+use cf_show::director::{ShowDirector, ShowEvent, ShowState};
 use cf_show::drop::DropTitles;
-use cf_show::guard::{Guard, GuardOutcome};
+use cf_show::guard::Guard;
 use cf_show::load::LoadedShow;
 use cf_show::model::ControlProfileId;
+use cf_show::replay::SegmentStart;
 use rand_pcg::Pcg32;
 
 use crate::CfSet;
-use crate::audio::AudioFeatures;
-use crate::controls::ControlAction;
 use crate::postfx::{CurrentShowFx, ShowFxInput};
-use crate::sim::{SimClock, SimReset};
-
-/// Secondes dans un jour.
-const DAY_S: u64 = 86_400;
+use crate::sim::SimReset;
 
 /// L'état du spectacle de l'image, écrit par le seul `run_show`. Absent tant qu'aucun show n'est chargé.
 ///
@@ -121,6 +123,11 @@ pub struct ShowRuntime {
     guard: Guard,
     /// De quoi reconstruire le chef du spectacle au reset de l'opérateur.
     source: ShowSource,
+    /// Faits de l'image, vidés du chef puis publiés (empreinte de l'enregistrement entre les deux).
+    events: Vec<ShowEvent>,
+    /// Un chef neuf vient d'être installé (ouverture, reset, reprise, rechargement) : l'enregistreur des entrées
+    /// l'écrit avant l'image suivante (`cf_show::replay::SegmentStart`).
+    segment: Option<SegmentStart>,
 }
 
 /// L'événement chargé, ses titres et sa graine : tout ce qu'il faut pour recréer un chef du spectacle neuf.
@@ -156,6 +163,12 @@ impl ShowRuntime {
     /// Le chef du spectacle, pour les systèmes qui prennent un ordre (`take`, `take_trigger`) ou marquent la fraîcheur.
     pub fn director_mut(&mut self) -> &mut ShowDirector<Pcg32> {
         &mut self.director
+    }
+
+    /// Les titres et la graine du show chargé (rejeu).
+    #[must_use]
+    pub fn titles_and_seed(&self) -> (&DropTitles, u64) {
+        (&self.source.titles, self.source.seed)
     }
 }
 
@@ -219,6 +232,8 @@ impl Plugin for ShowPlugin {
                             titles: self.titles.clone(),
                             seed: self.seed,
                         },
+                        events: Vec::with_capacity(64),
+                        segment: Some(SegmentStart::Open { slot: 0 }),
                     });
                 app.add_plugins(crate::run::RunPlugin);
                 app.init_resource::<StartSlot>()
@@ -240,57 +255,6 @@ impl Plugin for ShowPlugin {
             }
             Err(error) => tracing::error!(%error, "spectacle : chef du spectacle indisponible"),
         }
-    }
-}
-
-/// Heure locale en secondes depuis minuit.
-fn local_time_s(utc_offset_s: f64) -> f64 {
-    let since_epoch = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0.0, |d| d.as_secs_f64());
-    (since_epoch + utc_offset_s).rem_euclid(DAY_S as f64)
-}
-
-/// Une image du spectacle : actions reçues + analyse audio ─▶ `ShowState` et faits.
-pub(crate) fn run_show(
-    mut runtime: ResMut<ShowRuntime>,
-    mut current: ResMut<CurrentShow>,
-    time: Res<Time<Real>>,
-    clock: Res<SimClock>,
-    features: Res<AudioFeatures>,
-    mut received: MessageReader<ControlAction>,
-    mut events: MessageWriter<ShowEventMessage>,
-    flash: Option<Res<crate::FlashBudget>>,
-) {
-    let runtime = &mut *runtime;
-    if let Some(flash) = flash.as_deref() {
-        runtime.director.link_flashes(flash.gate());
-    }
-    runtime.actions.clear();
-    runtime.actions.extend(received.read().map(|a| a.0.action.clone()));
-    let input = ShowInput {
-        dt: time.delta_secs(),
-        // Horloge de simulation : elle ne compte pas les pauses, le chef ne voit donc pas de saut à la reprise.
-        now: clock.sim_s(),
-        local_time_s: local_time_s(runtime.utc_offset_s),
-        audio: &features.0,
-        // Aucun détecteur de drop réel dans l'analyse pour l'instant : le chef d'orchestre du drop se fie à
-        // l'intensité (voir `DropConductor`) et à l'action `ForceDrop`.
-        real_drop: false,
-        actions: &runtime.actions,
-    };
-    let ShowRuntime { director, guard, .. } = runtime;
-    let outcome = guard.run(|| current.0.clone_from(director.update(&input)));
-    match outcome {
-        GuardOutcome::Ran => {}
-        GuardOutcome::Panicked { streak } => tracing::error!(streak, "panique du chef du spectacle, image ignorée"),
-        GuardOutcome::Disabled => {
-            tracing::error!("le chef du spectacle a paniqué trop souvent : désactivé, le dernier état reste affiché");
-        }
-        GuardOutcome::Skipped => return,
-    }
-    for event in director.drain_events() {
-        events.write(ShowEventMessage(event));
     }
 }
 
@@ -318,6 +282,9 @@ fn reset_show(
             runtime.director = director;
             runtime.guard.reset();
             runtime.actions.clear();
+            runtime.segment = Some(SegmentStart::Open {
+                slot: u16::try_from(slot).unwrap_or(0),
+            });
         }
         Err(error) => tracing::error!(%error, "reset du spectacle : chef du spectacle indisponible"),
     }
@@ -347,6 +314,7 @@ fn reload_show(
     match runtime.director.reload_looks(show) {
         Ok(()) => {
             runtime.source.show = (**show).clone();
+            runtime.segment = Some(SegmentStart::Reloaded);
             // Publié sans attendre une image du show : en Préparation il ne tourne pas, et l'état affiché est celui-ci.
             current.0.clone_from(runtime.director.state());
         }

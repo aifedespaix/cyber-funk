@@ -1,0 +1,100 @@
+---
+source: crates/cf-render/src/health/logic_tests.rs
+expression: text
+---
+## tout va bien
+vert
+
+## images lentes (45 i/s)
+orange
+  [orange] images : 45 i/s, p99 30 ms
+
+## à-coups (p99 120 ms)
+rouge
+  [rouge] images : 58 i/s, p99 120 ms
+
+## mesure des images pas prête
+vert
+  [vert] images : mesure en cours
+
+## analyse arrêtée
+rouge
+  [rouge] audio : analyse arrêtée : le monde ne suit plus la musique
+
+## micro perdu
+rouge
+  [rouge] audio : périphérique d'entrée perdu, nouvelle tentative en cours
+
+## sous-alimentations
+orange
+  [orange] audio : 1 erreur(s) du pilote audio (10 s)
+  [orange] audio : 3 sous-alimentation(s) du lecteur (10 s)
+
+## silence pendant le show
+orange
+  [orange] audio : pas de signal : le monde ralentit
+
+## silence en attente (normal)
+vert
+
+## contrôleur débranché
+orange
+  [orange] midi : contrôleur déconnecté (0/1) : reconnexion automatique
+
+## clavier seul (--no-midi)
+vert
+  [vert] midi : MIDI coupé : clavier seul
+
+## MIDI impossible
+orange
+  [orange] midi : MIDI indisponible : le clavier reste actif
+
+## gel il y a 40 s
+orange
+  [orange] watchdog : gel de l'image il y a 40 s
+
+## gel il y a 10 min (oublié)
+vert
+
+## sauvegarde en retard (20 s)
+orange
+  [orange] sauvegarde : dernière sauvegarde il y a 20 s
+
+## sauvegarde perdue (90 s, échecs)
+rouge
+  [rouge] sauvegarde : 2 écriture(s) en échec : pas de reprise sûre
+  [rouge] sauvegarde : dernière sauvegarde il y a 90 s
+
+## sauvegarde au repos (show en attente)
+vert
+
+## répétition (pas de sauvegarde)
+vert
+  [vert] sauvegarde : sauvegarde continue inactive (répétition, endurance)
+
+## plafond engagé
+orange
+  [orange] verrou : plafond engagé : l'image flashe trop, elle est lissée
+
+## verrou aveugle
+orange
+  [orange] verrou : mesure de l'image en retard : plafond engagé par prudence
+
+## enregistrement : blocs sautés
+orange
+  [orange] enregistrement : 2 bloc(s) sauté(s) (10 s) : disque lent
+
+## enregistrement en échec
+orange
+  [orange] enregistrement : écriture en échec : le rejeu sera incomplet
+
+## pas d'enregistrement
+vert
+  [vert] enregistrement : entrées non enregistrées : pas de rejeu
+
+## soirée difficile (cumul)
+rouge
+  [rouge] images : 25 i/s, p99 140 ms
+  [orange] audio : 1 sous-alimentation(s) du lecteur (10 s)
+  [orange] watchdog : gel de l'image il y a 5 s
+  [orange] verrou : plafond engagé : l'image flashe trop, elle est lissée

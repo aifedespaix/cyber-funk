@@ -12,6 +12,7 @@ mod preload;
 mod probe;
 mod projector;
 mod rehearse;
+mod replay;
 mod resume;
 mod selfcheck;
 mod show_setup;
@@ -64,6 +65,11 @@ fn main() -> anyhow::Result<ExitCode> {
         });
     }
 
+    // Rejeu logique d'une session : pas d'application, une simulation du chef du spectacle et un rapport.
+    if cli.replay.is_some() && !cli.replay_render {
+        return replay::run_logic(&mut cli);
+    }
+
     // Filet de survie : en show, ce processus devient un simple surveillant qui lance l'application et la relance
     // si elle plante ou gèle. Avant tout le reste : le surveillant ne doit tenir ni fenêtre, ni GPU, ni carte son.
     let supervised = supervisor::is_supervised();
@@ -91,6 +97,12 @@ fn main() -> anyhow::Result<ExitCode> {
     if let Some(show) = &cli.show {
         ensure!(show.is_file(), "le fichier de show {} n'existe pas", show.display());
     }
+    // Rejeu rendu : l'enregistrement choisit le show (sauf `--show`) et pilote le chef du spectacle.
+    let replayed = if cli.replay_render {
+        Some(replay::prepare(&mut cli)?)
+    } else {
+        None
+    };
     let settings = load_settings(&cli);
     // Sans `--show`, la soirée retenue (profil actif, sinon dernier fichier) est jouée ; illisible, on démarre sans.
     let remembered = show_setup::remembered_show(
@@ -103,6 +115,7 @@ fn main() -> anyhow::Result<ExitCode> {
     let preload = PreloadPlan::new(&cli, show.show.as_ref());
     // Lu avant la boucle d'images : la seule I/O de la reprise hors du fil d'écriture dédié.
     let autosave = resume::autosave_plugin(&cli, show.show.as_ref(), session.as_ref().map(|(recorder, _)| recorder));
+    let record = replay::record_plugin(&cli, &show, session.as_ref().map(|(recorder, _)| recorder));
 
     let mut app = build_app(&cli, controls, show, preload, settings);
     if let Some((recorder, _)) = &session {
@@ -116,6 +129,13 @@ fn main() -> anyhow::Result<ExitCode> {
     // Après `ShowPlugin` (dans `build_app`) : la sauvegarde continue part du chef du spectacle installé.
     if let Some(autosave) = autosave {
         app.add_plugins(autosave);
+    }
+    // Après `ShowPlugin` aussi : l'enregistreur des entrées (rejeu), ou le rejeu rendu lui-même.
+    if let Some(record) = record {
+        app.add_plugins(record);
+    }
+    if let Some(recording) = replayed {
+        app.add_plugins(cf_render::show::ReplayDrivePlugin { recording });
     }
     #[cfg(feature = "probe")]
     if cli.probe {
@@ -245,6 +265,8 @@ fn build_app(
         TitlesPlugin,
         // Registre des événements du monde en cours et mode manuel.
         ActiveEventsPlugin,
+        // Le voyant de santé (images, audio, MIDI, watchdog, sauvegarde, verrou, enregistrement).
+        cf_render::health::HealthPlugin,
     ))
     .add_plugins((
         DiagnosticsPlugin::default(),

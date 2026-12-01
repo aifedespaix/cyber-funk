@@ -111,6 +111,7 @@ pub fn wanted(cli: &Cli, already_supervised: bool) -> bool {
         || cli.soak.is_some()
         || cli.soak_report.is_some()
         || cli.rehearse.is_some()
+        || cli.replay.is_some()
         || probe_requested(cli)
     {
         return false;

@@ -17,6 +17,7 @@ fault-injection = []
 [dependencies]
 cf-analysis.workspace = true
 cf-control.workspace = true
+crossbeam-channel.workspace = true
 rand_core.workspace = true
 ron.workspace = true
 serde.workspace = true

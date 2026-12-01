@@ -11,6 +11,7 @@
 //! statistiques.
 
 pub(crate) mod confirm;
+pub(crate) mod health_badge;
 pub(crate) mod measured_badge;
 pub(crate) mod shortcuts;
 #[cfg(test)]
@@ -214,6 +215,8 @@ pub(crate) struct ShellParams<'w, 's> {
     pub stats: Local<'s, PanelState>,
     /// Le verrou final mesuré (voyant « image mesurée »).
     pub final_lock: Option<Res<'w, cf_render::postfx::FinalLock>>,
+    /// Le voyant de santé.
+    pub health: Option<Res<'w, cf_render::health::HealthStatus>>,
 }
 
 /// Ce que l'en-tête a décidé pendant l'image.
@@ -225,8 +228,8 @@ pub(crate) struct HeaderOut {
     pub install: bool,
 }
 
-/// L'en-tête : les trois onglets à gauche ; à droite `extra` (réglage de l'écran), le badge de mise à jour et le voyant
-/// « image mesurée ».
+/// L'en-tête : les trois onglets à gauche ; à droite `extra` (réglage de l'écran), le badge de mise à jour, le voyant de
+/// santé et le voyant « image mesurée ».
 pub(crate) fn header(
     root: &mut egui::Ui,
     shell: &ShellParams,
@@ -253,6 +256,8 @@ pub(crate) fn header(
                 out.install = update_badge::draw(ui, update, show_running);
                 ui.add_space(8.0);
                 measured_badge::draw(ui, measured);
+                ui.add_space(8.0);
+                health_badge::draw(ui, shell.health.as_deref().map(|h| &h.0));
             });
         });
         ui.add_space(2.0);
