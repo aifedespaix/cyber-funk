@@ -190,10 +190,10 @@ fn init_pipeline<P: FullscreenPass>(
 }
 
 #[derive(Component)]
-struct PassPipelineId<P: FullscreenPass>(CachedRenderPipelineId, PhantomData<P>);
+pub(crate) struct PassPipelineId<P: FullscreenPass>(CachedRenderPipelineId, PhantomData<P>);
 
 #[derive(Component)]
-struct PassBindGroups<P: FullscreenPass>(PostProcessBindGroupCache, PhantomData<P>);
+pub(crate) struct PassBindGroups<P: FullscreenPass>(PostProcessBindGroupCache, PhantomData<P>);
 
 fn prepare_pipelines<P: FullscreenPass>(
     mut commands: Commands,
@@ -258,7 +258,7 @@ fn prepare_bind_groups<P: FullscreenPass>(
     }
 }
 
-fn run_pass<P: FullscreenPass>(
+pub(crate) fn run_pass<P: FullscreenPass>(
     view: ViewQuery<(
         &ViewTarget,
         &DynamicUniformIndex<P::Uniform>,

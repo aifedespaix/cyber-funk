@@ -115,7 +115,7 @@ pub(crate) fn main_panel(
             now_s,
         };
         let tab = prep.tab.as_deref_mut();
-        shell::header(&mut root, &shell.state, &update, show_running, |ui| {
+        shell::header(&mut root, &shell, &update, show_running, |ui| {
             if let Some(tab) = tab {
                 ui.menu_button("⚙ Écran de rendu", |ui| {
                     ui.set_min_width(300.0);

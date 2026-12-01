@@ -185,6 +185,22 @@ struct PulseState {
     device_errors: u64,
 }
 
+/// Coût des passes du verrou final (mesure de l'entrée, plafonnement, mesure de la sortie), CPU et GPU en ms, pour le battement de cœur.
+fn final_lock_timing(snapshot: &DiagnosticsSnapshot) -> Value {
+    let pass = |label: &str| {
+        snapshot
+            .passes
+            .iter()
+            .find(|p| p.name.rsplit('/').next() == Some(label))
+            .map(|p| json!({ "cpu_ms": p.cpu_ms, "gpu_ms": p.gpu_ms }))
+    };
+    json!({
+        "ceiling": pass(crate::postfx::CEILING_PASS_LABEL),
+        "measure_in": pass(crate::postfx::MEASURE_IN_PASS_LABEL),
+        "measure": pass(crate::postfx::MEASURE_PASS_LABEL),
+    })
+}
+
 /// Une fois par image : signal de vie du watchdog et images lentes. Une fois par seconde : battement de cœur.
 #[allow(clippy::too_many_arguments)] // Paramètres de système Bevy : chacun est une ressource distincte.
 fn pulse(
@@ -256,6 +272,8 @@ fn pulse(
         "cue": cue,
         "fps": snapshot.as_deref().map(|s| s.fps),
         "frame_p99_ms": snapshot.as_deref().map(|s| s.frame_p99_ms),
+        "gpu_total_ms": snapshot.as_deref().and_then(|s| s.gpu_total_ms),
+        "final_lock": snapshot.as_deref().map(final_lock_timing),
         "audio": demo.map(|d| json!({
             "playing": d.playing, "track": d.track, "position_s": d.position_s,
             "underruns": d.underruns, "device_errors": d.device_errors,

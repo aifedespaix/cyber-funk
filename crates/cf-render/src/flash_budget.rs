@@ -46,6 +46,12 @@ impl FlashBudget {
         &self.logic
     }
 
+    /// Le plafond mesuré de l'image finale retient l'écran (aucun départ). Écrit par le verrou final
+    /// (`postfx::ceiling`), avant le service.
+    pub fn set_ceiling_hold(&mut self, held: bool) {
+        self.logic.set_ceiling_hold(held);
+    }
+
     /// Dernier bilan de refus (seconde terminée avec au moins un refus).
     #[must_use]
     pub fn last_report(&self) -> Option<&DeniedReport> {
@@ -100,7 +106,9 @@ fn serve_flash_budget(
 
 /// Le motif dominant d'une seconde de refus.
 fn motive(report: &DeniedReport) -> &'static str {
-    if report.killed >= report.budget.max(report.rank) {
+    if report.ceiling > 0 && report.ceiling >= report.budget.max(report.rank).max(report.killed) {
+        "plafond mesuré de l'image"
+    } else if report.killed >= report.budget.max(report.rank) {
         "flashs coupés"
     } else if report.rank > report.budget {
         "réservé à un rang plus haut"
@@ -118,6 +126,7 @@ pub fn denied_data(report: &DeniedReport) -> serde_json::Value {
         "budget": report.budget,
         "rank": report.rank,
         "killed": report.killed,
+        "ceiling": report.ceiling,
         "starts": report.starts,
         "top": report.top.name(),
         "top_denied": report.top_count,

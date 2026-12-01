@@ -52,3 +52,23 @@ fn l_onglet_retenu_n_est_ecrit_que_sur_un_vrai_changement() {
 fn la_vue_debug_commence_par_le_monde() {
     assert_eq!(ShellState::default().debug_view, DebugView::World);
 }
+
+#[test]
+fn le_voyant_image_mesuree_dit_l_etat_du_verrou() {
+    use cf_render::postfx::MeasuredStatus;
+    let free = MeasuredStatus {
+        measuring: true,
+        flashes: 1,
+        ..MeasuredStatus::default()
+    };
+    assert!(measured_badge::describe(&free).0.contains("mesurée · 1 flash/s"));
+    let ducked = MeasuredStatus { level: 0.5, ..free };
+    assert!(measured_badge::describe(&ducked).0.contains("plafonnée"));
+    let blind = MeasuredStatus { blind: true, ..free };
+    assert!(measured_badge::describe(&blind).0.contains("retard"));
+    assert!(
+        measured_badge::describe(&MeasuredStatus::default())
+            .0
+            .contains("non mesurée")
+    );
+}

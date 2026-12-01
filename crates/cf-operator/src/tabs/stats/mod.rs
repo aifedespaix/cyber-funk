@@ -191,6 +191,7 @@ pub(crate) fn show(
             features,
             events_played,
             flashes_permitted: stats.postfx.as_deref().map(|p| p.show_fx().limiter().permitted()),
+            measured: shell.final_lock.as_deref().map(|l| *l.status()),
         },
         charts: ChartData {
             energy: Some(&stats.energy),

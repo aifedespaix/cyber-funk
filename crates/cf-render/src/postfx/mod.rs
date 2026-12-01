@@ -34,6 +34,10 @@
 //! - [`PostFxState`] : le seul système du post-process ; il porte les effets du spectacle et leur limiteur.
 
 mod bloom;
+pub mod ceiling;
+mod ceiling_history;
+mod ceiling_node;
+mod ceiling_readback;
 pub mod finish;
 mod grade;
 mod grain;
@@ -55,6 +59,8 @@ pub use bloom::{
     BLOOM_PULSE, BLOOM_STRENGTH, BLOOM_THRESHOLD, DEFAULT_BLOOM_DIVISOR, bloom_intensity, bloom_mip, bloom_settings,
     bloom_strength, bloom_tail,
 };
+pub use ceiling::{CeilingInbox, CeilingStamp, CeilingUniforms, FinalLock, MeasuredStatus, measured_data};
+pub use ceiling_node::{CEILING_PASS_LABEL, MEASURE_IN_PASS_LABEL, MEASURE_PASS_LABEL};
 pub use grade::GradeUniforms;
 pub use grain::GrainUniforms;
 pub use lens::Lens;
@@ -174,6 +180,9 @@ impl Plugin for PostFxPlugin {
             UniformComponentPlugin::<PersistUniforms>::default(),
             ExtractComponentPlugin::<SlitUniforms>::default(),
             UniformComponentPlugin::<SlitUniforms>::default(),
+            ExtractComponentPlugin::<CeilingUniforms>::default(),
+            UniformComponentPlugin::<CeilingUniforms>::default(),
+            ExtractComponentPlugin::<CeilingStamp>::default(),
         ));
         if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
             let shader = Shader::from_wgsl(node::GRADE_SOURCE, "cf-render/grade.wgsl");
@@ -189,6 +198,23 @@ impl Plugin for PostFxPlugin {
             if let Err(error) = shaders.insert(node::GRAIN_SHADER.id(), grain) {
                 tracing::error!(%error, "shader de grain non enregistré");
             }
+            for (handle, source, path) in [
+                (
+                    &ceiling_node::CEILING_SHADER,
+                    ceiling_node::CEILING_SOURCE,
+                    "cf-render/ceiling.wgsl",
+                ),
+                (
+                    &ceiling_node::MEASURE_SHADER,
+                    ceiling_node::MEASURE_SOURCE,
+                    "cf-render/flash_measure.wgsl",
+                ),
+            ] {
+                // Sans ces shaders le verrou final ne tourne pas (l'image sort libre) : c'est une erreur grave.
+                if let Err(error) = shaders.insert(handle.id(), Shader::from_wgsl(source, path)) {
+                    tracing::error!(%error, path, "shader du verrou final non enregistré");
+                }
+            }
             if let Err(error) = shaders.insert(node::GRADE_SHADER.id(), shader) {
                 // Impossible avec un identifiant UUID ; si cela arrivait, l'image sortirait sans étalonnage (la passe
                 // attend son pipeline) plutôt que de couper le show.
@@ -198,6 +224,9 @@ impl Plugin for PostFxPlugin {
         node::build_render(app);
         persist_node::build_render(app);
         slit_node::build_render(app);
+        app.init_resource::<FinalLock>();
+        let inbox = app.world().resource::<FinalLock>().inbox().clone();
+        ceiling_node::build_render(app, inbox);
         app.init_resource::<PostFxSettings>()
             .init_resource::<LensWeather>()
             .init_resource::<ShotCuts>()
@@ -209,6 +238,14 @@ impl Plugin for PostFxPlugin {
                     .in_set(CfSet::Present)
                     // Le budget de flashs est servi en dernier avant le post-process (`FlashServe`).
                     .after(crate::FlashServe),
+            )
+            .add_systems(
+                Update,
+                (ceiling::equip_final_lock, ceiling::update_final_lock)
+                    .chain()
+                    .in_set(CfSet::Present)
+                    // Le verrou décide avant le service du budget : un plafond engagé retient les départs de l'image.
+                    .before(crate::FlashServe),
             );
     }
 }

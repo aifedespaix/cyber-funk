@@ -34,106 +34,11 @@
 
 use std::sync::atomic::{AtomicU8, AtomicU16, AtomicU32, Ordering};
 
+pub use super::source::{FlashPriority, FlashSource};
 use super::{MAX_FLASHES_PER_SECOND, MIN_GAP, WINDOW};
 
 /// Durée (s) pendant laquelle un refus réserve le jeton à son rang : un temps à 120 BPM.
 pub const WANT_MEMORY: f64 = 0.5;
-
-/// Rang d'une demande de flash.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum FlashPriority {
-    /// Le monde : voiture, trafic, enseignes, météo, astres…
-    Ambient = 0,
-    /// Le look ou une macro (post-process, routage), et la coupe caméra sombre ↔ clair.
-    Look = 1,
-    /// Le drop qui frappe.
-    Drop = 2,
-}
-
-impl FlashPriority {
-    const COUNT: usize = 3;
-    const ALL: [Self; Self::COUNT] = [Self::Ambient, Self::Look, Self::Drop];
-}
-
-/// Qui demande un flash : une entrée par famille d'effets (plusieurs limiteurs peuvent partager une source).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[allow(missing_docs)] // Noms explicites ; le détail de chaque source est dans `name`.
-pub enum FlashSource {
-    PostFx = 0,
-    Routing,
-    Density,
-    DropFx,
-    Fog,
-    Beams,
-    Signs,
-    Facade,
-    Car,
-    Traffic,
-    Meteors,
-    Storm,
-    Hyper,
-    Landmarks,
-    CameraCut,
-}
-
-impl FlashSource {
-    /// Nombre de sources.
-    pub const COUNT: usize = 15;
-    /// Toutes les sources, dans l'ordre de leur indice.
-    pub const ALL: [Self; Self::COUNT] = [
-        Self::PostFx,
-        Self::Routing,
-        Self::Density,
-        Self::DropFx,
-        Self::Fog,
-        Self::Beams,
-        Self::Signs,
-        Self::Facade,
-        Self::Car,
-        Self::Traffic,
-        Self::Meteors,
-        Self::Storm,
-        Self::Hyper,
-        Self::Landmarks,
-        Self::CameraCut,
-    ];
-
-    /// Rang par défaut de la source (un effet peut le relever, ex. le post-process pendant un drop).
-    #[must_use]
-    pub const fn priority(self) -> FlashPriority {
-        match self {
-            Self::DropFx | Self::Fog => FlashPriority::Drop,
-            Self::PostFx | Self::Routing | Self::Density | Self::CameraCut => FlashPriority::Look,
-            _ => FlashPriority::Ambient,
-        }
-    }
-
-    /// Nom stable, pour le journal (`flash.denied`).
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::PostFx => "postfx",
-            Self::Routing => "routing",
-            Self::Density => "density",
-            Self::DropFx => "dropfx",
-            Self::Fog => "fog",
-            Self::Beams => "beams",
-            Self::Signs => "signs",
-            Self::Facade => "facade",
-            Self::Car => "car",
-            Self::Traffic => "traffic",
-            Self::Meteors => "meteors",
-            Self::Storm => "storm",
-            Self::Hyper => "hyper",
-            Self::Landmarks => "landmarks",
-            Self::CameraCut => "camera-cut",
-        }
-    }
-
-    const fn index(self) -> usize {
-        self as usize
-    }
-}
 
 /// Aucun jeton dans le guichet.
 const NO_TOKEN: u16 = 0;
@@ -214,6 +119,8 @@ enum Closed {
     Killed,
     /// Écart, fenêtre d'une seconde, ou jeton déjà pris dans l'image.
     Budget,
+    /// Le plafond mesuré (verrou final, [`super::ceiling`]) retient l'écran.
+    Ceiling,
 }
 
 /// Bilan d'une seconde de refus, pour le journal (`flash.denied`) : une ligne par seconde, jamais une par refus.
@@ -229,6 +136,8 @@ pub struct DeniedReport {
     pub rank: u32,
     /// … parce que les flashs étaient coupés (`FlashKill`, respiration).
     pub killed: u32,
+    /// … parce que le plafond mesuré de l'image finale retenait l'écran.
+    pub ceiling: u32,
     /// Départs accordés dans la seconde.
     pub starts: u32,
     /// Source la plus refusée et son compte.
@@ -254,6 +163,8 @@ pub struct Served {
 #[derive(Clone, Debug)]
 pub struct FlashBudget {
     allowed: bool,
+    /// Le plafond mesuré retient l'écran : aucun départ.
+    held: bool,
     /// Départs enregistrés (borne haute de chaque départ réel), en anneau : la plus ancienne est à `cursor`.
     starts: [f64; MAX_FLASHES_PER_SECOND],
     cursor: usize,
@@ -273,6 +184,7 @@ pub struct FlashBudget {
     second_budget: u32,
     second_rank: u32,
     second_killed: u32,
+    second_ceiling: u32,
     second_starts: u32,
     total_starts: u64,
 }
@@ -289,6 +201,7 @@ impl FlashBudget {
     pub const fn new() -> Self {
         Self {
             allowed: true,
+            held: false,
             starts: [f64::NEG_INFINITY; MAX_FLASHES_PER_SECOND],
             cursor: 0,
             last_start: f64::NEG_INFINITY,
@@ -303,6 +216,7 @@ impl FlashBudget {
             second_budget: 0,
             second_rank: 0,
             second_killed: 0,
+            second_ceiling: 0,
             second_starts: 0,
             total_starts: 0,
         }
@@ -311,6 +225,12 @@ impl FlashBudget {
     /// Flashs permis seulement si le réglage est actif et hors respiration (même règle que chaque limiteur).
     pub fn set_policy(&mut self, flashes: bool, breathing: bool) {
         self.allowed = flashes && !breathing;
+    }
+
+    /// Le plafond mesuré de l'image finale ([`super::ceiling`]) retient l'écran : aucun départ tant que `held`.
+    /// Un effet refusé joue sa version sans flash, comme pour tout refus.
+    pub fn set_ceiling_hold(&mut self, held: bool) {
+        self.held = held;
     }
 
     /// Les flashs sont-ils permis ?
@@ -378,6 +298,10 @@ impl FlashBudget {
             self.closed = Closed::Killed;
             return None;
         }
+        if self.held {
+            self.closed = Closed::Ceiling;
+            return None;
+        }
         if now - self.last_start < MIN_GAP || now - self.starts[self.cursor] < WINDOW {
             self.closed = Closed::Budget;
             return None;
@@ -415,6 +339,7 @@ impl FlashBudget {
             self.second_budget = 0;
             self.second_rank = 0;
             self.second_killed = 0;
+            self.second_ceiling = 0;
             self.second_starts = 0;
         }
         let mut total = 0;
@@ -428,6 +353,7 @@ impl FlashBudget {
         match self.closed {
             Closed::Killed => self.second_killed += total - rank,
             Closed::Budget => self.second_budget += total - rank,
+            Closed::Ceiling => self.second_ceiling += total - rank,
         }
         for (k, wanted) in gate.wanted.iter().enumerate() {
             let w = wanted.swap(0, Ordering::Relaxed);
@@ -455,6 +381,7 @@ impl FlashBudget {
             budget: self.second_budget,
             rank: self.second_rank,
             killed: self.second_killed,
+            ceiling: self.second_ceiling,
             starts: self.second_starts,
             top,
             top_count,

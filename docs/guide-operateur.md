@@ -111,8 +111,10 @@ sont refusés tant que le show joue.
 
 **Debug › Statistiques** (il ne lance rien).
 
-- En haut, quatre tuiles : images par seconde (et p99 du temps d'image), tempo détecté et confiance, événements joués
-  depuis l'ouverture de la fenêtre, état du limiteur de flashs (**OK** ou **Coupés** par FLASHS ou RESPIRATION).
+- En haut, cinq tuiles : images par seconde (et p99 du temps d'image), tempo détecté et confiance, événements joués
+  depuis l'ouverture de la fenêtre, état du limiteur de flashs (**OK** ou **Coupés** par FLASHS ou RESPIRATION), et
+  **Image mesurée** : flashs par seconde mesurés sur l'image projetée, plafonnement actif (et part de l'écran) ou retard
+  de la mesure.
 - Dessous, quatre cartes : énergie audio sur 60 s, bandes du spectre (basses, médiums, aigus), événements par famille,
   temps d'antenne par DJ (mesuré depuis l'ouverture). Une carte sans données l'écrit au lieu d'afficher des zéros.
 - **Diagnostic détaillé et sessions de mesure** (repliable) : passes de rendu, entités, export CSV.
@@ -438,7 +440,14 @@ par un limiteur **unique pour tout l'écran** (3 départs par seconde au plus, t
 écran) : même avec les flashs permis, le public ne reçoit pas de stroboscope dangereux. Quand beaucoup d'effets veulent
 flasher en même temps, le drop passe d'abord, puis le look, puis le monde ; les autres jouent sans flash. Une coupe
 caméra d'un plan sombre (ciel, espace) vers un plan clair (ville vue d'en haut) compte aussi comme un flash : si le
-budget est épuisé, le réalisateur fait un fondu à la place. En cas de doute dans la salle (personne gênée par la lumière), coupez FLASHS ou passez en
+budget est épuisé, le réalisateur fait un fondu à la place.
+
+Dernier verrou : l'image projetée est **mesurée** en continu (voyant à droite de la barre d'onglets). Vert « Image
+mesurée · N flash/s » : tout va bien. Rouge « Image plafonnée » : l'image s'approchait de 3 flashs par seconde ; elle est
+lissée (les zones qui s'allument ou s'éteignent vite le font en fondu, avec une légère traînée ; les flashs sont refusés) et se libère seule en fondu une à deux secondes
+après le retour au calme. Rien à faire ; si cela revient souvent sur un même look, notez-le pour le corriger. Orange
+« mesure en retard » : la machine peine, l'image est lissée par prudence. Gris « non mesurée » : rendu pas encore prêt.
+En cas de doute dans la salle (personne gênée par la lumière), coupez FLASHS ou passez en
 RESPIRATION.
 
 Passation de DJ : armez le suivant (J) si l'ordre prévu change, puis G au moment où il prend les platines.

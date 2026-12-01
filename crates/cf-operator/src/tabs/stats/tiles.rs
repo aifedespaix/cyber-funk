@@ -1,4 +1,5 @@
-//! Les quatre tuiles du haut : images/s (avec p99), tempo et confiance, événements joués, limiteur de flashs. Une
+//! Les cinq tuiles du haut : images/s (avec p99), tempo et confiance, événements joués, limiteur de flashs, image
+//! mesurée (verrou final : flashs/s mesurés, plafonnement). Une
 //! valeur indisponible (plugin absent, tempo pas encore établi) s'écrit « — », jamais 0.
 
 use bevy_egui::egui::{self, RichText};
@@ -21,11 +22,13 @@ pub(crate) struct TileData<'a> {
     pub events_played: Option<u32>,
     /// Flashs permis par le limiteur (`None` : post-process absent).
     pub flashes_permitted: Option<bool>,
+    /// Ce que le verrou final mesure de l'image (`None` : post-process absent).
+    pub measured: Option<cf_render::postfx::MeasuredStatus>,
 }
 
-/// Les quatre tuiles, en colonnes égales.
+/// Les cinq tuiles, en colonnes égales.
 pub(crate) fn draw(ui: &mut egui::Ui, data: &TileData<'_>) {
-    ui.columns(4, |cols| {
+    ui.columns(5, |cols| {
         let (fps, fps_sub) = data.diagnostics.map_or_else(
             || (MISSING.to_owned(), "diagnostic absent".to_owned()),
             |d| {
@@ -57,6 +60,25 @@ pub(crate) fn draw(ui: &mut egui::Ui, data: &TileData<'_>) {
             None => (MISSING, "post-process absent"),
         };
         tile(&mut cols[3], "Limiteur de flashs", limiter, limiter_sub);
+
+        let (measured, measured_sub) = match data.measured {
+            Some(m) if m.blind => (MISSING.to_owned(), "mesure en retard : image lissée".to_owned()),
+            Some(m) if !m.measuring => (MISSING.to_owned(), "pas encore de mesure GPU".to_owned()),
+            Some(m) => (
+                format!("{} flash/s", m.flashes),
+                if m.level > 0.0 {
+                    format!(
+                        "plafonné ({:.0} %) · {:.0} % de l'écran",
+                        m.level * 100.0,
+                        m.share * 100.0
+                    )
+                } else {
+                    format!("libre · retard {} image(s)", m.lag_frames)
+                },
+            ),
+            None => (MISSING.to_owned(), "post-process absent".to_owned()),
+        };
+        tile(&mut cols[4], "Image mesurée", &measured, &measured_sub);
     });
 }
 

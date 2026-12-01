@@ -15,6 +15,7 @@ jamais compilés dans le binaire livré : `cargo test -p cf-show --features faul
 | Sauvegarde d'un autre événement, de plus de 15 min, ou dont le cue n'existe plus | ignorée : le show part du début, la raison est au journal (`show.resume`, `resumed: false`) | `cf-show/tests/persist.rs` (`check_says_why_a_readable_save_is_refused`), `cf-render` `show::autosave::tests` |
 | Gel de la boucle principale (aucune image pendant `--stall-restart-s`, 20 s par défaut) | le watchdog journalise `watchdog.restart`, abandonne le processus (code 75) ; le superviseur relance | `cf-debuglog` `le_watchdog_signale_un_gel_puis_la_reprise` ; abandon à vérifier sur machine (voir banc) |
 | Plusieurs effets qui flashent ensemble (post-process, voiture, trafic, enseignes, façade, faisceaux, gerbe du drop, brume, orage, astres, hyperespace, monuments, tenue du pilote, enseigne du DJ, routage audio, creux de densité) ou coupe caméra sombre ↔ clair | **un seul budget pour tout l'écran** (`cf_render::FlashBudget`, servi en `CfSet::Present` avant le post-process) : au plus 3 départs par seconde glissante, écart ≥ 0,25 s, rien quand FLASHS est coupé ou en respiration ; priorité drop > look/macro/coupe > monde ; un effet refusé joue sa version sans flash, une coupe sombre ↔ clair refusée devient un fondu ; journal `flash.denied` agrégé par seconde | `cf-show` `limiter::budget::tests`, `cf-show/tests/flash_budget_props.rs` (proptest : N demandeurs, ordre et cadence aléatoires, jamais > 3/s ni écart < 0,25 s ; FlashKill → aucun départ) ; `cf-render` `flash_budget::tests` (trois effets dans une `App`, un seul passe) ; `cf-cinema` `director::luma` (coupe sombre → clair comptée, adoucie sans budget) |
+| Variation dangereuse que le budget n'a pas vue : effet non relié au budget (`link` oublié), émission qui bat sans limiteur, changement de palette, bloom qui s'emballe, coupe mal estimée, rouge saturé qui clignote | **verrou final mesuré** : la carte graphique réduit chaque image finale (après tonemapping et grain) à une grille 16 × 9 (luminance relative, rouge saturé) lue avec 2 à 4 images de retard ; détecteur WCAG 2.3.1 (`cf_show::limiter::meter` : transitions ≥ 10 % dont le plus sombre < 0,8, rouge `(R−G−B)×320` ≥ 20, surface ≥ 3 cases d'un champ de 6 × 3 ≈ 2,1 % de l'écran). À 5 transitions sur une seconde (2,5 flashs ; 3 en FLASHS coupé / respiration), le plafond (`cf_show::limiter::ceiling`) **lisse la sortie** (luminance moyenne de chaque case bornée à 0,5/s : chaque pixel est mélangé à la sortie précédente dans la seule proportion nécessaire, une zone dont la moyenne ne bouge pas reste nette ; gel jusqu'à la mesure de la dernière image libre, tenue 1 s, relâchement en fondu de 1,5 s, jamais de coupure) et le budget refuse tout départ. Le seuil se resserre avec le retard réel `k` de la mesure (engagé dès `n + k ≥ 8`) ; mesure en retard de plus de 0,2 s ou 7 images → plafond engagé par prudence. Journal `flash.measured` (une ligne par seconde avec ≥ 1 flash mesuré) et `flash.ducked` (début/fin) ; voyant « Image mesurée » dans la barre d'onglets | `cf-show` `limiter::meter::tests`, `limiter::ceiling::tests` ; `cf-show/tests/flash_ceiling_props.rs` (golden WCAG ; proptest : stroboscope jamais manqué, sortie jamais > 3 flashs/s quels que soient l'entrée, la cadence et le retard 1–6 images) ; `cf-render/tests/flash_ceiling.rs` (`App` sans GPU, carte simulée : stroboscope 15 Hz plafonné, budget retenu, image calme intacte) ; rendu réel sous Xvfb + lavapipe (voir le banc) |
 | Panique d'un système | attrapée, journalisée ; après 3 images de suite le système est désactivé et le dernier état reste affiché | `cf-show` `guard::tests`, branchée sur `run_show` (`cf-render/src/show`) |
 
 ## Banc manuel (ce que les tests ne couvrent pas)
@@ -32,9 +33,18 @@ jamais compilés dans le binaire livré : `cargo test -p cf-show --features faul
    avec `resumed: true`. Arrêter le show puis relancer à la main : aucune proposition de reprise.
 6. Forcer un drop (`D`) pendant un passage chargé (trafic, enseignes, orage) : `python3 tools/debuglog/dbg.py` montre des
    lignes `flash.denied` (une par seconde au plus) et aucune seconde n'a `starts` > 3.
-7. Renommer un fichier de look de `assets/looks/` puis relancer : le journal (`error`) liste le look écarté et chaque cue passé sur le look calme.
+7. Verrou final : pendant un drop chargé, `python3 tools/debuglog/dbg.py timeline --ev flash.measured` ne montre aucune
+   seconde à plus de 3 `flashes` ; le voyant « Image mesurée » de la barre d'onglets est vert et passe au rouge
+   (« plafonnée ») si l'on force des drops en rafale, puis revient seul. Diagnostic détaillé : passes
+   `cf_flash_measure_in`, `cf_flash_ceiling` et `cf_flash_measure` (ms GPU).
+8. Renommer un fichier de look de `assets/looks/` puis relancer : le journal (`error`) liste le look écarté et chaque cue passé sur le look calme.
 
 ## Limites connues
+
+- Le verrou final mesuré ne couvre pas la surcouche 2D (titres, nom du DJ) : posée après le post-process par
+  l'`OverlayCompositor`, elle n'entre et ne sort qu'en fondus d'au moins `MIN_FADE`.
+- Sous le verrou, le seuil de saturation du rouge (`R/(R+G+B) ≥ 0,8`) peut faire basculer un pixel d'un coup ; la pente
+  bornée sur `R − G − B` le limite en pratique, sans preuve stricte.
 
 - La garde ne rattrape que les paniques (`panic = "unwind"`, le profil par défaut). Un `abort` du système ou du pilote
   graphique n'est pas rattrapable : c'est le superviseur qui relance le processus.

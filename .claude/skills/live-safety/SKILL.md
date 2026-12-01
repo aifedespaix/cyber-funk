@@ -32,6 +32,21 @@ caméra > monde ; refusé, l'effet joue **sans flash** (pas de file d'attente). 
 Journal : `flash.denied`, une ligne par seconde (compte, motif, source la plus refusée, départs). **Un nouvel effet qui
 flashe sans `link` échappe au budget : c'est un bug.**
 
+**Verrou final mesuré.** Le budget compte des départs *déclarés* ; le verrou regarde l'image *reçue*. Dernières passes du
+post-process du compositeur (après grain, donc tonemapping : luminance affichée, linéaire 0..1) : `cf_flash_measure_in`
+(compute : grille 16 × 9 de l'image d'entrée), `cf_flash_ceiling` (mélange de chaque pixel à la sortie précédente
+dans la proportion qui borne la variation de la moyenne de sa case, historique en deux textures) puis
+`cf_flash_measure` (grille 16 × 9 de la sortie, luminance relative et rouge saturé, lue sans blocage avec 2 à 4 images de retard, anneau de 4
+tampons, zéro allocation). Logique pure : `cf_show::limiter::meter` (détecteur WCAG 2.3.1 : transitions ≥ 10 % avec le
+plus sombre < 0,8 ; rouge `(R−G−B)×320` ≥ 20 ; surface ≥ 3 cases d'un champ 6 × 3, ≈ 2,1 % de l'écran) et
+`cf_show::limiter::ceiling` (plafond : engagé à 5 transitions/s, 3 en FlashKill/respiration ; gel à l'engagement jusqu'à la
+mesure de la dernière image libre, pente 0,5 /s, tenue 1 s, relâchement en fondu 1,5 s ; seuil `min(5, 8 − k)` selon le retard `k` de la mesure ; retard > 0,2 s ou 7 images → engagé ; pendant le
+plafonnement le budget refuse tout départ : `FlashBudget::set_ceiling_hold`). **La preuve compte le retard** : ce qu'on
+corrige est l'image `N + k`, voir la doc de `ceiling.rs` ; elle est vérifiée par proptest
+(`tests/flash_ceiling_props.rs`, retard 1–6 images). Journal : `flash.measured` (par seconde avec ≥ 1 flash mesuré :
+flashs, transitions, pic, part d'écran, action) et `flash.ducked` (début/fin). Voyant « Image mesurée » dans la barre
+d'onglets de l'opérateur. Toucher aux seuils = relancer le proptest **et** une répétition sous Xvfb.
+
 ## Replis
 
 - `Blackout` : fondu vers le noir en ≥ `MIN_FADE`, sortie par fondu aussi.

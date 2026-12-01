@@ -11,6 +11,7 @@
 //! statistiques.
 
 pub(crate) mod confirm;
+pub(crate) mod measured_badge;
 pub(crate) mod shortcuts;
 #[cfg(test)]
 mod tests;
@@ -211,6 +212,8 @@ pub(crate) struct ShellParams<'w, 's> {
     pub time: Res<'w, Time<Real>>,
     /// État du panneau de diagnostic des statistiques (dernier export).
     pub stats: Local<'s, PanelState>,
+    /// Le verrou final mesuré (voyant « image mesurée »).
+    pub final_lock: Option<Res<'w, cf_render::postfx::FinalLock>>,
 }
 
 /// Ce que l'en-tête a décidé pendant l'image.
@@ -222,15 +225,18 @@ pub(crate) struct HeaderOut {
     pub install: bool,
 }
 
-/// L'en-tête : les trois onglets à gauche, le badge de mise à jour puis `extra` (réglage de l'écran) à droite.
+/// L'en-tête : les trois onglets à gauche ; à droite `extra` (réglage de l'écran), le badge de mise à jour et le voyant
+/// « image mesurée ».
 pub(crate) fn header(
     root: &mut egui::Ui,
-    state: &ShellState,
+    shell: &ShellParams,
     update: &UpdateStatus,
     show_running: bool,
     extra: impl FnOnce(&mut egui::Ui),
 ) -> HeaderOut {
     let mut out = HeaderOut::default();
+    let state = &*shell.state;
+    let measured = shell.final_lock.as_deref().map(cf_render::postfx::FinalLock::status);
     egui::Panel::top("shell_header").show(root, |ui| {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
@@ -245,6 +251,8 @@ pub(crate) fn header(
                 extra(ui);
                 ui.add_space(8.0);
                 out.install = update_badge::draw(ui, update, show_running);
+                ui.add_space(8.0);
+                measured_badge::draw(ui, measured);
             });
         });
         ui.add_space(2.0);
