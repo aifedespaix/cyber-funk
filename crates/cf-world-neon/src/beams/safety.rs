@@ -25,6 +25,11 @@ pub struct BeamPulse {
 }
 
 impl BeamPulse {
+    /// Relie le limiteur au budget de flashs unique de l'écran, sous la source `source` (faisceaux, façade).
+    pub fn link(&mut self, gate: &std::sync::Arc<cf_show::limiter::FlashGate>, source: cf_show::limiter::FlashSource) {
+        self.limiter.link(gate, source);
+    }
+
     /// Avance d'une image. `policy` : `(flashes, breathing)` du spectacle, `None` sans spectacle ; `now` : horloge de la
     /// scène (s) ; `pulse` : pouls du kick de l'analyse, 0 → 1.
     pub fn update(&mut self, dt_s: f32, now: f64, policy: Option<(bool, bool)>, pulse: f32) {

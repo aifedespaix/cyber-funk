@@ -258,6 +258,7 @@ pub struct StepCtx<'a> {
     /// L'intensité courante de chaque lumière, pour borner sa pente (règle 7).
     levels: &'a mut [f32; MAX_LIGHTS],
     dt: f32,
+    flash_gate: Option<&'a std::sync::Arc<cf_show::limiter::FlashGate>>,
 }
 
 /// Pleine échelle d'une lumière dynamique : la pente est bornée à `FULL_SCALE / MIN_FADE` par seconde.
@@ -271,7 +272,21 @@ impl<'a> StepCtx<'a> {
             place,
             levels,
             dt,
+            flash_gate: None,
         }
+    }
+
+    /// Le guichet du budget de flashs unique de l'écran, que chaque immeuble donne à ses limiteurs.
+    #[must_use]
+    pub fn with_flash_gate(mut self, gate: Option<&'a std::sync::Arc<cf_show::limiter::FlashGate>>) -> Self {
+        self.flash_gate = gate;
+        self
+    }
+
+    /// Le guichet du budget unique, `None` hors du spectacle (tests, exemples).
+    #[must_use]
+    pub fn flash_gate(&self) -> Option<&'a std::sync::Arc<cf_show::limiter::FlashGate>> {
+        self.flash_gate
     }
 
     /// Règle la lumière `index` à un point du repère local. Son intensité suit `power` avec une pente bornée : une lumière

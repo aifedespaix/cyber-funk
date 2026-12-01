@@ -179,6 +179,12 @@ impl Default for HyperEvents {
 }
 
 impl HyperEvents {
+    /// Relie les deux limiteurs au budget de flashs unique de l'écran.
+    pub fn link(&mut self, gate: &std::sync::Arc<cf_show::limiter::FlashGate>) {
+        self.tube.link(gate, cf_show::limiter::FlashSource::Hyper);
+        self.plain.link(gate, cf_show::limiter::FlashSource::Hyper);
+    }
+
     /// Des événements au repos.
     #[must_use]
     pub fn new(tuning: EventTuning) -> Self {

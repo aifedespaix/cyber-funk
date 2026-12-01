@@ -104,6 +104,7 @@ impl Landmark for LavaBuilding {
     }
 
     fn step(&mut self, frame: &LandmarkFrame, ctx: &mut StepCtx<'_>) {
+        self.burst.link(ctx.flash_gate());
         self.burst.step(frame.dt, frame.policy.permitted());
         if frame.drive.drop {
             // Refusé s'il est interdit ou trop rapproché : la lave coule, sans éruption.

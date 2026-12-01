@@ -23,6 +23,7 @@ pub(super) fn step_beams(
     run: Option<Res<crate::run::RunStatus>>,
     car: Query<&AbsolutePosition, With<StreamFocus>>,
     mut beams: ResMut<Beams>,
+    flash: Option<Res<cf_render::FlashBudget>>,
 ) {
     let Ok(car) = car.single() else { return };
     let features = features.map_or(cf_analysis::AudioFeatures::NEUTRAL, |f| f.0);
@@ -31,6 +32,9 @@ pub(super) fn step_beams(
     let (dt_s, now_s) = (time.delta_secs(), time.elapsed_secs_f64());
     let cycle = palette.map_or([[1.0; 3]; 6], |p| p.prismatic_cycle().map(|c| [c.r, c.g, c.b]));
     let Beams { field, pulse, window } = &mut *beams;
+    if let Some(flash) = flash.as_deref() {
+        pulse.link(flash.gate(), cf_show::limiter::FlashSource::Beams);
+    }
     pulse.update(dt_s, now_s, policy, signals.kick_pulse());
     // Sans ville (route seule), pas de tours donc pas de balayeurs.
     // Décor au repos : ni projecteurs de tours ni projecteurs épinglés par les événements.

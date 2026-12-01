@@ -206,7 +206,9 @@ impl Plugin for PostFxPlugin {
                 Update,
                 (systems::equip_compositor, systems::update_postfx)
                     .chain()
-                    .in_set(CfSet::Present),
+                    .in_set(CfSet::Present)
+                    // Le budget de flashs est servi en dernier avant le post-process (`FlashServe`).
+                    .after(crate::FlashServe),
             );
     }
 }

@@ -10,9 +10,17 @@
 //! 4. écart minimal `MIN_GAP` entre deux départs ;
 //! 5. jamais de rouge saturé plein écran (`defuse_red`, `SafeColor`) ;
 //! 6. rien du tout quand les flashs sont coupés (`FlashKill`) ou en mode respiration.
+//!
+//! Ces garanties valent **pour tout l'écran** : un limiteur relié au budget unique ([`budget`], par
+//! [`FlashLimiter::link`]) ne démarre un flash que s'il obtient aussi le jeton partagé. Sans lien (tests, logique sans
+//! Bevy), il borne sa seule source.
 
+mod budget;
 mod color;
 
+use std::sync::Arc;
+
+pub use budget::{DeniedReport, FlashBudget, FlashGate, FlashPriority, FlashSource, Served, WANT_MEMORY};
 pub use color::{Rgb, SafeColor, defuse_red, is_saturated_red};
 
 /// Nombre maximal de flashs par seconde glissante (toutes voies confondues).
@@ -79,11 +87,33 @@ pub struct FlashRequest {
     pub decay_s: f32,
 }
 
+/// Le lien d'un limiteur au budget unique de l'écran : le guichet partagé, la source et son rang.
+#[derive(Clone, Debug)]
+pub struct FlashLink {
+    gate: Arc<FlashGate>,
+    source: FlashSource,
+    priority: FlashPriority,
+}
+
+impl FlashLink {
+    /// Lien de `source` au guichet `gate`, au rang par défaut de la source.
+    #[must_use]
+    pub fn new(gate: &Arc<FlashGate>, source: FlashSource) -> Self {
+        Self {
+            gate: Arc::clone(gate),
+            source,
+            priority: source.priority(),
+        }
+    }
+}
+
 /// État du limiteur. Aucune allocation, aucun verrou : sûr à appeler à chaque image.
 ///
-/// Écrit par le seul système de post-process (`trigger`, `set_policy`, `step`), lu par ses sorties (`value`).
+/// Écrit par le seul système de son effet (`trigger`, `set_policy`, `step`), lu par ses sorties (`value`).
 #[derive(Clone, Debug)]
 pub struct FlashLimiter {
+    /// Lien au budget unique de l'écran ; `None` : limiteur isolé (tests, logique pure).
+    link: Option<FlashLink>,
     allowed: bool,
     /// Départs récents (s), en anneau : la plus ancienne entrée est à `cursor`.
     starts: [f64; MAX_FLASHES_PER_SECOND],
@@ -107,6 +137,7 @@ impl FlashLimiter {
     #[must_use]
     pub const fn new() -> Self {
         Self {
+            link: None,
             allowed: true,
             starts: [f64::NEG_INFINITY; MAX_FLASHES_PER_SECOND],
             cursor: 0,
@@ -116,6 +147,32 @@ impl FlashLimiter {
             rise: [0.0; CHANNELS],
             fall: [0.0; CHANNELS],
             rising: [false; CHANNELS],
+        }
+    }
+
+    /// Relie le limiteur au budget unique de l'écran (sans effet s'il l'est déjà à ce guichet et cette source).
+    /// Un clone d'`Arc` : aucune allocation.
+    pub fn link(&mut self, gate: &Arc<FlashGate>, source: FlashSource) {
+        if self
+            .link
+            .as_ref()
+            .is_some_and(|l| Arc::ptr_eq(&l.gate, gate) && l.source == source)
+        {
+            return;
+        }
+        self.link = Some(FlashLink::new(gate, source));
+    }
+
+    /// Le limiteur est-il relié au budget unique ?
+    #[must_use]
+    pub const fn linked(&self) -> bool {
+        self.link.is_some()
+    }
+
+    /// Change le rang des prochaines demandes (ex. le post-process pendant un drop). Sans lien, sans effet.
+    pub fn set_priority(&mut self, priority: FlashPriority) {
+        if let Some(link) = &mut self.link {
+            link.priority = priority;
         }
     }
 
@@ -147,7 +204,8 @@ impl FlashLimiter {
     ///
     /// Refusé si les flashs sont coupés, si la voie est occupée, si le dernier départ date de moins de `MIN_GAP`, si
     /// `MAX_FLASHES_PER_SECOND` départs ont déjà eu lieu dans la dernière seconde, ou si un argument est NaN (les
-    /// comparaisons seraient fausses et laisseraient tout passer). Une horloge qui recule refuse aussi.
+    /// comparaisons seraient fausses et laisseraient tout passer). Une horloge qui recule refuse aussi. Relié au budget
+    /// unique, refusé aussi si le jeton de l'écran n'est pas disponible pour son rang.
     pub fn trigger(&mut self, request: FlashRequest, now: f64) -> bool {
         let FlashRequest {
             channel,
@@ -173,6 +231,13 @@ impl FlashLimiter {
             return false;
         }
         if now - self.starts[self.cursor] < WINDOW {
+            return false;
+        }
+        // En dernier : le jeton du budget unique n'est demandé que pour un départ que le limiteur accorderait, pour ne
+        // jamais consommer un départ de l'écran sans flash.
+        if let Some(link) = &self.link
+            && !link.gate.take(link.source, link.priority)
+        {
             return false;
         }
         self.starts[self.cursor] = now;

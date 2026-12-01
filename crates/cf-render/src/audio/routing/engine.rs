@@ -2,7 +2,9 @@
 
 use bevy::prelude::Resource;
 use cf_analysis::AudioFeatures;
-use cf_show::limiter::FlashLimiter;
+use std::sync::Arc;
+
+use cf_show::limiter::{FlashGate, FlashLimiter, FlashSource};
 
 use super::chain::{Chain, Frame};
 use super::matrix::RoutingMatrix;
@@ -51,6 +53,11 @@ impl RoutingEngine {
             dance_shift: 0.0,
             dance: 0.0,
         }
+    }
+
+    /// Relie le limiteur des routes au budget unique de l'écran ; idempotent, appelé à chaque image.
+    pub fn link_flashes(&mut self, gate: &Arc<FlashGate>) {
+        self.limiter.link(gate, FlashSource::Routing);
     }
 
     /// Nombre de routes.

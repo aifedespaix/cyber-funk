@@ -19,6 +19,7 @@ pub(super) fn step_dropfx(
     palette: Option<Res<ScenePalette>>,
     car: Query<&AbsolutePosition, With<StreamFocus>>,
     mut fx: ResMut<DropFx>,
+    flash: Option<Res<cf_render::FlashBudget>>,
 ) {
     let Ok(car) = car.single() else { return };
     if let Some(palette) = palette {
@@ -34,5 +35,8 @@ pub(super) fn step_dropfx(
         policy: show_fx.as_deref().map(|s| (s.0.flashes, s.0.breathing)),
         seed: signals.as_deref().map_or(0, |s| s.kick_count),
     };
+    if let Some(flash) = flash.as_deref() {
+        fx.link_flashes(flash.gate());
+    }
     fx.step(&input);
 }

@@ -161,6 +161,7 @@ impl Landmark for Showcase {
         self.colors = spec.colors.map(|color| frame.colors.get(color));
         self.tint = frame.colors.get(spec.tint);
         self.sun = frame.colors.get(SceneColor::Sun);
+        self.burst.link(ctx.flash_gate());
         self.burst.step(frame.dt, frame.policy.permitted());
         if drive.drop {
             self.burst.trigger(spec.drop_decay_s, frame.time);

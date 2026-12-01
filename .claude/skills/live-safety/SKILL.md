@@ -21,6 +21,17 @@ Portage de `engine/show-fx-limiter.ts`. Garanties, testées par propriétés (`p
 Tout effet de luminance plein écran (flash, strobe, vague, blackout qui se rallume) passe par lui, **en dernier**,
 quelle que soit la demande (look, macro, opérateur).
 
+**Un seul budget pour tout l'écran.** Chaque effet garde son `FlashLimiter` (enveloppe, plafond, pentes), mais le relie
+au budget unique (`FlashLimiter::link(gate, FlashSource::…)`, guichet `cf_render::FlashBudget::gate()`, idempotent, à
+appeler dans le système de l'effet à chaque image). Un départ exige le jeton de l'écran : au plus un par image, 3 par
+seconde glissante, écart ≥ 0,25 s, rien en FlashKill/respiration. Priorités par réservation : drop > look/macro/coupe
+caméra > monde ; refusé, l'effet joue **sans flash** (pas de file d'attente). Le budget est servi en `CfSet::Present`
+(`FlashServe`), avant le post-process ; logique pure dans `cf_show::limiter::budget` (proptest
+`tests/flash_budget_props.rs`). Les coupes caméra dont la luminance estimée (part de ciel × palette,
+`cf_cinema::director::luma`) varie de plus de `CUT_FLASH_DELTA` y comptent aussi ; refusées, elles deviennent un fondu.
+Journal : `flash.denied`, une ligne par seconde (compte, motif, source la plus refusée, départs). **Un nouvel effet qui
+flashe sans `link` échappe au budget : c'est un bug.**
+
 ## Replis
 
 - `Blackout` : fondu vers le noir en ≥ `MIN_FADE`, sortie par fondu aussi.

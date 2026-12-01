@@ -138,6 +138,10 @@ fn direct<W: Obstacles + Resource>(
     mut orders: MessageReader<ShotOrder>,
     cuts: Option<ResMut<cf_render::ShotCuts>>,
     (mut finish, signals, accents, mut seen): FinishParams,
+    (flash, palette): (
+        Option<Res<cf_render::FlashBudget>>,
+        Option<Res<cf_render::ScenePalette>>,
+    ),
 ) {
     let (Some(obstacles), Some(mut director)) = (obstacles, director) else {
         return;
@@ -153,6 +157,10 @@ fn direct<W: Obstacles + Resource>(
             ShotOrder::Release => director.release_shot(),
         }
     }
+    // Les coupes sombre ↔ clair comptent au budget de flashs de l'écran (luminances de la palette : onze couleurs,
+    // calcul négligeable, sans allocation).
+    let lumas = palette.as_deref().map_or((0.0, 0.0), crate::director::palette_lumas);
+    director.link_flashes(flash.as_deref().map(cf_render::FlashBudget::gate), lumas);
     let list = subjects.as_deref().map_or(&[][..], Subjects::as_slice);
     let frame = CinemaFrame::new(&world, &*obstacles, list);
     // Le vrai chef du spectacle quand un show est chargé (portes de rang, ordres, drop préparé, `strobe` selon les

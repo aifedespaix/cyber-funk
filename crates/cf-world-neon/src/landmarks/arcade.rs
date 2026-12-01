@@ -138,6 +138,7 @@ impl Landmark for ArcadeBuilding {
     }
 
     fn step(&mut self, frame: &LandmarkFrame, ctx: &mut StepCtx<'_>) {
+        self.burst.link(ctx.flash_gate());
         self.burst.step(frame.dt, frame.policy.permitted());
         if frame.beat.kick {
             self.game.on_beat();

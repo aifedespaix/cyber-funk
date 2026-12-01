@@ -25,6 +25,11 @@ pub struct DropFlash {
 }
 
 impl DropFlash {
+    /// Relie le limiteur au budget de flashs unique de l'écran (rang du drop).
+    pub fn link(&mut self, gate: &std::sync::Arc<cf_show::limiter::FlashGate>) {
+        self.limiter.link(gate, cf_show::limiter::FlashSource::DropFx);
+    }
+
     /// Règle la politique du spectacle (`(flashes, breathing)`, `None` sans spectacle : rien ne flashe). À appeler avant de
     /// demander.
     pub fn set_policy(&mut self, policy: Option<(bool, bool)>) {

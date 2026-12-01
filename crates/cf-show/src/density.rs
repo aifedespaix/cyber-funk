@@ -269,6 +269,11 @@ impl DensityConductor {
         }
     }
 
+    /// Relie le limiteur du creux au budget de flashs unique de l'écran (voir [`crate::limiter::FlashGate`]).
+    pub fn link_flashes(&mut self, gate: &std::sync::Arc<crate::limiter::FlashGate>) {
+        self.limiter.link(gate, crate::limiter::FlashSource::Density);
+    }
+
     /// Dernier état publié.
     #[must_use]
     pub const fn state(&self) -> &DensityState {

@@ -45,6 +45,13 @@ pub struct PulseGate {
 }
 
 impl PulseGate {
+    /// Relie le limiteur au budget de flashs unique de l'écran (sans guichet : isolé, comme avant).
+    pub fn link(&mut self, gate: Option<&std::sync::Arc<cf_show::limiter::FlashGate>>) {
+        if let Some(gate) = gate {
+            self.limiter.link(gate, cf_show::limiter::FlashSource::Landmarks);
+        }
+    }
+
     /// Avance d'une image. `permitted` : les flashs sont permis ; `now` : horloge (s) ; `raw_pulse` : pouls brut de
     /// l'analyse (0 → 1). Rend le pouls borné, 0 → 1.
     pub fn update(&mut self, dt_s: f32, now: f64, permitted: bool, raw_pulse: f32) -> f32 {
@@ -71,6 +78,13 @@ pub struct Burst {
 }
 
 impl Burst {
+    /// Relie le limiteur au budget de flashs unique de l'écran (sans guichet : isolé, comme avant).
+    pub fn link(&mut self, gate: Option<&std::sync::Arc<cf_show::limiter::FlashGate>>) {
+        if let Some(gate) = gate {
+            self.limiter.link(gate, cf_show::limiter::FlashSource::Landmarks);
+        }
+    }
+
     /// Demande un départ qui retombe en `decay_s` secondes. Refusé (faux) s'il est interdit ou trop rapproché du
     /// précédent : l'appelant n'a alors rien à montrer.
     pub fn trigger(&mut self, decay_s: f32, now: f64) -> bool {

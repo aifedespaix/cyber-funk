@@ -119,6 +119,11 @@ impl Default for OutfitDrive {
 }
 
 impl OutfitSignals {
+    /// Relie le pouls de la tenue au budget de flashs unique de l'écran (mêmes limiteurs que la voiture).
+    pub fn link(&mut self, gate: &std::sync::Arc<cf_show::limiter::FlashGate>) {
+        self.flash.link(gate);
+    }
+
     /// Avance d'une image.
     pub fn update(&mut self, input: &OutfitInput<'_>) -> &OutfitDrive {
         let dt = if input.dt_s.is_finite() {

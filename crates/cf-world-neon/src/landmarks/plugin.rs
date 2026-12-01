@@ -135,8 +135,14 @@ fn sync_inputs(
     mood: Option<Res<SceneMood>>,
     time: Res<Time>,
     runtime: Option<Res<ShowRuntime>>,
+    flash: Option<Res<cf_render::FlashBudget>>,
 ) {
     let mut stage = handle.lock();
+    if let Some(flash) = flash.as_deref()
+        && stage.flash_gate.is_none()
+    {
+        stage.flash_gate = Some(Arc::clone(flash.gate()));
+    }
     if let Some(palette) = palette {
         stage.inputs.colors = Colors::of(&palette);
     }

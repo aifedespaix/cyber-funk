@@ -104,7 +104,7 @@ pub(super) fn update_postfx(
     audio: Option<Res<AudioFeatures>>,
     signals: Option<Res<FilteredSignals>>,
     targets: Option<Res<LayerTargets>>,
-    cuts: Option<Res<ShotCuts>>,
+    (cuts, flash): (Option<Res<ShotCuts>>, Option<Res<crate::FlashBudget>>),
     (mut stage, forced): (Option<ResMut<Stage>>, Option<Res<crate::audio::RuptureOverride>>),
     mut compositors: Query<
         (
@@ -125,6 +125,9 @@ pub(super) fn update_postfx(
     let peak = audio.as_ref().is_some_and(|a| a.section == Section::Peak);
     let show = show.as_deref().map(|current| &current.0);
     let state = &mut *state;
+    if let Some(flash) = flash.as_deref() {
+        state.show_fx.link(flash.gate());
+    }
     state.show_fx.update(show, pulse, peak, now, settings.quality);
     state.lens.update(weather.rain, weather.speed_ratio, dt);
     let transient = state

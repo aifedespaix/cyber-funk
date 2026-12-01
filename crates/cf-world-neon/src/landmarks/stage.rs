@@ -94,6 +94,8 @@ pub struct LandmarkStage {
     pulse: PulseGate,
     /// Ce que la scène lit en dehors du trafic.
     pub inputs: StageInputs,
+    /// Le guichet du budget de flashs unique de l'écran, posé chaque image par `sync_inputs` ; `None` : isolé.
+    pub flash_gate: Option<std::sync::Arc<cf_show::limiter::FlashGate>>,
     uniform: FrameUniform,
     history: Vec<LandmarkKind>,
     fresh: [f64; KIND_COUNT],
@@ -152,6 +154,7 @@ impl LandmarkStage {
             light_levels: [0.0; MAX_LIGHTS],
             pulse: PulseGate::default(),
             inputs: StageInputs::default(),
+            flash_gate: None,
             uniform: FrameUniform::default(),
             history: Vec::with_capacity(HISTORY + 1),
             fresh: [1.0; KIND_COUNT],
@@ -233,13 +236,15 @@ impl LandmarkStage {
     /// propre limiteur.
     pub fn step(&mut self, frame: &mut LandmarkFrame, shared_pulse: Option<f32>) {
         let permitted = frame.policy.permitted();
+        self.pulse.link(self.flash_gate.as_ref());
         let own = self.pulse.update(frame.dt, frame.time, permitted, frame.beat.pulse);
         let pulse = shared_pulse.map_or(own, |p| p.clamp(0.0, 1.0));
         frame.beat.pulse = pulse;
         frame.colors = self.inputs.colors;
         let Some(active) = self.active else { return };
         let index = active.kind.index();
-        let mut ctx = StepCtx::new(&mut self.field, &active.place, &mut self.light_levels, frame.dt);
+        let mut ctx = StepCtx::new(&mut self.field, &active.place, &mut self.light_levels, frame.dt)
+            .with_flash_gate(self.flash_gate.as_ref());
         self.landmarks[index].step(frame, &mut ctx);
         self.landmarks[index].paint(frame, &mut self.paint[index]);
         self.uniform = FrameUniform {

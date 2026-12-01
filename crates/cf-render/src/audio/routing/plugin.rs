@@ -45,8 +45,12 @@ fn route_signals(
     latency: Res<VisualLatency>,
     time: Res<Time<Real>>,
     show: Option<Res<CurrentShow>>,
+    flash: Option<Res<crate::FlashBudget>>,
 ) {
     let (flashes, breathing) = show.map_or((true, false), |s| (s.flashes, s.breathing));
+    if let Some(flash) = flash.as_deref() {
+        engine.link_flashes(flash.gate());
+    }
     signals.begin_frame();
     engine.update(
         &mut signals,

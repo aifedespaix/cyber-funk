@@ -226,6 +226,7 @@ impl Landmark for VoxelArch {
 
     fn step(&mut self, frame: &LandmarkFrame, ctx: &mut StepCtx<'_>) {
         self.permitted = frame.policy.permitted();
+        self.burst.link(ctx.flash_gate());
         self.burst.step(frame.dt, self.permitted);
         if frame.drive.drop {
             self.burst.trigger(BREAK_DECAY_S, frame.time);

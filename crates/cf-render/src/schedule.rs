@@ -44,6 +44,8 @@ impl Plugin for CorePlugin {
         );
         // Pause, reset et horloge de simulation : portés par le même ordonnancement.
         crate::sim::build(app);
+        // Le budget de flashs unique de l'écran : tout plugin qui flashe peut compter dessus.
+        crate::flash_budget::build(app);
     }
 }
 

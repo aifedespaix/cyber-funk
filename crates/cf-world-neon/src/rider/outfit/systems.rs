@@ -275,8 +275,12 @@ pub(crate) fn update_outfits(
     mut ribbons: RibbonQuery,
     mut paints: ResMut<Assets<RiderPaintMaterial>>,
     mut cloths: ResMut<Assets<ClothMaterial>>,
+    flash_budget: Option<Res<cf_render::FlashBudget>>,
 ) {
     let input = sources.read(&time);
+    if let Some(flash) = flash_budget.as_deref() {
+        state.signals.link(flash.gate());
+    }
     let drive = *state.signals.update(&input);
     let level = quality.map_or(0, |q| q.level);
     let dt = input.dt_s;

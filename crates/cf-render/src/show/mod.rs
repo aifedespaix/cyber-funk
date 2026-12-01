@@ -260,8 +260,12 @@ pub(crate) fn run_show(
     features: Res<AudioFeatures>,
     mut received: MessageReader<ControlAction>,
     mut events: MessageWriter<ShowEventMessage>,
+    flash: Option<Res<crate::FlashBudget>>,
 ) {
     let runtime = &mut *runtime;
+    if let Some(flash) = flash.as_deref() {
+        runtime.director.link_flashes(flash.gate());
+    }
     runtime.actions.clear();
     runtime.actions.extend(received.read().map(|a| a.0.action.clone()));
     let input = ShowInput {

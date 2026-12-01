@@ -12,6 +12,7 @@ mod guard;
 mod hold;
 mod kind;
 mod launch;
+mod luma;
 mod profile;
 #[cfg(test)]
 mod show_tests;
@@ -37,6 +38,7 @@ use crate::world::CinemaFrame;
 pub use crate::choreo::MAX_CUTS_PER_SECOND;
 pub use guard::{CAMERA_RADIUS, MAX_AHEAD, MAX_BEHIND, MAX_HEIGHT, WIDE_AHEAD, WIDE_BEHIND, WIDE_HEIGHT};
 pub use hold::ShotInfo;
+pub use luma::{CUT_FLASH_DELTA, palette_lumas, shot_luma, sky_share};
 pub use stats::DirectorStats;
 
 /// Un plan et sa pose : la pose reste attachée à son plan quand les rôles (sortant / entrant) s'échangent.
@@ -86,18 +88,8 @@ pub struct CinemaDirector {
     meteor_launches: u32,
     /// Plan imposé par l'opérateur.
     hold: hold::Hold,
-}
-
-impl std::fmt::Debug for CinemaDirector {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("CinemaDirector")
-            .field("shots", &self.catalog.len())
-            .field("running", &self.running)
-            .field("shot", &self.shot_id())
-            .field("transition", &self.transition.active.then_some(self.transition.kind))
-            .field("stats", &self.stats)
-            .finish_non_exhaustive()
-    }
+    /// Lien au budget de flashs : les coupes sombre ↔ clair y comptent.
+    luma: luma::LumaGate,
 }
 
 impl CinemaDirector {
@@ -127,6 +119,7 @@ impl CinemaDirector {
             poisoned: false,
             meteor_launches: 0,
             hold: hold::Hold::default(),
+            luma: luma::LumaGate::default(),
         }
     }
 
@@ -339,6 +332,7 @@ impl CinemaDirector {
             .kind
             .or(forced)
             .unwrap_or_else(|| self.choose_kind(frame, index, decision.mode, distance, cabin));
+        let kind = self.gate_luma(kind, index, frame.time, distance, frame.show.drop_now);
         let kind = self.cap_cut(kind, frame.time, distance);
         let Some(spec) = self.catalog.get(index) else {
             return false;

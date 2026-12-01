@@ -51,6 +51,11 @@ impl Meteors {
         &self.blasts
     }
 
+    /// Relie le limiteur au budget de flashs unique de l'écran (`cf_render::FlashBudget`).
+    pub fn link_flashes(&mut self, gate: &std::sync::Arc<cf_show::limiter::FlashGate>) {
+        self.flash.link(gate);
+    }
+
     /// La voie des éclairs d'impact.
     #[must_use]
     pub fn flash(&self) -> &ImpactFlash {
@@ -160,6 +165,7 @@ pub(super) fn step_meteors(
     car: Query<&AbsolutePosition, With<StreamFocus>>,
     mut launches: MessageReader<LaunchMeteor>,
     mut meteors: ResMut<Meteors>,
+    flash: Option<Res<cf_render::FlashBudget>>,
 ) {
     let Ok(car) = car.single() else { return };
     let calm = look.is_some_and(|l| l.calm);
@@ -199,5 +205,8 @@ pub(super) fn step_meteors(
     let policy = show_fx.map(|s| (s.0.flashes, s.0.breathing));
     // Sans ville (route seule), rien à percuter : les astres finissent tous dans la brume.
     let mut collide = |at: DVec3, radius: f64| world.as_deref().is_some_and(|w| w.collides(at, radius));
+    if let Some(flash) = flash.as_deref() {
+        meteors.link_flashes(flash.gate());
+    }
     meteors.step(&input, policy, &mut collide);
 }

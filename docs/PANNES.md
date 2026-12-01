@@ -14,6 +14,7 @@ jamais compilés dans le binaire livré : `cargo test -p cf-show --features faul
 | Plantage du processus (panique hors du chef, pilote graphique, processus tué) | le superviseur relance l'application en ~1 s ; au plus 5 relances par 10 min, puis abandon. La relance **reprend le set** au créneau et au cue de la dernière sauvegarde (≤ 5 s de retard), sans la séquence d'ouverture ; journal `show.resume` (créneau, cue, âge) ou sa raison de refus | `cyber-funk` `supervisor::tests`, `resume::tests` (reprise d'office ou proposée, refus) ; `cf-render` `show::autosave::tests` (une sauvegarde / 5 s sur le fil `cf-autosave`, effacement à l'arrêt, capture → écriture → relecture → même créneau/cue) ; `cf-world-neon` `run::tests` (la reprise saute l'ouverture) ; `cf-show/tests/persist.rs` |
 | Sauvegarde d'un autre événement, de plus de 15 min, ou dont le cue n'existe plus | ignorée : le show part du début, la raison est au journal (`show.resume`, `resumed: false`) | `cf-show/tests/persist.rs` (`check_says_why_a_readable_save_is_refused`), `cf-render` `show::autosave::tests` |
 | Gel de la boucle principale (aucune image pendant `--stall-restart-s`, 20 s par défaut) | le watchdog journalise `watchdog.restart`, abandonne le processus (code 75) ; le superviseur relance | `cf-debuglog` `le_watchdog_signale_un_gel_puis_la_reprise` ; abandon à vérifier sur machine (voir banc) |
+| Plusieurs effets qui flashent ensemble (post-process, voiture, trafic, enseignes, façade, faisceaux, gerbe du drop, brume, orage, astres, hyperespace, monuments, tenue du pilote, enseigne du DJ, routage audio, creux de densité) ou coupe caméra sombre ↔ clair | **un seul budget pour tout l'écran** (`cf_render::FlashBudget`, servi en `CfSet::Present` avant le post-process) : au plus 3 départs par seconde glissante, écart ≥ 0,25 s, rien quand FLASHS est coupé ou en respiration ; priorité drop > look/macro/coupe > monde ; un effet refusé joue sa version sans flash, une coupe sombre ↔ clair refusée devient un fondu ; journal `flash.denied` agrégé par seconde | `cf-show` `limiter::budget::tests`, `cf-show/tests/flash_budget_props.rs` (proptest : N demandeurs, ordre et cadence aléatoires, jamais > 3/s ni écart < 0,25 s ; FlashKill → aucun départ) ; `cf-render` `flash_budget::tests` (trois effets dans une `App`, un seul passe) ; `cf-cinema` `director::luma` (coupe sombre → clair comptée, adoucie sans budget) |
 | Panique d'un système | attrapée, journalisée ; après 3 images de suite le système est désactivé et le dernier état reste affiché | `cf-show` `guard::tests`, branchée sur `run_show` (`cf-render/src/show`) |
 
 ## Banc manuel (ce que les tests ne couvrent pas)
@@ -29,7 +30,9 @@ jamais compilés dans le binaire livré : `cargo test -p cf-show --features faul
 5. Pendant un show, attendre 10 s puis tuer le processus de l'application : la relance repart directement au cue en
    cours (quartier debout, voiture présente, pas d'ouverture) ; `python3 tools/debuglog/dbg.py` montre `show.resume`
    avec `resumed: true`. Arrêter le show puis relancer à la main : aucune proposition de reprise.
-6. Renommer un fichier de look de `assets/looks/` puis relancer : le journal (`error`) liste le look écarté et chaque cue passé sur le look calme.
+6. Forcer un drop (`D`) pendant un passage chargé (trafic, enseignes, orage) : `python3 tools/debuglog/dbg.py` montre des
+   lignes `flash.denied` (une par seconde au plus) et aucune seconde n'a `starts` > 3.
+7. Renommer un fichier de look de `assets/looks/` puis relancer : le journal (`error`) liste le look écarté et chaque cue passé sur le look calme.
 
 ## Limites connues
 

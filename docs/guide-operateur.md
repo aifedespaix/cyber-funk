@@ -434,8 +434,11 @@ confirmation), Pause / Reprendre, et le repère `M` du journal. Les mesures (ima
 dans l'onglet **Statistiques** (`Ctrl+2`), lui aussi disponible en Live.
 
 À retenir : **BLACKOUT, LOOK CALME, FLASHS et RESPIRATION** sont les commandes de sécurité. Les flashs passent toujours
-par un limiteur (3 par seconde au plus, jamais de rouge plein écran) : même avec les flashs permis, le public ne reçoit
-pas de stroboscope dangereux. En cas de doute dans la salle (personne gênée par la lumière), coupez FLASHS ou passez en
+par un limiteur **unique pour tout l'écran** (3 départs par seconde au plus, tous effets confondus, jamais de rouge plein
+écran) : même avec les flashs permis, le public ne reçoit pas de stroboscope dangereux. Quand beaucoup d'effets veulent
+flasher en même temps, le drop passe d'abord, puis le look, puis le monde ; les autres jouent sans flash. Une coupe
+caméra d'un plan sombre (ciel, espace) vers un plan clair (ville vue d'en haut) compte aussi comme un flash : si le
+budget est épuisé, le réalisateur fait un fondu à la place. En cas de doute dans la salle (personne gênée par la lumière), coupez FLASHS ou passez en
 RESPIRATION.
 
 Passation de DJ : armez le suivant (J) si l'ordre prévu change, puis G au moment où il prend les platines.

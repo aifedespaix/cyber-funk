@@ -213,6 +213,7 @@ impl Landmark for MatrixBuilding {
             self.tint = self.tint_target;
             self.colors_ready = true;
         }
+        self.burst.link(ctx.flash_gate());
         self.burst.step(frame.dt, frame.policy.permitted());
         // Le défilement : `speed × time` de Sillage téléportait les rangées à chaque variation des basses.
         let rate = 1.0 + frame.beat.bass * 0.9 + frame.drive.intensity * 0.6;

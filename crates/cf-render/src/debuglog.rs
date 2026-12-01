@@ -10,6 +10,7 @@
 //! | `action`, `world.trigger`                    | ordre de l'opérateur ou du MIDI (hors potards continus) |
 //! | `sim.pause`, `sim.resume`, `sim.reset`       | commandes de l'opérateur                            |
 //! | `perf.slow_frame`                            | image de plus de 100 ms (carte graphique saturée, gel) |
+//! | `flash.denied`                               | une seconde où le budget de flashs a refusé des départs (agrégé, `flash_budget`) |
 //! | `audio.track`, `audio.underrun`, `audio.device_error` | lecteur de démo                              |
 //! | `watchdog.*`, `panic`, `log`                 | gel, panique, avertissements et erreurs `tracing`   |
 //!

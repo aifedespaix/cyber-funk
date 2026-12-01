@@ -74,6 +74,7 @@ pub fn update_signs(
     mut sign_show: ResMut<SignShow>,
     mut obstructions: ResMut<SignObstructions>,
     mut resolved: ResMut<SignResolved>,
+    budget: Option<Res<cf_render::FlashBudget>>,
 ) {
     let Ok(car) = car.single() else { return };
     let (now, dt) = (time.elapsed_secs_f64(), time.delta_secs());
@@ -116,6 +117,9 @@ pub fn update_signs(
         }
     }
     let policy = fx.as_ref().map(|f| (f.0.flashes, f.0.breathing));
+    if let Some(budget) = budget.as_deref() {
+        flash.link(budget.gate());
+    }
     flash.update(dt, now, policy, signals.kick_pulse(), event);
     obstructions.0.clear();
     road.0.obstructions(car.0.z, &mut obstructions.0);

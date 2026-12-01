@@ -21,6 +21,11 @@ pub struct Lightning {
 }
 
 impl Lightning {
+    /// Relie le limiteur au budget de flashs unique de l'écran.
+    pub fn link(&mut self, gate: &std::sync::Arc<cf_show::limiter::FlashGate>) {
+        self.limiter.link(gate, cf_show::limiter::FlashSource::Storm);
+    }
+
     /// Avance d'une image. `thunder` : le tonnerre gronde cette image ; `now_s` : horloge (s) ; `policy` :
     /// `(flashes, breathing)` du spectacle, `None` sans spectacle (rien ne flashe). Vrai si un éclair est accordé.
     pub fn update(&mut self, dt_s: f32, now_s: f64, thunder: bool, policy: Option<(bool, bool)>) -> bool {

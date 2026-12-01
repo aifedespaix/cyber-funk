@@ -6,7 +6,12 @@
 
 use cf_show::director::ShowState;
 use cf_show::drop::{DropFxPackage, DropPlan};
-use cf_show::limiter::{Channel, FlashLimiter, FlashRequest, MAX_FLASH_PEAK, MAX_SWEEP_PEAK, Rgb, SafeColor};
+use std::sync::Arc;
+
+use cf_show::limiter::{
+    Channel, FlashGate, FlashLimiter, FlashPriority, FlashRequest, FlashSource, MAX_FLASH_PEAK, MAX_SWEEP_PEAK, Rgb,
+    SafeColor,
+};
 
 /// Écart minimal entre deux flashs de kick (s) : au plus 2 par seconde, le limiteur garde la marge pour les drops.
 const KICK_FLASH_GAP: f64 = 0.5;
@@ -159,6 +164,11 @@ impl ShowFx {
         }
     }
 
+    /// Relie le limiteur au budget unique de l'écran (`cf_render::FlashBudget`) ; idempotent, appelé à chaque image.
+    pub fn link(&mut self, gate: &Arc<FlashGate>) {
+        self.limiter.link(gate, FlashSource::PostFx);
+    }
+
     /// Change les couleurs (changement de thème). Un flash en cours garde sa couleur jusqu'au suivant.
     pub fn set_palette(&mut self, palette: FlashPalette) {
         self.palette = palette;
@@ -177,6 +187,12 @@ impl ShowFx {
             .set_policy(show.is_some_and(|s| s.flashes), show.is_none_or(|s| s.breathing));
 
         if let Some(show) = show {
+            // Le flash du drop qui frappe passe avant tout le reste de l'écran ; sinon rang du look.
+            self.limiter.set_priority(if show.drop.is_some() {
+                FlashPriority::Drop
+            } else {
+                FlashPriority::Look
+            });
             self.trigger(show, pulse, peak, time);
         } else {
             self.seen_seq = None;

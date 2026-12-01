@@ -216,6 +216,7 @@ impl Landmark for MechaBuilding {
         let Self {
             robots, tear, cache, ..
         } = self;
+        tear.link(ctx.flash_gate());
         tear.step(frame.dt, permitted);
         for (index, robot) in robots.iter_mut().enumerate() {
             if frame.beat.kick {

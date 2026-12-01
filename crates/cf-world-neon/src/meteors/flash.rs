@@ -29,6 +29,11 @@ pub struct ImpactFlash {
 }
 
 impl ImpactFlash {
+    /// Relie le limiteur au budget de flashs unique de l'écran.
+    pub fn link(&mut self, gate: &std::sync::Arc<cf_show::limiter::FlashGate>) {
+        self.limiter.link(gate, cf_show::limiter::FlashSource::Meteors);
+    }
+
     /// Règle la politique du spectacle (`(flashes, breathing)`, `None` sans spectacle : rien ne flashe), puis avance les
     /// fondus de `dt_s`. À appeler **après** les demandes de l'image : un éclair demandé commence à monter dans l'image.
     pub fn step(&mut self, dt_s: f32, policy: Option<(bool, bool)>) {

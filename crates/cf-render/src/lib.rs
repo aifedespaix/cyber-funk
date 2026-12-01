@@ -16,6 +16,7 @@ pub mod diagnostics;
 pub mod district;
 mod event_journal;
 mod events_catalog;
+mod flash_budget;
 mod graffiti_tuning;
 pub mod layers;
 mod manual_drive;
@@ -68,6 +69,7 @@ pub use event_journal::{
     UNCLAIMED_AFTER_S,
 };
 pub use events_catalog::{WorldEvent, WorldEventAppExt, WorldEventCatalog};
+pub use flash_budget::{FlashBudget, FlashServe, denied_data};
 pub use graffiti_tuning::{GraffitiTuning, GraffitiWords, MAX_GRAFFITI_DENSITY};
 pub use layers::{
     BackgroundLayer, COMPOSITOR_ORDER, CameraPose, Compositor, ForegroundLayer, Layer, LayerCamera, LayerOpacity,

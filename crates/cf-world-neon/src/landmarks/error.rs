@@ -180,6 +180,7 @@ impl Landmark for ErrorBuilding {
 
     fn step(&mut self, frame: &LandmarkFrame, ctx: &mut StepCtx<'_>) {
         let permitted = frame.policy.permitted();
+        self.burst.link(ctx.flash_gate());
         self.burst.step(frame.dt, permitted);
         if frame.beat.kick {
             // Plus la frappe est forte, plus la distorsion monte (si le limiteur l'accorde).

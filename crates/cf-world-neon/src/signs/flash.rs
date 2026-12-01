@@ -37,6 +37,12 @@ pub struct SignFlash {
 }
 
 impl SignFlash {
+    /// Relie les deux limiteurs au budget de flashs unique de l'écran.
+    pub fn link(&mut self, gate: &std::sync::Arc<cf_show::limiter::FlashGate>) {
+        self.pulse.link(gate, cf_show::limiter::FlashSource::Signs);
+        self.burst.link(gate, cf_show::limiter::FlashSource::Signs);
+    }
+
     /// Avance d'une image. `policy` : `(flashes, breathing)` du spectacle, `None` sans spectacle ; `now` : horloge (s) ;
     /// `kick_pulse` : pouls du kick (0 → 1) ; `event` : un événement demande un flash (radar, drop).
     pub fn update(&mut self, dt_s: f32, now: f64, policy: Option<(bool, bool)>, kick_pulse: f32, event: bool) {

@@ -380,7 +380,11 @@ pub(crate) fn update_flash(
     show: Option<Res<CurrentShowFx>>,
     mut flash: ResMut<TrafficFlash>,
     mut director: ResMut<TrafficDirector>,
+    budget: Option<Res<cf_render::FlashBudget>>,
 ) {
+    if let Some(budget) = budget.as_deref() {
+        flash.link(budget.gate());
+    }
     let policy = show.map(|s| (s.0.flashes, s.0.breathing));
     let pulse = signals.map_or(0.0, |s| s.kick_wave.pulse(KICK_PULSE_TAU_S));
     let now = time.elapsed_secs_f64();

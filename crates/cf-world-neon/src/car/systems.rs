@@ -493,6 +493,7 @@ pub(super) fn advance_look(
     controls: Res<CarControls>,
     mut look: ResMut<RoadLook>,
     mut cars: Query<(&mut CarState, Option<&super::double::PaletteOverride>)>,
+    flash: Option<Res<cf_render::FlashBudget>>,
 ) {
     let dt = time.delta_secs();
     let now = time.elapsed_secs_f64();
@@ -511,6 +512,9 @@ pub(super) fn advance_look(
         state.blinker.update(dt, controls.steer);
         // Règle 7 : kicks et clignotants ne montrent que ce que leurs limiteurs accordent.
         let lit = state.blinker.lit();
+        if let Some(flash) = flash.as_deref() {
+            state.flash.link(flash.gate());
+        }
         state.flash.update(dt, now, policy, raw_pulse, lit);
         let (pulse, blink) = (state.flash.kick(), state.flash.blink());
         let animated = state.flash.permitted();

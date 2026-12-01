@@ -80,6 +80,13 @@ pub struct SignFlash {
 }
 
 impl SignFlash {
+    /// Relie les onze voies au budget de flashs unique de l'écran.
+    pub fn link(&mut self, gate: &std::sync::Arc<cf_show::limiter::FlashGate>) {
+        for lane in self.signs.iter_mut().chain(std::iter::once(&mut self.beacon)) {
+            lane.limiter.link(gate, cf_show::limiter::FlashSource::Facade);
+        }
+    }
+
     /// Avance d'une image et rend les uniformes `facade.signs`. `policy` : `(flashes, breathing)` du spectacle, `None`
     /// sans spectacle ; `now_s` : horloge de la scène (s) ; `beat` : temps musical continu (la mesure en vaut 4).
     pub fn update(&mut self, dt_s: f32, now_s: f64, policy: Option<(bool, bool)>, beat: f64) -> [Vec4; 3] {

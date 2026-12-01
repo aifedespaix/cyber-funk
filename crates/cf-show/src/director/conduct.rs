@@ -14,6 +14,12 @@ use super::{ShowDirector, drop_input};
 use crate::model::{CueEntry, SlotMode, Theme};
 
 impl<R: Rng> ShowDirector<R> {
+    /// Relie le limiteur du creux de densité au budget de flashs unique de l'écran ; idempotent (un clone d'`Arc` au
+    /// premier appel), à appeler à chaque image : un nouveau set (`reset`) repart d'un limiteur neuf.
+    pub fn link_flashes(&mut self, gate: &Arc<crate::limiter::FlashGate>) {
+        self.density.link_flashes(gate);
+    }
+
     /// Appelle un cue : son chronomètre part maintenant, il entrera selon sa règle d'entrée.
     pub(super) fn call(&mut self, slot: usize, cue: usize, cause: CueCause) {
         let Some(prepared) = self.prepared.slots.get(slot).and_then(|s| s.cues.get(cue)) else {

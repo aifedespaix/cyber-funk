@@ -138,6 +138,7 @@ pub(super) fn step_weather(
     mut road: ResMut<RoadLook>,
     mut lens: ResMut<LensWeather>,
     mut thunder: MessageWriter<Thunder>,
+    flash: Option<Res<cf_render::FlashBudget>>,
 ) {
     let dt = time.delta_secs();
     let state = &mut *state;
@@ -158,6 +159,9 @@ pub(super) fn step_weather(
         thunder.write(Thunder);
     }
     // Pas d'éclair sans le limiteur : flashs coupés, respiration ou sans spectacle, il reste le tonnerre sonore.
+    if let Some(flash) = flash.as_deref() {
+        state.lightning.link(flash.gate());
+    }
     state.lightning.update(dt, time.elapsed_secs_f64(), rumble, policy);
 
     if settings.drive_road_look {

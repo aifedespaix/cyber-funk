@@ -333,7 +333,9 @@ fn a_174_bpm_le_glow_des_materiaux_respecte_le_limiteur() {
     for i in [0, 1, 2, 4] {
         let values = column(&series, i);
         let found = rises(&values);
-        assert!(found.len() > 10, "colonne {i} : il bat bien ({} montées)", found.len());
+        // La voiture partage le budget de flashs de l'écran avec tout le monde (`cf_render::FlashBudget`) : elle ne bat
+        // plus sur chaque kick, seulement à son tour (≈ 35 kicks en 12 s, une douzaine de sources).
+        assert!(found.len() >= 4, "colonne {i} : il bat bien ({} montées)", found.len());
         for &(start, frames) in &found {
             let n = found.iter().filter(|&&(t, _)| t >= start && t < start + 60).count();
             assert!(

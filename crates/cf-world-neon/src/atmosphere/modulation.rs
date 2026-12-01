@@ -138,6 +138,11 @@ impl Default for FogModulation {
 }
 
 impl FogModulation {
+    /// Relie la bouffée de drop au budget de flashs unique de l'écran (rang du drop).
+    pub fn link(&mut self, gate: &std::sync::Arc<cf_show::limiter::FlashGate>) {
+        self.puff.link(gate, cf_show::limiter::FlashSource::Fog);
+    }
+
     /// Avance d'une image.
     pub fn step(&mut self, tuning: &FogTuning, input: &FogInput) -> FogState {
         let dt = if input.dt_s.is_finite() {

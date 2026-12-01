@@ -193,6 +193,7 @@ pub(crate) fn step_sign(
     world: Option<ResMut<NeonWorld>>,
     stream: Option<ResMut<ChunkStream<NeonWorld>>>,
     mut automation: Automation,
+    flash_budget: Option<Res<cf_render::FlashBudget>>,
 ) {
     let Ok(car) = car.single() else { return };
     // Mode manuel : plus de retour périodique de l'enseigne (le spectacle et l'opérateur la demandent toujours).
@@ -209,6 +210,9 @@ pub(crate) fn step_sign(
 
     // Le pouls des kicks passe par le limiteur ; les flashs coupés ou la respiration le ramènent à zéro.
     let policy = show.as_deref().map(|s| (s.0.flashes, s.0.breathing));
+    if let Some(flash) = flash_budget.as_deref() {
+        pulse.0.link(flash.gate(), cf_show::limiter::FlashSource::Signs);
+    }
     pulse.0.update(dt, now, policy, beat_pulse);
 
     let dj = show
