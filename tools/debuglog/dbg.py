@@ -150,12 +150,19 @@ def verdict(session: Path, events: list[dict]) -> tuple[str, list[str]]:
     panics = [e for e in events if e.get("ev") == "panic"]
     stalls = [e for e in events if e.get("ev") == "watchdog.stall"]
     recovered = [e for e in events if e.get("ev") == "watchdog.recovered"]
-    errors = [e for e in events if e.get("lvl") == "error" and e.get("ev") not in ("panic", "watchdog.stall", "watchdog.restart")]
+    errors = [e for e in events if e.get("lvl") == "error" and e.get("ev") not in ("panic", "watchdog.stall", "watchdog.restart", "supervisor.restart")]
     gpu = [e for e in events if e.get("ev") == "log" and any(k in (str(e.get("ref", "")) + str(e.get("label", ""))).lower() for k in ("wgpu", "device", "surface", "lost", "gpu", "vulkan", "dx12"))]
     slow = [e for e in events if e.get("ev") == "perf.slow_frame"]
     alive = pid_alive(int(meta.get("pid", 0) or 0))
     closed = meta.get("status") == "closed"
 
+    restarted = [e for e in events if e.get("ev") == "supervisor.restart"]
+    if restarted:
+        r = restarted[0]
+        hints.append(
+            f"session RELANCÉE par le superviseur (relance n°{(r.get('d') or {}).get('restart')}, cause : {r.get('label')}) : "
+            "le plantage est dans la session précédente (`sessions`, puis `crash --session NOM`)"
+        )
     if slow:
         worst = max((e.get("d", {}).get("ms", 0) for e in slow), default=0)
         hints.append(f"{len(slow)} images lentes (> 100 ms), pire {worst} ms — carte graphique ou disque saturés ?")
@@ -169,7 +176,10 @@ def verdict(session: Path, events: list[dict]) -> tuple[str, list[str]]:
         return f"PANIQUE à {p.get('ref')} : {p.get('label')}", hints
     if stalls and (not recovered or recovered[-1].get("seq", 0) < stalls[-1].get("seq", 0)):
         gap = stalls[-1].get("d", {}).get("gap_ms")
-        state = "le processus est encore vivant (gel en cours)" if alive else "puis le processus est mort"
+        if any(e.get("ev") == "watchdog.restart" for e in events):
+            state = "abandonné par le watchdog (code 75) pour être relancé par le superviseur"
+        else:
+            state = "le processus est encore vivant (gel en cours)" if alive else "puis le processus est mort"
         return f"GEL de la boucle principale (aucune image depuis {gap} ms) {state}", hints
     if closed:
         return "fermeture propre — pas de plantage dans cette session", hints

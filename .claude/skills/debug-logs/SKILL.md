@@ -36,7 +36,8 @@ cue ». `label` donne « DJ · nom du cue ».
 `cue.active` (début à l'entrée, fin à la sortie, durée réelle) · `cue.called` · `slot.loaded` · `slot.preload` · `handover`
 · `dj.show` · `dj.logo` · `title` · `toggle` · `action` (ordres clavier/MIDI, hors potards) · `world.trigger` ·
 `sim.pause` / `sim.resume` / `sim.reset` · `perf.slow_frame` (image > 100 ms) · `audio.track` / `audio.underrun` /
-`audio.device_error` · `watchdog.stall` / `watchdog.recovered` / `watchdog.restart` · `panic` (message, lieu, trace) ·
+`audio.device_error` · `watchdog.stall` / `watchdog.recovered` / `watchdog.restart` (gel trop long : le processus s'abandonne, code 75) ·
+`supervisor.restart` (en tête d'une session relancée par le superviseur : numéro et cause, `label`) · `panic` (message, lieu, trace) ·
 `log` (tout `warn!`/`error!` des bibliothèques, dont `wgpu`).
 
 ## Quelle question, quelle commande
@@ -60,6 +61,8 @@ cue ». `label` donne « DJ · nom du cue ».
      continuaient, c'est le symptôme « la musique joue, l'image est figée ». Regarder les indices : `perf.slow_frame`
      juste avant (carte graphique prise par une autre application), messages `wgpu` (périphérique ou surface perdus),
      `audio.device_error`. Puis `timeline --up-around <up du stall> --window 5000 --level warn,error`.
+   - **RELANCE** : une session qui commence par `supervisor.restart` suit un plantage ; enquêter sur la session
+     **précédente** (`sessions`, puis `crash --session NOM`).
    - **ARRÊT BRUTAL** sans rien : plantage natif (pilote graphique, mémoire) ou processus tué. Chercher la dernière
      activité (`heartbeat.json`) et les `perf.slow_frame` qui précèdent ; croiser avec ce que l'utilisateur faisait.
 3. Reproduire par le **Reset** (barre en haut de la fenêtre opérateur) : un show figé se relance sans quitter l'app, et

@@ -15,6 +15,7 @@ mod rehearse;
 mod selfcheck;
 mod show_setup;
 mod soak;
+mod supervisor;
 mod update;
 mod wiring;
 
@@ -62,6 +63,13 @@ fn main() -> anyhow::Result<ExitCode> {
         });
     }
 
+    // Filet de survie : en show, ce processus devient un simple surveillant qui lance l'application et la relance
+    // si elle plante ou gèle. Avant tout le reste : le surveillant ne doit tenir ni fenêtre, ni GPU, ni carte son.
+    let supervised = supervisor::is_supervised();
+    if supervisor::wanted(&cli, supervised) {
+        return Ok(supervisor::run());
+    }
+
     // Fichier journal en release seulement : en développement la console suffit et on évite d'encombrer le disque.
     let log_dir = if cfg!(debug_assertions) {
         None
@@ -69,7 +77,7 @@ fn main() -> anyhow::Result<ExitCode> {
         logging::default_log_dir()
     };
     // Journal de session structuré (relu par la skill `debug-logs`). Un échec n'empêche pas de jouer.
-    let session = open_session_log();
+    let session = open_session_log(&cli, supervised);
     let _log_guard = logging::init(
         &LogConfig {
             level: cli.log,
@@ -161,13 +169,28 @@ fn session_log_root() -> PathBuf {
 /// Ouvre le journal de session ; `None` (et un message sur la console) si le disque refuse.
 // Les journaux `tracing` ne sont pas encore installés à ce stade : la console est le seul recours.
 #[allow(clippy::print_stderr)]
-fn open_session_log() -> Option<(cf_debuglog::Recorder, cf_debuglog::Guard)> {
+///
+/// Sous superviseur, un gel de plus de `--stall-restart-s` fait abandonner le processus (le superviseur relance) ; une
+/// relance est consignée en tête de la nouvelle session (`supervisor.restart`, avec sa cause).
+fn open_session_log(cli: &Cli, supervised: bool) -> Option<(cf_debuglog::Recorder, cf_debuglog::Guard)> {
     let options = cf_debuglog::StartOptions {
         args: std::env::args().skip(1).collect(),
+        restart_after_ms: (supervised && cli.stall_restart_s > 0).then(|| cli.stall_restart_s.saturating_mul(1000)),
         ..cf_debuglog::StartOptions::default()
     };
     match cf_debuglog::Recorder::start(&session_log_root(), &options) {
-        Ok(session) => Some(session),
+        Ok(session) => {
+            if let Some((count, reason)) = supervisor::current_restart() {
+                session.0.point(
+                    cf_debuglog::Level::Error,
+                    "supervisor.restart",
+                    None,
+                    Some(&reason),
+                    serde_json::json!({ "restart": count, "reason": reason }),
+                );
+            }
+            Some(session)
+        }
         Err(error) => {
             eprintln!("journal de session indisponible : {error}");
             None

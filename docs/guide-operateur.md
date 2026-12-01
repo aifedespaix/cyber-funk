@@ -453,7 +453,8 @@ Passation de DJ : armez le suivant (J) si l'ordre prévu change, puis G au momen
 | Les visuels ne suivent plus le tempo | RESYNC (R) ; vérifier que le MIDI Clock est toujours envoyé ; TAP (P) en dernier recours |
 | Le contrôleur ne répond plus | le clavier marche toujours ; rebrancher le contrôleur, il est repris seul |
 | Un cue a le mauvais look | le fichier du look était illisible (voir le journal) : jouer GO, corriger après le set |
-| L'application plante ou est fermée | relancer et rouvrir le show, puis GO jusqu'au bon cue (la reprise automatique de l'état n'est pas encore branchée dans l'application) |
+| L'application plante ou gèle (plus d'image pendant 20 s) | elle se **relance seule** en ~1 s (superviseur, au plus 5 fois en 10 min) ; le show repart du début : GO jusqu'au bon cue (la reprise automatique de l'état n'est pas encore branchée) |
+| Elle ne revient pas après plusieurs plantages | le superviseur a abandonné (5 relances en 10 min) : relancer à la main ; récupérer le dossier de sessions pour l'enquête |
 | Image saccadée | onglet Statistiques (`Ctrl+2`) pour mesurer ; baisser la qualité n'est pas manuel : elle est adaptative |
 
 Dans les versions livrées (pas en développement), le journal est écrit dans un fichier ; son dossier exact n'est pas documenté ici. Joignez-le à tout signalement.

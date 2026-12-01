@@ -159,6 +159,21 @@ pub struct Cli {
     #[arg(long, value_name = "DOSSIER", conflicts_with = "soak", hide = true)]
     pub rehearse: Option<PathBuf>,
 
+    /// Pas de superviseur : en cas de plantage ou de gel, l'application n'est pas relancée. Par défaut une release se
+    /// lance sous superviseur (deux processus : un surveillant sans fenêtre et l'application).
+    #[arg(long, conflicts_with = "supervisor")]
+    pub no_supervisor: bool,
+
+    /// Superviseur forcé, même dans un binaire de développement (pour l'essayer).
+    #[arg(long)]
+    pub supervisor: bool,
+
+    /// Sous superviseur : une image qui n'arrive plus depuis ce nombre de secondes fait abandonner l'application, que
+    /// le superviseur relance. 0 : un gel est seulement journalisé. Assez long pour ne pas couper un chargement ou un
+    /// déplacement de fenêtre (qui peut suspendre la boucle sous Windows).
+    #[arg(long, value_name = "SECONDES", default_value_t = 20)]
+    pub stall_restart_s: u64,
+
     /// Sonde de test : ouvre un canal de contrôle local (127.0.0.1, port choisi par le système, écrit dans
     /// `probe.json`). Disponible seulement dans un binaire compilé avec la feature `probe`.
     #[cfg(feature = "probe")]

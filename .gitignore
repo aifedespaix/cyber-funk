@@ -53,3 +53,6 @@ __pycache__/
 .superpowers/
 # Sorties de --rehearse et de la sonde
 /captures/
+
+# Clé privée de signature des mises à jour : jamais versionnée (elle vit dans le secret UPDATER_PRIVATE_KEY).
+/updater.key

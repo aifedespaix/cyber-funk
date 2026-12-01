@@ -20,10 +20,9 @@ const KEEP_SESSIONS: usize = 20;
 const WATCHDOG_TICK_MS: u64 = 250;
 /// Longueur maximale d'une trace de panique écrite dans le journal (octets).
 const MAX_BACKTRACE: usize = 8_000;
-/// Variable d'environnement qui compte les relances automatiques (évite une boucle de relance infinie).
-const RESTART_COUNT_VAR: &str = "CF_RESTART_COUNT";
-/// Nombre maximal de relances automatiques d'affilée.
-const MAX_RESTARTS: u32 = 3;
+/// Code de sortie d'un processus abandonné par le watchdog sur un gel prolongé. Le superviseur du binaire le lit
+/// comme « gel » et relance l'application. Valeur de `EX_TEMPFAIL` (sysexits) : panne temporaire, réessayer.
+pub const STALL_EXIT_CODE: i32 = 75;
 
 /// Gravité d'un fait.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -95,7 +94,8 @@ pub struct Span {
 pub struct StartOptions {
     /// Une image qui n'arrive pas depuis ce délai (ms) est un gel, journalisé par le watchdog.
     pub stall_ms: u64,
-    /// Relancer l'application si le gel dure ce délai (ms) ; `None` : seulement le journaliser.
+    /// Abandonner le processus (code [`STALL_EXIT_CODE`]) si le gel dure ce délai (ms), pour qu'un superviseur le
+    /// relance ; `None` : seulement le journaliser. À ne régler que sous un superviseur : seul, le processus mourrait.
     pub restart_after_ms: Option<u64>,
     /// Arguments à consigner dans `session.json`.
     pub args: Vec<String>,
@@ -384,7 +384,7 @@ impl Recorder {
         let _ = s.tx.send(Msg::Line(Value::Object(line).to_string()));
     }
 
-    /// Surveille les images : un gel est journalisé (et, si demandé, l'application est relancée).
+    /// Surveille les images : un gel est journalisé (et, sous superviseur, le processus est abandonné pour être relancé).
     fn watchdog_loop(&self, options: &StartOptions) {
         let s = &self.shared;
         let mut stalled_since: Option<u64> = None;
@@ -412,10 +412,9 @@ impl Recorder {
                     if options.restart_after_ms.is_some_and(|limit| gap >= limit) {
                         self.point(Level::Error, "watchdog.restart", None, None, json!({ "gap_ms": gap }));
                         self.flush(Duration::from_millis(500));
-                        if relaunch_self().is_ok() {
-                            std::process::exit(75);
-                        }
-                        stalled_since = Some(u64::MAX); // Relance impossible : on n'insiste pas.
+                        // Pas de relance d'ici : le processus gelé tient encore la carte son, le GPU et le plein
+                        // écran. Il meurt (le système libère tout), et c'est le superviseur qui relance.
+                        std::process::exit(STALL_EXIT_CODE);
                     }
                 }
                 (false, Some(since)) => {
@@ -486,25 +485,6 @@ impl Drop for Guard {
             .insert("stalls".into(), json!(s.stalls.load(Ordering::Relaxed)));
         write_json(&s.dir.join("session.json"), &Value::Object(self.meta.clone()));
     }
-}
-
-/// Relance le même programme avec les mêmes arguments (le processus actuel doit ensuite se terminer).
-///
-/// # Errors
-/// Si l'exécutable ne peut pas être localisé ou lancé, ou si trop de relances se sont déjà enchaînées.
-pub fn relaunch_self() -> std::io::Result<()> {
-    let count: u32 = std::env::var(RESTART_COUNT_VAR)
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(0);
-    if count >= MAX_RESTARTS {
-        return Err(std::io::Error::other("trop de relances automatiques d'affilée"));
-    }
-    std::process::Command::new(std::env::current_exe()?)
-        .args(std::env::args().skip(1))
-        .env(RESTART_COUNT_VAR, (count + 1).to_string())
-        .spawn()
-        .map(|_| ())
 }
 
 fn write_loop(rx: &Receiver<Msg>, mut events: File, dir: &Path) {
