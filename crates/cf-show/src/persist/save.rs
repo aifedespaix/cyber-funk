@@ -81,6 +81,30 @@ impl ShowSave {
         age.is_finite() && (0.0..=RESUME_WINDOW_S).contains(&age)
     }
 
+    /// La sauvegarde peut-elle reprendre l'événement `event_name` à l'heure `wall_now_s` ? Renvoie son âge (s), ou la
+    /// raison du refus (pour le journal `show.resume`). Le créneau et le cue sont vérifiés plus tard, par
+    /// `ShowDirector::resume_from`, qui seul connaît l'événement préparé.
+    ///
+    /// # Errors
+    ///
+    /// [`ResumeRefusal`] : autre événement, sauvegarde périmée ou datée du futur.
+    pub fn check(&self, event_name: &str, wall_now_s: f64) -> Result<f64, ResumeRefusal> {
+        if self.event_name != event_name {
+            return Err(ResumeRefusal::WrongEvent {
+                saved: self.event_name.clone(),
+                current: event_name.to_owned(),
+            });
+        }
+        let age_s = wall_now_s - self.saved_at_s;
+        if !age_s.is_finite() || age_s < 0.0 {
+            return Err(ResumeRefusal::FromFuture { age_s });
+        }
+        if age_s > RESUME_WINDOW_S {
+            return Err(ResumeRefusal::Stale { age_s });
+        }
+        Ok(age_s)
+    }
+
     /// Écrit la sauvegarde en RON.
     ///
     /// # Errors
@@ -124,6 +148,31 @@ impl ShowSave {
             }))
         }
     }
+}
+
+/// Pourquoi une sauvegarde lisible n'est pas reprise.
+#[derive(Debug, Clone, PartialEq, thiserror::Error)]
+pub enum ResumeRefusal {
+    /// La sauvegarde est celle d'un autre événement.
+    #[error("sauvegarde de « {saved} », l'événement ouvert est « {current} »")]
+    WrongEvent {
+        /// Événement sauvegardé.
+        saved: String,
+        /// Événement ouvert.
+        current: String,
+    },
+    /// Plus vieille que [`RESUME_WINDOW_S`].
+    #[error("sauvegarde périmée ({age_s:.0} s, fenêtre de reprise de 15 min)")]
+    Stale {
+        /// Âge de la sauvegarde (s).
+        age_s: f64,
+    },
+    /// Datée du futur : l'horloge a reculé, on ne s'y fie pas.
+    #[error("sauvegarde datée du futur ({age_s:.0} s) : horloge reculée")]
+    FromFuture {
+        /// Âge (négatif ou non fini).
+        age_s: f64,
+    },
 }
 
 /// Compte à rebours de la sauvegarde périodique (`SavePacer` de Sillage).

@@ -8,9 +8,13 @@
 //!                        apply_slot_profiles : SlotLoaded ─▶ Mapper::reload (relâche les boutons tenus),
 //!                                              source de tempo préférée du créneau
 //! ```
+//!
+//! La sauvegarde continue et la reprise après plantage vivent dans [`autosave`].
 
+pub mod autosave;
 mod sheet;
 
+pub use autosave::{AutosavePlugin, ResumeDecline, ResumeOffer, ResumeRequest};
 pub use sheet::{SheetCue, SheetSlot, ShowSheet};
 
 use std::fmt;

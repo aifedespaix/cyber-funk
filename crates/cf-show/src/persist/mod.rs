@@ -18,6 +18,6 @@ mod settings;
 
 pub use document::EventDocument;
 pub use error::PersistError;
-pub use io::{backup_path, clear_save, read_save, write_atomic, write_save};
-pub use save::{RESUME_WINDOW_S, SAVE_EVERY_S, SAVE_VERSION, SavePacer, SavedKnob, ShowSave};
+pub use io::{backup_path, clear_save, read_save, read_save_file, write_atomic, write_save};
+pub use save::{RESUME_WINDOW_S, ResumeRefusal, SAVE_EVERY_S, SAVE_VERSION, SavePacer, SavedKnob, ShowSave};
 pub use settings::{AppSettings, CarChoice, DebugPanelPrefs, OperatorPrefs, SETTINGS_VERSION};

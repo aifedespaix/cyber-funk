@@ -14,8 +14,8 @@ use cf_control::{Action, DjIndex, Level, MacroIndex};
 use cf_show::director::{CueCause, ShowDirector, ShowEvent, ShowInput};
 use cf_show::load::LoadedShow;
 use cf_show::persist::{
-    EventDocument, PersistError, RESUME_WINDOW_S, SAVE_EVERY_S, SavePacer, ShowSave, backup_path, clear_save,
-    read_save, write_atomic, write_save,
+    EventDocument, PersistError, RESUME_WINDOW_S, ResumeRefusal, SAVE_EVERY_S, SavePacer, ShowSave, backup_path,
+    clear_save, read_save, read_save_file, write_atomic, write_save,
 };
 use director_rig::{DT, Music, Rig, cue, event, library, slot, titles};
 use rand_pcg::Pcg32;
@@ -176,6 +176,31 @@ fn resume_window_is_fifteen_minutes() {
     clear_save(&path).unwrap();
     clear_save(&path).unwrap();
     assert!(read_save(&path, NOW).unwrap().is_none());
+}
+
+#[test]
+fn check_says_why_a_readable_save_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("etat.ron");
+    let (_, rig) = played();
+    write_save(&path, &capture(&rig, NOW)).unwrap();
+    // Relue sans jugement d'âge, même périmée : le journal peut alors dire pourquoi elle n'est pas reprise.
+    let save = read_save_file(&path).unwrap().unwrap();
+    let age = save.check("Banc d'essai", NOW + 30.0).unwrap();
+    assert!((age - 30.0).abs() < 1e-9);
+    assert!(matches!(
+        save.check("Autre soirée", NOW + 30.0),
+        Err(ResumeRefusal::WrongEvent { .. })
+    ));
+    assert!(matches!(
+        save.check("Banc d'essai", NOW + RESUME_WINDOW_S + 1.0),
+        Err(ResumeRefusal::Stale { .. })
+    ));
+    assert!(matches!(
+        save.check("Banc d'essai", NOW - 1.0),
+        Err(ResumeRefusal::FromFuture { .. })
+    ));
+    assert!(read_save_file(&dir.path().join("absent.ron")).unwrap().is_none());
 }
 
 #[test]

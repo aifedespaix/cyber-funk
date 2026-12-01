@@ -68,13 +68,22 @@ pub fn write_save(path: &Path, save: &ShowSave) -> Result<(), PersistError> {
 ///
 /// [`PersistError::Corrupt`] pour un fichier illisible ; [`PersistError::Io`] pour tout autre échec de lecture.
 pub fn read_save(path: &Path, wall_now_s: f64) -> Result<Option<ShowSave>, PersistError> {
+    Ok(read_save_file(path)?.filter(|save| save.is_resumable(wall_now_s)))
+}
+
+/// Relit la sauvegarde d'état sans juger de son âge : `Ok(None)` seulement s'il n'y en a pas. Pour dire au journal
+/// *pourquoi* une sauvegarde n'est pas reprise ([`ShowSave::check`]).
+///
+/// # Errors
+///
+/// Comme [`read_save`].
+pub fn read_save_file(path: &Path) -> Result<Option<ShowSave>, PersistError> {
     let text = match fs::read_to_string(path) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(io_error(path, "lecture", e)),
     };
-    let save = ShowSave::from_ron(&text, &path.display().to_string())?;
-    Ok(save.is_resumable(wall_now_s).then_some(save))
+    ShowSave::from_ron(&text, &path.display().to_string()).map(Some)
 }
 
 /// Efface la sauvegarde (fin de set normale). Rien à faire si elle n'existe pas.

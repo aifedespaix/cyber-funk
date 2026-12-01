@@ -12,6 +12,7 @@ mod preload;
 mod probe;
 mod projector;
 mod rehearse;
+mod resume;
 mod selfcheck;
 mod show_setup;
 mod soak;
@@ -100,6 +101,8 @@ fn main() -> anyhow::Result<ExitCode> {
     let show = show_setup::show_plugin_with_fallback(&mut cli, remembered)?;
     let controls = show_setup::controls_plugin(&cli)?;
     let preload = PreloadPlan::new(&cli, show.show.as_ref());
+    // Lu avant la boucle d'images : la seule I/O de la reprise hors du fil d'écriture dédié.
+    let autosave = resume::autosave_plugin(&cli, show.show.as_ref(), session.as_ref().map(|(recorder, _)| recorder));
 
     let mut app = build_app(&cli, controls, show, preload, settings);
     if let Some((recorder, _)) = &session {
@@ -109,6 +112,10 @@ fn main() -> anyhow::Result<ExitCode> {
         // Le journal en direct de l'onglet Statistiques : la même poignée que celle que remplit l'enregistreur. Sans
         // enregistreur (disque refusé), la ressource manque et l'onglet dit « Journal indisponible ».
         .insert_resource(cf_operator::OperatorLog(recorder.log_buffer()));
+    }
+    // Après `ShowPlugin` (dans `build_app`) : la sauvegarde continue part du chef du spectacle installé.
+    if let Some(autosave) = autosave {
+        app.add_plugins(autosave);
     }
     #[cfg(feature = "probe")]
     if cli.probe {

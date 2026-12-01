@@ -11,7 +11,8 @@ jamais compilés dans le binaire livré : `cargo test -p cf-show --features faul
 | Look corrompu (vide, tronqué, octets illisibles) | le fichier est écarté, les cues concernés jouent le look calme, l'événement s'ouvre | `cf-show/tests/fault_look.rs` |
 | Look calme lui-même corrompu | refus net à l'ouverture, avant le show (aucun repli possible) | `cf-show/tests/fault_look.rs` |
 | Sauvegarde corrompue | rapportée, jamais de panique | `cf-show/tests/persist.rs` |
-| Plantage du processus (panique hors du chef, pilote graphique, processus tué) | le superviseur relance l'application en ~1 s ; au plus 5 relances par 10 min, puis abandon | `cyber-funk` `supervisor::tests` (budget, classement des fins, modes exclus) |
+| Plantage du processus (panique hors du chef, pilote graphique, processus tué) | le superviseur relance l'application en ~1 s ; au plus 5 relances par 10 min, puis abandon. La relance **reprend le set** au créneau et au cue de la dernière sauvegarde (≤ 5 s de retard), sans la séquence d'ouverture ; journal `show.resume` (créneau, cue, âge) ou sa raison de refus | `cyber-funk` `supervisor::tests`, `resume::tests` (reprise d'office ou proposée, refus) ; `cf-render` `show::autosave::tests` (une sauvegarde / 5 s sur le fil `cf-autosave`, effacement à l'arrêt, capture → écriture → relecture → même créneau/cue) ; `cf-world-neon` `run::tests` (la reprise saute l'ouverture) ; `cf-show/tests/persist.rs` |
+| Sauvegarde d'un autre événement, de plus de 15 min, ou dont le cue n'existe plus | ignorée : le show part du début, la raison est au journal (`show.resume`, `resumed: false`) | `cf-show/tests/persist.rs` (`check_says_why_a_readable_save_is_refused`), `cf-render` `show::autosave::tests` |
 | Gel de la boucle principale (aucune image pendant `--stall-restart-s`, 20 s par défaut) | le watchdog journalise `watchdog.restart`, abandonne le processus (code 75) ; le superviseur relance | `cf-debuglog` `le_watchdog_signale_un_gel_puis_la_reprise` ; abandon à vérifier sur machine (voir banc) |
 | Panique d'un système | attrapée, journalisée ; après 3 images de suite le système est désactivé et le dernier état reste affiché | `cf-show` `guard::tests`, branchée sur `run_show` (`cf-render/src/show`) |
 
@@ -25,7 +26,10 @@ jamais compilés dans le binaire livré : `cargo test -p cf-show --features faul
 4. Tuer le processus de l'application (pas le superviseur) pendant un show : elle revient en ~1 s, le journal de la
    nouvelle session commence par `supervisor.restart`. Sous Windows, vérifier aussi qu'une mise à jour installée
    depuis l'onglet dédié n'est pas gênée par le superviseur (il s'arrête dès que l'application sort en code 0).
-5. Renommer un fichier de look de `assets/looks/` puis relancer : le journal (`error`) liste le look écarté et chaque cue passé sur le look calme.
+5. Pendant un show, attendre 10 s puis tuer le processus de l'application : la relance repart directement au cue en
+   cours (quartier debout, voiture présente, pas d'ouverture) ; `python3 tools/debuglog/dbg.py` montre `show.resume`
+   avec `resumed: true`. Arrêter le show puis relancer à la main : aucune proposition de reprise.
+6. Renommer un fichier de look de `assets/looks/` puis relancer : le journal (`error`) liste le look écarté et chaque cue passé sur le look calme.
 
 ## Limites connues
 
@@ -33,7 +37,12 @@ jamais compilés dans le binaire livré : `cargo test -p cf-show --features faul
   graphique n'est pas rattrapable : c'est le superviseur qui relance le processus.
 - **Superviseur** (`crates/cyber-funk/src/supervisor.rs`) : actif par défaut en release, `--no-supervisor` pour s'en
   passer, `--supervisor` pour l'essayer en développement. Jamais pour `--self-check`, `--soak`, `--soak-report`,
-  `--rehearse`, `--probe`. Une relance repart **du début du show** tant que la reprise sur sauvegarde n'est pas branchée
-  (`cf-show::persist` existe mais n'est pas encore appelée par l'application : chantier suivant).
+  `--rehearse`, `--probe`.
+- **Reprise** (`crates/cf-render/src/show/autosave.rs`, décision au lancement dans `crates/cyber-funk/src/resume.rs`) :
+  l'état (créneau, cue, temps du cue, macros, graine, DJ armé) est photographié toutes les 5 s d'un show armé et écrit
+  atomiquement par un fil dédié dans `<données>/cyber-funk/reprise.ron` ; il est effacé à l'arrêt du show et à la
+  fermeture propre. Ne sont **pas** repris : la position dans la piste de démo (la lecture reprend), la fraîcheur
+  (anti-répétition), la position du flux aléatoire (la graine seule), une passation en cours (on reprend sur le DJ
+  qui jouait au moment de la sauvegarde). Pas de sauvegarde en `--soak`, `--rehearse`, `--self-check`.
 - Seul le chef du spectacle est gardé pour l'instant. Les autres systèmes Bevy restent à envelopper au cas par cas avec
   `cf_show::guard::Guard`.

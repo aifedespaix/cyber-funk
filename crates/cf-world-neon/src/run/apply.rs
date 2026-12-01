@@ -169,8 +169,10 @@ fn drive_run(
         set(&mut idle.0, scene_is_idle(out.phase, out.stages.build));
     }
 
-    // Hors séquence en cours, le séquenceur n'a la main qu'en attente ; en `Running` il rend tout une fois.
-    let in_charge = out.phase != Phase::Running;
+    // Hors séquence en cours, le séquenceur n'a la main qu'en attente ; en `Running` il rend tout une fois. Une
+    // reprise (`RunOrder::Resume`) entre en `Running` sans séquence : elle pose donc elle aussi les étapes finales,
+    // même si le séquenceur n'avait encore jamais eu la main.
+    let in_charge = out.phase != Phase::Running || before != out.phase;
     if !in_charge && !owned.engaged {
         return;
     }

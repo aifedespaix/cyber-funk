@@ -16,6 +16,10 @@ pub enum RunOrder {
     Start,
     /// Lancer la séquence d'arrêt (depuis le show en cours seulement).
     Stop,
+    /// Reprendre un set interrompu (depuis l'attente seulement) : le show joue tout de suite, quartier levé et voiture
+    /// en place, **sans** la séquence d'ouverture ni le reset du chef du spectacle (qui vient d'être replacé au cue
+    /// sauvegardé, `show::autosave`).
+    Resume,
     /// Lancer le changement de DJ (depuis le show en cours seulement). `None` : le DJ qui suit l'actuel dans la
     /// liste ; `Some(i)` : le DJ de rang `i`.
     Handover {

@@ -120,6 +120,8 @@ impl RunSequencer {
     pub fn update(&mut self, order: Option<RunOrder>, dt_s: f32, kick: bool) -> RunOutput {
         match (self.phase, order) {
             (Phase::Waiting, Some(RunOrder::Start)) => self.enter(Phase::Starting),
+            // Reprise après un plantage : l'ouverture (30 s) a déjà été jouée devant le public, on n'y revient pas.
+            (Phase::Waiting, Some(RunOrder::Resume)) => self.enter(Phase::Running),
             (Phase::Running, Some(RunOrder::Stop)) => self.enter(Phase::Stopping),
             (Phase::Running, Some(RunOrder::Handover { slot })) => {
                 if let Some(target) = self.handover_target(slot) {

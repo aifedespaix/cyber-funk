@@ -254,3 +254,63 @@ fn the_camera_holds_the_handover_shot_from_the_swap_to_the_overtake_then_lets_th
     run_seconds(&mut app, 20.0);
     assert_eq!(app.world().resource::<Seen>().0.last(), Some(&ShotOrder::Release));
 }
+
+#[test]
+fn a_resume_order_skips_the_opening_only_from_waiting() {
+    use super::{RunSequencer, RunStages};
+    let mut seq = RunSequencer::new();
+    let out = seq.update(Some(RunOrder::Resume), 1.0 / 60.0, false);
+    assert_eq!(
+        (out.phase, seq.phase()),
+        (Phase::Running, Phase::Running),
+        "pas d'ouverture"
+    );
+    assert_eq!(
+        out.stages,
+        RunStages::RUNNING,
+        "quartier levé, voiture présente, musique pleine"
+    );
+    assert_eq!(out.speed_forced_mps, None, "la voiture roule librement");
+    // Pendant une séquence ou un show en cours, l'ordre est ignoré : il ne court-circuite ni l'ouverture ni l'arrêt.
+    let mut seq = RunSequencer::new();
+    seq.update(Some(RunOrder::Start), 1.0 / 60.0, false);
+    assert_eq!(
+        seq.update(Some(RunOrder::Resume), 1.0 / 60.0, false).phase,
+        Phase::Starting
+    );
+    let mut seq = RunSequencer::new();
+    seq.update(Some(RunOrder::Resume), 1.0 / 60.0, false);
+    seq.update(Some(RunOrder::Stop), 1.0 / 60.0, false);
+    assert_eq!(
+        seq.update(Some(RunOrder::Resume), 1.0 / 60.0, false).phase,
+        Phase::Stopping
+    );
+}
+
+#[test]
+fn a_resume_raises_the_district_and_frees_the_camera_in_one_frame() {
+    let mut app = app();
+    app.init_resource::<crate::FacadeLook>();
+    app.update();
+    assert!(
+        app.world().resource::<crate::FacadeLook>().build <= 0.0,
+        "attente : quartier replié"
+    );
+    app.world_mut().resource_mut::<Seen>().0.clear();
+    app.world_mut().write_message(RunOrder::Resume);
+    app.update();
+    assert_eq!(phase(&app), Phase::Running);
+    assert!((app.world().resource::<RunStatus>().0.progress - 1.0).abs() < f32::EPSILON);
+    assert!(
+        (app.world().resource::<crate::FacadeLook>().build - 1.0).abs() < f32::EPSILON,
+        "le quartier est debout dès l'image de la reprise"
+    );
+    assert_eq!(
+        app.world().resource::<Seen>().0,
+        vec![ShotOrder::Release],
+        "le montage reprend tout de suite"
+    );
+    // Aucune séquence ensuite : le show joue, rien ne se rejoue.
+    run_seconds(&mut app, 5.0);
+    assert_eq!(phase(&app), Phase::Running);
+}

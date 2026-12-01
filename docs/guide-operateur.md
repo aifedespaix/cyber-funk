@@ -453,7 +453,8 @@ Passation de DJ : armez le suivant (J) si l'ordre prévu change, puis G au momen
 | Les visuels ne suivent plus le tempo | RESYNC (R) ; vérifier que le MIDI Clock est toujours envoyé ; TAP (P) en dernier recours |
 | Le contrôleur ne répond plus | le clavier marche toujours ; rebrancher le contrôleur, il est repris seul |
 | Un cue a le mauvais look | le fichier du look était illisible (voir le journal) : jouer GO, corriger après le set |
-| L'application plante ou gèle (plus d'image pendant 20 s) | elle se **relance seule** en ~1 s (superviseur, au plus 5 fois en 10 min) ; le show repart du début : GO jusqu'au bon cue (la reprise automatique de l'état n'est pas encore branchée) |
+| L'application plante ou gèle (plus d'image pendant 20 s) | elle se **relance seule** en ~1 s (superviseur, au plus 5 fois en 10 min) et **reprend le set** au DJ et au cue en cours (sauvegarde toutes les 5 s), quartier debout, sans la séquence d'ouverture. Rien à faire, sinon vérifier le cue ; si la reprise est refusée (événement modifié, sauvegarde de plus de 15 min), le show attend **Démarrer** |
+| Au lancement, une fenêtre « Reprendre le set ? » s'affiche | un set de cette soirée a été interrompu il y a moins de 15 min (fermeture forcée, coupure de courant) : **Reprendre** relance le show au DJ et au cue indiqués, sans ouverture ; **Repartir du début** l'écarte. Démarrer normalement l'écarte aussi |
 | Elle ne revient pas après plusieurs plantages | le superviseur a abandonné (5 relances en 10 min) : relancer à la main ; récupérer le dossier de sessions pour l'enquête |
 | Image saccadée | onglet Statistiques (`Ctrl+2`) pour mesurer ; baisser la qualité n'est pas manuel : elle est adaptative |
 

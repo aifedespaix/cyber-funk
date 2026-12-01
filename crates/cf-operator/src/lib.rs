@@ -14,6 +14,7 @@ mod orders;
 mod prepare;
 mod preview;
 mod quit;
+mod resume_prompt;
 mod run_state;
 #[cfg(test)]
 mod selfcheck_tests;
@@ -84,6 +85,9 @@ impl Plugin for OperatorPlugin {
         tabs::stats::build(app);
         preview::build(app);
         freecam::build(app);
+        // La proposition de reprise écrit ces messages même sans sauvegarde continue (mesures, pas de dossier de données).
+        app.add_message::<cf_render::ResumeRequest>()
+            .add_message::<cf_render::ResumeDecline>();
         app.add_systems(Startup, window::spawn_operator_window).add_systems(
             EguiPrimaryContextPass,
             (
@@ -95,6 +99,7 @@ impl Plugin for OperatorPlugin {
                 shell::persist_tab,
                 services::screens::remember_screen_orders,
                 tabs::settings::restore::remember_evening,
+                resume_prompt::resume_prompt,
                 ui::quit_dialog,
                 orders::flush_orders,
             )

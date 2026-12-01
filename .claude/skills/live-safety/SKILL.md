@@ -32,9 +32,15 @@ quelle que soit la demande (look, macro, opérateur).
 
 ## Sauvegarde et reprise
 
-- État courant (créneau, cue, temps écoulé, macros, graine RNG, DJ armé) écrit toutes les 5 s dans le dossier de
-  données, **écriture atomique** (fichier temporaire + `rename`).
-- Au démarrage, si une sauvegarde de moins de 15 min existe (fenêtre de Sillage), proposer la reprise en un clic.
+- État courant (créneau, cue, temps écoulé, macros, graine RNG, DJ armé) écrit toutes les 5 s d'un show armé dans
+  `<données>/cyber-funk/reprise.ron`, **écriture atomique** (fichier temporaire + `rename`). Branché dans
+  `cf-render/src/show/autosave.rs` : capture pure sur le fil d'image, I/O **uniquement** sur le fil `cf-autosave`
+  (canal borné, `try_send` : un disque lent saute une sauvegarde, jamais une image). Effacée à l'arrêt du show
+  (`Stopping`) et à la fermeture propre (`AppExit::Success`) ; gardée sur une sortie en erreur.
+- Au démarrage (`cyber-funk/src/resume.rs`), si une sauvegarde du même événement a moins de 15 min (fenêtre de
+  Sillage) : relance du superviseur → reprise **d'office** (`RunOrder::Resume` : pas d'ouverture, quartier levé) ;
+  lancement manuel → reprise **proposée** en un clic. Journal : `show.resume` (`resumed`, slot, cue, `age_s`, ou
+  `reason`). Pas de sauvegarde en `--soak`, `--rehearse`, `--self-check`.
 
 ## Préchargement
 
