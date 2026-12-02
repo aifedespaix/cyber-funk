@@ -84,7 +84,7 @@ un changement de contenu : le monde lit les mêmes valeurs qu'avant. L'étape 6b
 - **Rejeu** : session enregistrée par l'ancien binaire (répétition, 25 s, 1 drop : les deux autres sont arrivés après la
   fin) → `--replay` identique avec les deux binaires, `--replay-render` identique (505/505 images) deux fois avec
   chacun. Session enregistrée par le nouveau binaire (3 drops) → `--replay` identique avec les deux, `--replay-render`
-  de l'ancien binaire : RR_OLDNEW.
+  de l'ancien binaire identique (505/505).
 - **Bruit du verrou** (même entrée, `--replay-render`, bilan `flash.summary`) : ancien binaire 85,1 % plafonné et
   1,72 flash/s hors drop, puis 91,2 % et 1,64 ; nouveau 95,7 % et 1,81, puis 89,6 % et 1,68. L'écart entre deux
   exécutions du même binaire (6 points, 0,08 flash/s) couvre celui entre binaires : pas de changement de contenu, comme
