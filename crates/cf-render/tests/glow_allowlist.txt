@@ -5,7 +5,7 @@ cf-world-neon/src/beams/systems.rs # déclencheur : BeamPulse, relié au budget 
 cf-world-neon/src/signs/systems.rs # déclencheur : SignFlash, relié au budget de flashs
 cf-world-neon/src/facade/systems.rs # déclencheur : MotionFlash (BeamPulse relié au budget) ; le shader lit kick_glow
 cf-world-neon/src/djsign/plugin.rs # déclencheur : le pouls du logo passe par son limiteur relié au budget
-cf-world-neon/src/traffic/systems.rs # déclencheur : le flash du trafic passe par son limiteur relié au budget
+cf-world-neon/src/traffic/publish.rs # déclencheur : le flash du trafic passe par son limiteur relié au budget
 cf-world-neon/src/traffic/frame.rs # déclencheur : le pouls des véhicules est servi par le limiteur du trafic
 cf-world-neon/src/car/systems.rs # déclencheur : CarFlash, limiteur de la voiture relié au budget
 cf-world-neon/src/rider/outfit/input.rs # déclencheur : les coutures du pilote passent par leur limiteur
