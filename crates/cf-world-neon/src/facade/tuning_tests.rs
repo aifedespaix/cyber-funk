@@ -2,7 +2,8 @@
 //! texte du shader.
 
 use bevy::math::Vec4;
-use cf_render::{FacadeTuning, ScenePalette};
+use cf_render::ScenePalette;
+use cf_runtime::FacadeTuning;
 
 use super::material::FACADE_SOURCE;
 use super::systems::{FrameInputs, LOW_QUALITY_FADE_S, LowQualityMix, build_params, trail_for_quality};

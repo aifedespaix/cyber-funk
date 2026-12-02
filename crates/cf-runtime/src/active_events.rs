@@ -2,8 +2,8 @@
 
 use bevy::prelude::*;
 
-use cf_runtime::CfSet;
-use cf_runtime::SimClock;
+use crate::CfSet;
+use crate::SimClock;
 
 /// Famille d'un événement du monde.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

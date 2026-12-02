@@ -51,7 +51,7 @@ pub mod world;
 mod tests;
 
 use bevy::prelude::*;
-use cf_render::WorldEventAppExt;
+use cf_runtime::WorldEventAppExt;
 use cf_runtime::CfSet;
 
 pub use director::{StuntDirector, StuntFrame, StuntView, fold_period};

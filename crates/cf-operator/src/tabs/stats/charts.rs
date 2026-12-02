@@ -3,7 +3,7 @@
 //! dit (« Pas de données ») au lieu d'afficher des chiffres inventés.
 
 use bevy_egui::egui::{self, Color32, Pos2, Rect, Stroke, StrokeKind, vec2};
-use cf_render::EventCategory;
+use cf_runtime::EventCategory;
 use cf_runtime::ShowSheet;
 use cf_runtime::audio::AudioFeatures;
 

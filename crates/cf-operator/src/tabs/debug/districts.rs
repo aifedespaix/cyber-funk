@@ -7,13 +7,14 @@
 //! Rien de ce qu'on choisit ici n'est sauvegardé : chaque session repart de l'automatique.
 
 use bevy_egui::egui;
-use cf_render::{DISTRICT_HISTORY, DistrictOrder, DistrictPhase, DistrictState, GradeLibrary};
+use cf_render::GradeLibrary;
+use cf_runtime::{DISTRICT_HISTORY, DistrictOrder, DistrictPhase, DistrictState};
 use cf_show::district::{DistrictId, DistrictKind, TransitionKind};
 
 use super::columns::column_color;
 use super::rows::{Row, draw_row};
 use crate::OperatorMode;
-use cf_render::EventCategory;
+use cf_runtime::EventCategory;
 
 /// Les sept transitions, dans l'ordre de la liste déroulante.
 pub(crate) const TRANSITIONS: [TransitionKind; 7] = [

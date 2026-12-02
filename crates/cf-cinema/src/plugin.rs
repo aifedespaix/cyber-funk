@@ -11,7 +11,8 @@
 use std::marker::PhantomData;
 
 use bevy::prelude::*;
-use cf_render::{CameraPose, DebugTimeline, Subjects};
+use cf_render::{CameraPose, Subjects};
+use cf_runtime::DebugTimeline;
 use cf_runtime::{CfSet, ShowRuntime, SimClock};
 use cf_runtime::{audio::FilteredSignals, audio::Target};
 

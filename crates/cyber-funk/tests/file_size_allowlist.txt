@@ -1,14 +1,2 @@
 # Fichiers de production de plus de 400 lignes tolérés (données seulement : tables, catalogues). Une ligne :
 # chemin depuis la racine # raison. La liste ne fait que rétrécir (cliquet file_size_contract.rs).
-crates/cf-world-neon/src/car/systems.rs # dette à découper (étape 9)
-crates/cf-world-neon/src/traffic/grand/drone_tour.rs # dette à découper (étape 9)
-crates/cf-world-neon/src/traffic/director.rs # dette à découper (étape 9)
-crates/cf-debuglog/src/recorder.rs # dette à découper (étape 9)
-crates/cf-show/src/density.rs # dette à découper (étape 9)
-crates/cf-world-neon/src/signs/ads.rs # dette à découper (étape 9)
-crates/cf-world-neon/src/signs/systems.rs # dette à découper (étape 9)
-crates/cf-world-neon/src/pilot/drive.rs # dette à découper (étape 9)
-crates/cf-world-neon/src/traffic/systems.rs # dette à découper (étape 9)
-crates/cf-world-neon/src/pilot/flight/machine.rs # dette à découper (étape 9)
-crates/cf-show/src/limiter/budget.rs # dette à découper (étape 9)
-crates/cf-world-neon/src/signs/road.rs # dette à découper (étape 9)

@@ -9,10 +9,8 @@ use std::time::Duration;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
-use cf_render::{
-    AbsolutePosition, DistrictGradeState, DistrictOrder, DistrictState, PalettePlugin, QualityLevers, StreamFocus,
-    levers_for,
-};
+use cf_render::{AbsolutePosition, DistrictGradeState, PalettePlugin, QualityLevers, StreamFocus, levers_for};
+use cf_runtime::{DistrictOrder, DistrictState};
 use cf_runtime::{AudioFeatures, CorePlugin};
 use cf_show::district::{DistrictId, DistrictKind, TransitionKind};
 use cf_world_neon::facade::{LOW_QUALITY_FADE_S, LOW_QUALITY_LEVEL};

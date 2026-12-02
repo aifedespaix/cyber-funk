@@ -162,7 +162,7 @@ pub(super) fn drive_handover(
 pub(super) fn drive_double_pose(
     time: Res<Time>,
     status: Res<RunStatus>,
-    controls: Res<super::systems::CarControls>,
+    controls: Res<super::settings::CarControls>,
     mut doubles: Query<(&AbsolutePosition, &CarRig, &mut CarState, &mut Transform), With<DoubleCar>>,
     mut transforms: Query<&mut Transform, Without<DoubleCar>>,
 ) {
@@ -173,7 +173,7 @@ pub(super) fn drive_double_pose(
         let input = super::motion::MotionInput {
             dt_s: dt,
             speed_mps: state.speed_mps,
-            speed_ratio: (state.speed_mps / super::systems::CRUISE_SPEED_MPS).max(0.0),
+            speed_ratio: (state.speed_mps / super::settings::CRUISE_SPEED_MPS).max(0.0),
             lateral_mps: state.lateral_mps,
             accel_mps2: state.accel_mps2,
             steer: 0.0,

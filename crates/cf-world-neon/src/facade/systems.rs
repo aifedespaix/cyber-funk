@@ -238,7 +238,7 @@ pub(super) fn trail_for_quality(
 
 /// `CfSet::Present`, avant la traîne : recopie les curseurs de l'opérateur dans `FacadeLook` (seulement s'ils changent,
 /// pour ne pas réveiller les systèmes qui lisent `FacadeLook`).
-pub(super) fn apply_tuning(tuning: Res<cf_render::FacadeTuning>, mut look: ResMut<FacadeLook>) {
+pub(super) fn apply_tuning(tuning: Res<cf_runtime::FacadeTuning>, mut look: ResMut<FacadeLook>) {
     let t = tuning.clamped();
     look.set_if_neq(FacadeLook {
         car_follow: t.car_follow,

@@ -197,7 +197,7 @@ pub(crate) fn gate_stunts(
     automation: Automation,
     mut director: ResMut<StuntDirector>,
     time: Res<Time>,
-    manual: Option<Res<cf_render::ManualDrive>>,
+    manual: Option<Res<cf_runtime::ManualDrive>>,
     mut seen_ascension: Local<u32>,
     runtime: Option<ResMut<ShowRuntime>>,
 ) {
@@ -235,7 +235,7 @@ pub(crate) fn publish_stunts(mut automation: Automation, director: Res<StuntDire
         Launch {
             event_id: kind.freshness_id(),
             label: kind.label(),
-            category: cf_render::EventCategory::Car,
+            category: cf_runtime::EventCategory::Car,
             origin: director.last_origin(),
             duration_s: Some(duration),
         }

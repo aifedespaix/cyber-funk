@@ -9,7 +9,7 @@ mod launch;
 
 use bevy::math::DVec3;
 use bevy::prelude::Resource;
-use cf_render::EventOrigin;
+use cf_runtime::EventOrigin;
 
 use super::kind::StuntKind;
 use super::math::{between, lerp};

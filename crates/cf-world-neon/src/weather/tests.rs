@@ -102,7 +102,7 @@ fn sans_spectacle_le_tonnerre_n_allume_aucun_eclair() {
 
 #[test]
 fn la_meteo_a_la_main_force_la_pluie_et_coupe_la_brume() {
-    use cf_render::{RainMode, WeatherControl};
+    use cf_runtime::{RainMode, WeatherControl};
     let mut app = app();
     app.init_resource::<WeatherControl>();
     // Sans moteur de rendu, `Mesh3d` n'impose pas `Visibility` : on la pose comme le ferait le rendu.

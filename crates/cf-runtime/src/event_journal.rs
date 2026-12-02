@@ -15,9 +15,9 @@ use bevy::prelude::*;
 use cf_control::{Action, TimedAction, TriggerId};
 
 use crate::active_events::EventOrigin;
-use cf_runtime::CfSet;
-use cf_runtime::controls::ControlAction;
-use cf_runtime::{SimClock, SimControl};
+use crate::CfSet;
+use crate::controls::ControlAction;
+use crate::{SimClock, SimControl};
 
 /// Nombre d'entrées conservées ; les plus anciennes sont oubliées.
 pub const CAPACITY: usize = 64;

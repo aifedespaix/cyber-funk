@@ -9,7 +9,8 @@
 //! [`ScreenOrder`]. Les réglages ne sont écrits que sur un vrai changement (pas d'écriture disque pour rien).
 
 use bevy::prelude::*;
-use cf_render::{ScreenList, ScreenOrder, Settings};
+use cf_render::Settings;
+use cf_runtime::{ScreenList, ScreenOrder};
 use cf_show::persist::OperatorPrefs;
 
 use crate::shell::confirm::Confirm;
@@ -101,7 +102,7 @@ pub(crate) fn remember_screen_orders(
 
 #[cfg(test)]
 mod tests {
-    use cf_render::ScreenInfo;
+    use cf_runtime::ScreenInfo;
     use cf_show::persist::AppSettings;
 
     use super::*;

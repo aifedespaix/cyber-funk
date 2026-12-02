@@ -7,11 +7,10 @@
 
 use bevy::math::Vec4;
 use bevy::prelude::*;
-use cf_render::RainMode;
+use cf_runtime::RainMode;
 use cf_render::postfx::LensWeather;
-use cf_render::{
-    AbsolutePosition, CameraPose, FloatingOrigin, QualityLevers, SceneMood, ScenePalette, StreamFocus, WeatherControl,
-};
+use cf_render::{AbsolutePosition, CameraPose, FloatingOrigin, QualityLevers, SceneMood, ScenePalette, StreamFocus};
+use cf_runtime::WeatherControl;
 use cf_runtime::audio::FilteredSignals;
 use cf_runtime::{CurrentShow, CurrentShowFx};
 

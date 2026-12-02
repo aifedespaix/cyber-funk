@@ -20,9 +20,9 @@ use cf_control::{Action, TimedAction, TriggerId};
 use crate::{
     active_events::ActiveEvents, active_events::ActiveId, active_events::EventCategory, active_events::EventOrigin,
 };
-use cf_runtime::CfSet;
-use cf_runtime::SimClock;
-use cf_runtime::controls::ControlAction;
+use crate::CfSet;
+use crate::SimClock;
+use crate::controls::ControlAction;
 
 /// Nombre de tronçons conservés ; les plus anciens sont oubliés.
 pub const MAX_SPANS: usize = 256;
@@ -352,6 +352,11 @@ pub fn run_replay(
     }
 }
 
+/// L'étape de la timeline dans l'image : `CfSet::Simulate`. Le rendu la place après la mise en place des tronçons
+/// (`cf_render::WorldSet::Chunks`), le runtime ne connaissant pas le monde.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct TimelineSet;
+
 /// Enregistre la timeline et son rejeu.
 #[derive(Debug, Default)]
 pub struct TimelinePlugin;
@@ -364,7 +369,7 @@ impl Plugin for TimelinePlugin {
             .add_systems(Update, run_replay.in_set(CfSet::Input))
             .add_systems(
                 Update,
-                track_timeline.in_set(CfSet::Simulate).after(crate::WorldSet::Chunks),
+                track_timeline.in_set(CfSet::Simulate).in_set(TimelineSet),
             );
     }
 }

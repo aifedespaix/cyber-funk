@@ -14,13 +14,13 @@
 
 use bevy_egui::egui;
 use cf_control::Action;
-use cf_render::{SignCatalog, SignGroup, SignOrder};
+use cf_runtime::{SignCatalog, SignGroup, SignOrder};
 
 use super::chip::push_order;
 use super::columns::column_color;
 use super::rows::{Row, draw_row};
 use super::{DebugState, Gesture};
-use cf_render::EventCategory;
+use cf_runtime::EventCategory;
 
 /// Teinte de la colonne des panneaux.
 const SIGN_COLOR: egui::Color32 = column_color(EventCategory::Sign);
@@ -222,7 +222,7 @@ fn draw_all_texts(ui: &mut egui::Ui, catalog: &SignCatalog, sign: &mut SignPick,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cf_render::{SignAdInfo, SignFormatInfo};
+    use cf_runtime::{SignAdInfo, SignFormatInfo};
 
     fn catalog() -> SignCatalog {
         let format = |key, group, ads: &[u8]| SignFormatInfo {

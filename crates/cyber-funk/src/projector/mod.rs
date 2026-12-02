@@ -15,7 +15,7 @@ use bevy::prelude::*;
 use bevy::window::{
     CursorOptions, ExitCondition, MonitorSelection, PresentMode, WindowMode, WindowPlugin, WindowResolution,
 };
-use cf_render::{ScreenList, ScreenOrder};
+use cf_runtime::{ScreenList, ScreenOrder};
 
 use crate::cli::MonitorChoice;
 

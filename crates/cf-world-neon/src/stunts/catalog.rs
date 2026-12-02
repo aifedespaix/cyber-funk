@@ -4,7 +4,7 @@
 //! L'identifiant est celui de la fraîcheur (`stunt:<slug>`), le même que celui du registre des événements en cours : la
 //! puce et la ligne « En cours » de la cascade sont dans la même colonne, celle des voitures.
 
-use cf_render::{EventCategory, WorldEvent};
+use cf_runtime::{EventCategory, WorldEvent};
 
 use super::kind::StuntKind;
 

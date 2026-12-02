@@ -5,7 +5,7 @@
 //! s'affichait pas ne disait pas pourquoi. Le bandeau ne lit que le journal ; il n'écrit rien.
 
 use bevy_egui::egui;
-use cf_render::{EventJournal, JournalEntry, JournalState};
+use cf_runtime::{EventJournal, JournalEntry, JournalState};
 
 /// Hauteur du bandeau (px).
 pub(crate) const JOURNAL_HEIGHT: f32 = 118.0;
@@ -67,7 +67,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, journal: Option<&EventJournal>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cf_render::{EventOrigin, RefusalReason};
+    use cf_runtime::{EventOrigin, RefusalReason};
 
     #[test]
     fn a_refusal_shows_its_reason() {

@@ -57,6 +57,7 @@ pub mod names;
 pub mod panels;
 pub mod render;
 pub mod scene;
+mod publish;
 pub mod scheduler;
 pub mod systems;
 pub mod variant;
@@ -67,7 +68,8 @@ use std::path::PathBuf;
 use bevy::pbr::PbrPlugin;
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{CullingSet, ScenePalette, ThemeLibrary, WarmupAppExt, WorldEventAppExt, WorldSet};
+use cf_render::{CullingSet, ScenePalette, ThemeLibrary, WarmupAppExt, WorldSet};
+use cf_runtime::WorldEventAppExt;
 use cf_runtime::CfSet;
 
 pub use director::TrafficDirector;
@@ -192,8 +194,8 @@ impl Plugin for TrafficPlugin {
                     systems::take_triggers,
                     systems::sync_district_filter,
                     systems::drive_traffic,
-                    systems::publish_traffic_events,
-                    systems::apply_clearings,
+                    publish::publish_traffic_events,
+                    publish::apply_clearings,
                 )
                     .chain()
                     .in_set(TrafficSet::Step)
@@ -207,8 +209,8 @@ impl Plugin for TrafficPlugin {
                     .after(render::sync_fleet)
                     .run_if(resource_exists::<TrafficEntities>),
                 (
-                    systems::update_flash,
-                    systems::publish_city_fx.run_if(resource_exists::<FacadeLook>),
+                    publish::update_flash,
+                    publish::publish_city_fx.run_if(resource_exists::<FacadeLook>),
                     render::update_materials.run_if(resource_exists::<TrafficEntities>),
                     render::sync_dynamic.run_if(resource_exists::<TrafficEntities>),
                     render::update_panel_materials.run_if(resource_exists::<TrafficEntities>),

@@ -7,7 +7,7 @@
 //! c'est la seule façon d'imposer ce partage à egui, et ces fonctions pures se testent sans fenêtre.
 
 use bevy_egui::egui::{self, Rect};
-use cf_render::{ActiveEvents, EventCategory};
+use cf_runtime::{ActiveEvents, EventCategory};
 
 use super::chip::{ChipClick, chip_run, draw_chip, fire, fire_alone, fit_of};
 use super::columns::{COLUMNS, column_color, column_index, column_title};

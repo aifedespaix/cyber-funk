@@ -3,7 +3,7 @@
 //! Le `match` est exhaustif exprès : ajouter un `EventName` sans libellé ne compile plus, donc la liste de l'opérateur
 //! ne peut pas rester en retard sur le trafic.
 
-use cf_render::{EventCategory, WorldEvent};
+use cf_runtime::{EventCategory, WorldEvent};
 
 use super::names::EventName;
 

@@ -6,7 +6,7 @@
 //! fixe, tampons réutilisés ; le tableau des créneaux ne change de taille qu'avec la feuille de conduite).
 
 use bevy::prelude::*;
-use cf_render::{ActiveEvents, ActiveId, EventCategory};
+use cf_runtime::{ActiveEvents, ActiveId, EventCategory};
 use cf_runtime::audio::AudioFeatures;
 use cf_runtime::{CurrentShow, ShowSheet};
 
@@ -152,7 +152,7 @@ fn count_airtime(
 
 #[cfg(test)]
 mod tests {
-    use cf_render::{ActiveEvent, EventOrigin};
+    use cf_runtime::{ActiveEvent, EventOrigin};
 
     use super::*;
 

@@ -1,3 +1,5 @@
-# Fichiers de production de cf-world-neon qui nomment encore `AudioFeatures` (voir world_signals_contract.rs et le
-# contrat de `cf_runtime::audio::world`). Le monde lit l'énergie par `WorldAudio` / `WorldEnergy`, le rythme et les
-# accents par `FilteredSignals`. La liste ne fait que rétrécir ; une exception durable porte sa raison après `#`.
+# Fichiers de production de cf-world-neon et de cf-cinema (chemins depuis `crates/`) qui nomment encore `AudioFeatures`
+# (voir world_signals_contract.rs et le contrat de `cf_runtime::audio::world`). Le monde lit l'énergie par `WorldAudio` /
+# `WorldEnergy`, le rythme et les accents par `FilteredSignals` ; le réalisateur lit `CinemaWorld` (rempli par le monde
+# depuis `WorldEnergy`) et `FilteredSignals`. La liste ne fait que rétrécir ; une exception durable porte sa raison
+# après `#`.

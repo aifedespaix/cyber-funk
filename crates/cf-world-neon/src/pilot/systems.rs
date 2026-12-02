@@ -3,7 +3,8 @@
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
-use cf_render::{AbsolutePosition, FlightStatus, ManualDrive, ManualOrder, WorldSet};
+use cf_render::{AbsolutePosition, WorldSet};
+use cf_runtime::{FlightStatus, ManualDrive, ManualOrder};
 use cf_runtime::{CfSet, CurrentShow, WorldAudio};
 
 use super::animation::CarAnimation;

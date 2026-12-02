@@ -16,7 +16,7 @@
 //! du vol ([`FlightStatus`]) et le pad le relit. L'Ascension marche sans spectacle ni musique.
 
 use bevy_egui::egui;
-use cf_render::{FlightStatus, ManualDrive, ManualOrder};
+use cf_runtime::{FlightStatus, ManualDrive, ManualOrder};
 
 use super::{DebugState, Gesture};
 

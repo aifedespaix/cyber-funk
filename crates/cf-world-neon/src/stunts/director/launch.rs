@@ -3,7 +3,7 @@
 //! règles (pur, temps et hasard injectés).
 
 use bevy::math::DVec3;
-use cf_render::EventOrigin;
+use cf_runtime::EventOrigin;
 
 use super::super::kind::{StuntKind, StuntTier};
 use super::super::permit::{StuntLink, level_open, permitted};

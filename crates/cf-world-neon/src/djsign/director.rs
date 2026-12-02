@@ -6,7 +6,8 @@
 //! Pur : le hasard est injecté (graine), la palette et l'état du spectacle sont passés à chaque image.
 
 use bevy::math::{DVec3, Vec3};
-use cf_render::{EventOrigin, SceneColor, ScenePalette};
+use cf_render::{SceneColor, ScenePalette};
+use cf_runtime::EventOrigin;
 use rand_core::{Rng, SeedableRng};
 use rand_pcg::Pcg32;
 

@@ -33,6 +33,8 @@ impl Plugin for WorldCorePlugin {
                 (WorldSet::Gates, WorldSet::Chunks).chain().in_set(CfSet::Simulate),
             )
             .configure_sets(Update, WorldSet::Subjects.after(CfSet::Simulate).before(CfSet::Direct))
+            // La timeline (runtime) lit les événements de l'image : après la mise en place des tronçons.
+            .configure_sets(Update, cf_runtime::TimelineSet.after(WorldSet::Chunks))
             .configure_sets(
                 Update,
                 (SubjectStep::Clear, SubjectStep::Collect)

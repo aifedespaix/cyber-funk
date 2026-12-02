@@ -7,7 +7,8 @@
 
 use bevy::ecs::resource::Resource;
 use bevy::math::Vec3;
-use cf_render::{EventOrigin, RefusalReason, Subject, SubjectKind};
+use cf_render::{Subject, SubjectKind};
+use cf_runtime::{EventOrigin, RefusalReason};
 
 use super::air_lanes::AirLanes;
 use super::event::{EventCtx, EventRegistry, SignLender, TrafficEvent};
@@ -24,6 +25,10 @@ use crate::pilot::flight::{Band, Obstruction};
 use crate::pilot::rand::Rand;
 use crate::route::is_near_bridge;
 use crate::scenery::Clearing;
+
+mod pick;
+
+mod access;
 
 /// Les ids des structures d'événements sont décalés pour ne jamais croiser ceux des véhicules (`100000 + uid`).
 const STRUCTURE_ID_BASE: u64 = 100_000;
@@ -135,167 +140,6 @@ impl TrafficDirector {
             clearings: Vec::with_capacity(MAX_PARALLEL),
             clearings_changed: false,
             last_glints: 0,
-        }
-    }
-
-    /// Demande de tout nettoyer (bac à sable du Debug) : à la prochaine image, tous les événements finissent net et leurs
-    /// véhicules sont rendus. Les demandes forcées déjà en file ne sont pas touchées (« lancer seul » nettoie puis lance).
-    pub fn request_clear(&mut self) {
-        self.clear_requested = true;
-    }
-
-    /// Les événements que le quartier courant n'accueille pas (bit `1 << EventName::index`) : le tirage spontané les écarte.
-    pub fn set_blocked_events(&mut self, mask: u32) {
-        self.scheduler.set_blocked(mask);
-    }
-
-    /// Suspend (ou reprend) le tirage des événements aléatoires : une cascade scénarisée a la ville pour elle.
-    pub fn hold(&mut self, on: bool) {
-        self.held = on;
-    }
-
-    /// Mode manuel (`false`) : plus de tirage spontané ; `force` et l'ordre « événement au hasard » passent.
-    pub fn set_spontaneous(&mut self, on: bool) {
-        self.spontaneous = on;
-    }
-
-    /// Coupe (`false`) ou rend les naissances du trafic de fond. Les véhicules déjà en vol finissent leur trajet.
-    pub fn set_background(&mut self, on: bool) {
-        self.background = on;
-    }
-
-    /// Le trafic de fond naît.
-    #[must_use]
-    pub fn background(&self) -> bool {
-        self.background
-    }
-
-    /// Le tirage spontané est permis.
-    #[must_use]
-    pub fn spontaneous(&self) -> bool {
-        self.spontaneous
-    }
-
-    /// Les événements en cours : identifiant unique, nom, déclencheur.
-    pub fn active_entries(&self) -> impl Iterator<Item = (u32, EventName, EventOrigin)> + '_ {
-        self.active.iter().map(|a| (a.uid, a.name, a.origin))
-    }
-
-    /// Demande ce lancement de force : il passe les portes du look et le hasard, **pas** la règle de cohabitation
-    /// (voir [`Scheduler::conflict`]). La file garde l'ordre des demandes ; pleine, la nouvelle demande est refusée.
-    pub fn force(&mut self, name: EventName) {
-        if self.forced.len() >= FORCED_QUEUE {
-            self.refusals.push((name, RefusalReason::TooManyParallel));
-        } else {
-            self.forced.push(Forced { name, waited_s: 0.0 });
-        }
-    }
-
-    /// Les demandes forcées qui attendent encore leur tour.
-    #[must_use]
-    pub fn forced_waiting(&self) -> usize {
-        self.forced.len()
-    }
-
-    /// Vide les refus de l'image : l'événement et la raison. Le système Bevy les inscrit au journal.
-    pub fn take_refusals(&mut self) -> std::vec::Drain<'_, (EventName, RefusalReason)> {
-        self.refusals.drain(..)
-    }
-
-    /// Les événements en cours.
-    pub fn active_names(&self) -> impl Iterator<Item = EventName> + '_ {
-        self.active.iter().map(|a| a.name)
-    }
-
-    /// Nombre d'événements en cours.
-    #[must_use]
-    pub fn active_count(&self) -> usize {
-        self.active.len()
-    }
-
-    /// Une structure (route croisée, méga-tour, immeuble-vitrine) occupe la route en ce moment.
-    #[must_use]
-    pub fn structure_busy(&self) -> bool {
-        self.active.iter().any(|a| a.event.structure())
-    }
-
-    /// Vrai tant qu'une animation de véhicules volants (poursuite, convoi, nuée…) passe près de la voiture : on ne
-    /// change pas d'étage.
-    #[must_use]
-    pub fn flyby_near(&self) -> bool {
-        self.flyby
-    }
-
-    /// Points lumineux posés à la dernière image (outil de développement, compteurs).
-    #[must_use]
-    pub fn glint_count(&self) -> usize {
-        self.last_glints
-    }
-
-    /// Les structures qui enjambent la route en ce moment (route croisée surélevée, arche de voxels, mecha…), telles
-    /// que les événements les ont publiées à la dernière image.
-    #[must_use]
-    pub fn obstructions(&self) -> &[Obstruction] {
-        &self.obstructions
-    }
-
-    /// Les zones sans immeuble que les événements en cours réclament, si elles ont changé depuis le dernier appel.
-    pub fn take_clearings(&mut self) -> Option<&[Clearing]> {
-        std::mem::take(&mut self.clearings_changed).then_some(self.clearings.as_slice())
-    }
-
-    /// Tranches d'altitude occupées près de la route, devant et derrière la voiture : les véhicules en vol et les
-    /// réservations des événements. La voiture ne monte pas dans une tranche occupée.
-    pub fn airspace(&self, out: &mut Vec<Band>, car_z: f64) {
-        self.fleet.for_each_active(|craft| {
-            let p = craft.position;
-            if p.y < AIR_MIN_Y_M || p.x.abs() > AIR_MAX_X_M || p.z > car_z + AIR_AHEAD_M || p.z < car_z - AIR_BEHIND_M {
-                return;
-            }
-            let half = f64::from(craft.scale) * 0.8 + 1.4;
-            out.push(Band {
-                lo: p.y - half,
-                hi: p.y + half,
-            });
-        });
-        out.extend_from_slice(&self.claims);
-    }
-
-    /// Les sujets filmables du mode cinéma : véhicules de la flotte (police, fuyard d'une poursuite, motos, gros
-    /// porteurs, autres) puis structures d'événements.
-    pub fn collect_subjects(&self, mut push: impl FnMut(Subject)) {
-        let quarry = self.active.iter().find_map(|a| a.event.quarry());
-        self.fleet.for_each_active(|craft| {
-            push(Subject {
-                id: u64::from(craft.id),
-                kind: subject_kind(craft, quarry),
-                position: craft.position,
-                velocity: craft.velocity,
-                size: craft.scale * CRAFT_LENGTH,
-                facing: None,
-            });
-        });
-        for a in &self.active {
-            if let Some(pov) = a.event.pov() {
-                push(Subject {
-                    id: STRUCTURE_ID_BASE + u64::from(a.uid),
-                    kind: SubjectKind::Drone,
-                    position: pov.position,
-                    velocity: pov.velocity,
-                    size: pov.fov_deg,
-                    facing: Some(pov.forward),
-                });
-            }
-            if let Some(focus) = a.event.focus() {
-                push(Subject {
-                    id: STRUCTURE_ID_BASE + u64::from(a.uid),
-                    kind: SubjectKind::Landmark,
-                    position: focus.position,
-                    velocity: Vec3::ZERO,
-                    size: focus.size,
-                    facing: None,
-                });
-            }
         }
     }
 
@@ -419,102 +263,6 @@ impl TrafficDirector {
         self.publish_clearings();
     }
 
-    #[allow(clippy::too_many_arguments)] // Les morceaux disjoints du directeur : les passer ensemble évite d'emprunter `self`.
-    fn schedule(
-        scheduler: &mut Scheduler,
-        active: &mut Vec<ActiveEvent>,
-        uids: &mut u32,
-        (forced, refusals): (&mut Vec<Forced>, &mut Vec<(EventName, RefusalReason)>),
-        registry: &mut EventRegistry,
-        link: &mut dyn ShowLink,
-        (bar_started, spontaneous): (bool, bool),
-        ctx: &mut EventCtx<'_>,
-    ) {
-        let frame = ctx.frame;
-        let mut running = [Running {
-            name: EventName::Chase,
-            structure: false,
-        }; MAX_PARALLEL];
-        let n = active.len().min(MAX_PARALLEL);
-        for (slot, a) in running.iter_mut().zip(active.iter()) {
-            *slot = Running {
-                name: a.name,
-                structure: a.event.structure(),
-            };
-        }
-        let running = &running[..n];
-        // Le forçage (déclencheur, outil) et l'ordre de l'opérateur passent les portes et le hasard, jamais la règle de
-        // cohabitation : un refus est dit (journal), jamais avalé.
-        let forced_now = Self::next_forced(forced, refusals, running, frame);
-        let next = forced_now
-            .or_else(|| scheduler.ordered(frame, running, registry, link, ctx.rng))
-            .map(|name| (name, EventOrigin::Manual))
-            .or_else(|| {
-                spontaneous
-                    .then(|| scheduler.drawn(frame, running, registry, link, bar_started, ctx.rng))
-                    .flatten()
-                    .map(|name| (name, EventOrigin::Auto))
-            });
-        let Some((name, origin)) = next else { return };
-        // Une structure tirée ne se pose pas sur une arche-immeuble : on retente un peu plus tard. (Le forçage a déjà
-        // patienté dans `next_forced`.)
-        if forced_now.is_none()
-            && name.is_structure_kind()
-            && is_near_bridge(frame.car.z - BRIDGE_BACK_M, BRIDGE_MARGIN_M)
-        {
-            scheduler.postponed();
-            return;
-        }
-        let Some(event) = registry.create(name, ctx) else {
-            if origin == EventOrigin::Manual {
-                refusals.push((name, RefusalReason::NotBuildable));
-            }
-            return;
-        };
-        scheduler.started(name, frame, link, ctx.rng);
-        *uids += 1;
-        active.push(ActiveEvent {
-            name,
-            event,
-            uid: *uids,
-            origin,
-        });
-    }
-
-    /// Le prochain événement forcé qui peut partir maintenant, s'il y en a un. Un événement incompatible avec ce qui
-    /// tourne est refusé avec sa raison ; une structure que l'arche voisine gêne patiente (la voiture avance), puis est
-    /// refusée au bout de [`FORCED_WAIT_S`].
-    fn next_forced(
-        forced: &mut Vec<Forced>,
-        refusals: &mut Vec<(EventName, RefusalReason)>,
-        running: &[Running],
-        frame: &TrafficFrame<'_>,
-    ) -> Option<EventName> {
-        let mut i = 0;
-        while i < forced.len() {
-            let Forced { name, waited_s } = forced[i];
-            if let Some(reason) = Scheduler::conflict(name, running) {
-                forced.remove(i);
-                refusals.push((name, reason));
-                continue;
-            }
-            if name.is_structure_kind() && is_near_bridge(frame.car.z - BRIDGE_BACK_M, BRIDGE_MARGIN_M) {
-                let waited_s = waited_s + frame.dt;
-                if waited_s >= FORCED_WAIT_S {
-                    forced.remove(i);
-                    refusals.push((name, RefusalReason::NearBridge));
-                    continue;
-                }
-                forced[i].waited_s = waited_s;
-                i += 1;
-                continue;
-            }
-            forced.remove(i);
-            return Some(name);
-        }
-        None
-    }
-
     /// Ce que les événements en cours publient pour la voiture et la ville, une fois leur image calculée.
     fn publish(
         active: &[ActiveEvent],
@@ -558,17 +306,6 @@ impl TrafficDirector {
             }
         }
         self.clearings_changed = true;
-    }
-}
-
-/// Le genre de sujet d'un véhicule : police, moto, fuyard, gros porteur ou ordinaire.
-fn subject_kind(craft: &Craft, quarry: Option<u16>) -> SubjectKind {
-    match craft.variant {
-        POLICE => SubjectKind::Police,
-        BIKE => SubjectKind::Bike,
-        _ if quarry == Some(craft.id) => SubjectKind::Quarry,
-        v if HEAVY.contains(&v) => SubjectKind::Heavy,
-        _ => SubjectKind::Craft,
     }
 }
 

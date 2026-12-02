@@ -219,10 +219,10 @@ fn le_mot_impose_s_affiche_sur_tous_les_projecteurs_proches() {
     for _ in 0..300 {
         app.update();
     }
-    let words = app.world().resource::<cf_render::GraffitiWords>().0.clone();
+    let words = app.world().resource::<cf_runtime::GraffitiWords>().0.clone();
     assert!(words.len() > 1, "la liste livrée a plusieurs mots holographiques");
     let forced = words.len() - 1;
-    app.world_mut().resource_mut::<cf_render::GraffitiTuning>().forced_word = Some(words[forced].clone());
+    app.world_mut().resource_mut::<cf_runtime::GraffitiTuning>().forced_word = Some(words[forced].clone());
     for _ in 0..5 {
         app.update();
     }
@@ -238,7 +238,7 @@ fn projecteurs_coupes_aucun_n_est_affiche_et_la_ville_se_retire() {
         app.update();
     }
     assert_ne!(active(&app).len(), 0);
-    app.world_mut().resource_mut::<cf_render::GraffitiTuning>().holo_enabled = false;
+    app.world_mut().resource_mut::<cf_runtime::GraffitiTuning>().holo_enabled = false;
     for _ in 0..5 {
         app.update();
     }

@@ -6,10 +6,8 @@ use bevy::image::{Image, ImageSampler};
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::shader::Shader;
-use cf_render::{
-    AbsolutePosition, ChunkStream, EventCategory, LoadTracker, SceneMood, ScenePalette, StreamFocus, WarmupAppExt,
-    WorldSet,
-};
+use cf_render::{AbsolutePosition, ChunkStream, LoadTracker, SceneMood, ScenePalette, StreamFocus, WarmupAppExt, WorldSet};
+use cf_runtime::EventCategory;
 use cf_runtime::audio::FilteredSignals;
 use cf_runtime::{CfSet, CurrentShow, ShowSheet, WorldAudio};
 

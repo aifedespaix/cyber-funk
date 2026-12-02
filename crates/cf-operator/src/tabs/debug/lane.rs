@@ -5,7 +5,7 @@
 //! la ligne du registre ; le monde finit l'événement lui-même (aucun directeur ne sait l'arrêter en route).
 
 use bevy_egui::egui;
-use cf_render::{ActiveEvents, ActiveId, EventCategory, EventOrigin};
+use cf_runtime::{ActiveEvents, ActiveId, EventCategory, EventOrigin};
 
 use super::Gesture;
 

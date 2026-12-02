@@ -6,7 +6,7 @@
 //! le bouton est là, grisé, « pas encore disponible ».
 
 use bevy_egui::egui;
-use cf_render::{ScreenInfo, ScreenList, ScreenOrder};
+use cf_runtime::{ScreenInfo, ScreenList, ScreenOrder};
 
 use crate::services::screens::{ScreenCardState, armed_slot, pick};
 

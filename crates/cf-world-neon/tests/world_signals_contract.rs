@@ -5,7 +5,7 @@
 //! `FilteredSignals` (filtrés, latence compensée, règle de contenu photosensible : `kick_glow` pour la lumière,
 //! `kick_pulse` réservé au mouvement, aux seuils et aux déclencheurs, voir `cf-render/tests/glow_contract.rs`).
 //!
-//! Le test balaie les sources de production de `cf-world-neon` (commentaires retirés, coupées avant le premier module
+//! Le test balaie les sources de production de `cf-world-neon` et de `cf-cinema` (commentaires retirés, coupées avant le premier module
 //! de tests, hors fichiers de tests) et échoue :
 //!
 //! - pour un fichier hors de `world_signals_allowlist.txt` qui nomme `AudioFeatures` : nouvel accès direct ;
@@ -65,22 +65,30 @@ fn excluded(rel: &str) -> bool {
     rel.contains("/tests/") || name.starts_with("tests") || name.ends_with("_tests.rs") || name.ends_with("_test.rs")
 }
 
+/// Les crates couverts par le contrat : le monde et le réalisateur (qui lit l'audio par `CinemaWorld`, que le monde
+/// remplit depuis `WorldEnergy`, et par `FilteredSignals`).
+const COVERED: [&str; 2] = ["cf-world-neon", "cf-cinema"];
+
 #[test]
 fn le_monde_ne_lit_jamais_audio_features_en_direct() {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let src = manifest.join("src");
+    let crates = manifest.parent().expect("dossier crates/");
     let mut files = Vec::new();
-    rust_files(&src, &mut files);
-    assert!(
-        files.len() > 50,
-        "les sources du monde sont introuvables : {}",
-        src.display()
-    );
+    for name in COVERED {
+        let before = files.len();
+        let src = crates.join(name).join("src");
+        rust_files(&src, &mut files);
+        assert!(
+            files.len() - before > 20,
+            "les sources de {name} sont introuvables : {}",
+            src.display()
+        );
+    }
     let found: BTreeSet<String> = files
         .iter()
         .filter_map(|path| {
             let rel = path
-                .strip_prefix(manifest)
+                .strip_prefix(crates)
                 .unwrap_or(path)
                 .to_string_lossy()
                 .replace(std::path::MAIN_SEPARATOR, "/");
@@ -117,6 +125,23 @@ fn le_monde_ne_lit_jamais_audio_features_en_direct() {
     assert!(
         stale.is_empty(),
         "entrées de world_signals_allowlist.txt qui ne lisent plus AudioFeatures, à retirer : {stale:?}"
+    );
+}
+
+/// Le réalisateur ne dépend pas de l'analyse audio : sans la dépendance, il ne peut pas nommer `AudioFeatures` par un
+/// chemin détourné (seuls ses tests la gardent, en dépendance de développement).
+#[test]
+fn le_realisateur_ne_depend_pas_de_l_analyse() {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let toml = fs::read_to_string(manifest.join("../cf-cinema/Cargo.toml")).expect("Cargo.toml de cf-cinema lisible");
+    let deps = toml
+        .split("[dependencies]")
+        .nth(1)
+        .and_then(|rest| rest.split("\n[").next())
+        .expect("section [dependencies]");
+    assert!(
+        !deps.lines().any(|l| l.trim_start().starts_with("cf-analysis")),
+        "cf-cinema dépend de cf-analysis : l'audio du réalisateur passe par `CinemaWorld` et `FilteredSignals`"
     );
 }
 

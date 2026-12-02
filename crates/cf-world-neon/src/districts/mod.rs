@@ -21,11 +21,12 @@ mod state;
 mod systems;
 
 use bevy::prelude::*;
-use cf_render::{DistrictAffinity, EventCategory, WorldEvent, WorldEventAppExt, WorldSet};
+use cf_render::WorldSet;
+use cf_runtime::{DistrictAffinity, EventCategory, WorldEvent, WorldEventAppExt};
 use cf_runtime::CfSet;
 use cf_show::district::DistrictKind;
 
-pub use cf_render::{DistrictOrder, DistrictState};
+pub use cf_runtime::{DistrictOrder, DistrictState};
 pub use state::{
     APPROACH_MAX_S, Change, DistrictBrain, DistrictDriver, DistrictInput, MAX_BLEND_ROWS, MIN_BLEND_ROWS, MIN_FADE_S,
     MUSIC_HOLD_MAX_S,

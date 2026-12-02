@@ -2,9 +2,8 @@
 //! voiture. Chaque ressource n'est écrite que si le geste la change.
 
 use bevy::prelude::*;
-use cf_render::{
-    ActiveEvents, CarSelection, DistrictOrder, FacadeTuning, GraffitiTuning, GraffitiWords, Settings, WorldAutomation,
-};
+use cf_render::Settings;
+use cf_runtime::{ActiveEvents, CarSelection, DistrictOrder, FacadeTuning, GraffitiTuning, GraffitiWords, WorldAutomation};
 
 use super::dock::{OTHERS_KEY, choose_car};
 use super::persist::{family_is_open, section_is_open, set_family_open, set_section_open};

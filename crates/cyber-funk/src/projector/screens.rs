@@ -14,7 +14,7 @@
 
 use bevy::prelude::*;
 use bevy::window::{CursorOptions, Monitor, MonitorSelection, PrimaryMonitor, PrimaryWindow, WindowMode};
-use cf_render::{ScreenList, ScreenOrder, describe_screens};
+use cf_runtime::{ScreenList, ScreenOrder, describe_screens};
 
 use super::resolve::{MonitorInfo, Origin, Target, resolve_exact, startup_target};
 use super::{ProjectorConfig, WINDOWED_SIZE};

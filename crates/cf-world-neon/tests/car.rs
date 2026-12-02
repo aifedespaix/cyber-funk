@@ -666,14 +666,14 @@ fn la_selection_de_l_operateur_change_la_voiture_une_fois_prete() {
     // Avant que la seconde voiture soit décodée, la demande est refusée par la sélection elle-même.
     run_until(&mut app, "seconde voiture prête", |app| {
         app.world()
-            .resource::<cf_render::CarSelection>()
+            .resource::<cf_runtime::CarSelection>()
             .options
             .iter()
             .all(|o| o.ready)
     });
     assert!(
         app.world_mut()
-            .resource_mut::<cf_render::CarSelection>()
+            .resource_mut::<cf_runtime::CarSelection>()
             .request("cyber")
     );
     run_until(&mut app, "voiture changée", |app| {
@@ -682,5 +682,5 @@ fn la_selection_de_l_operateur_change_la_voiture_une_fois_prete() {
     for _ in 0..3 {
         app.update();
     }
-    assert_eq!(app.world().resource::<cf_render::CarSelection>().active, "cyber");
+    assert_eq!(app.world().resource::<cf_runtime::CarSelection>().active, "cyber");
 }

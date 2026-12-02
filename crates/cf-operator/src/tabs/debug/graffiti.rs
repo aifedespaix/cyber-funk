@@ -6,7 +6,7 @@
 //! densités livrées. L'onglet Debug n'existe qu'en Préparation.
 
 use bevy_egui::egui;
-use cf_render::{GraffitiTuning, GraffitiWords, MAX_GRAFFITI_DENSITY};
+use cf_runtime::{GraffitiTuning, GraffitiWords, MAX_GRAFFITI_DENSITY};
 
 /// Ce que le panneau garde d'un réglage demandé : densités bornées, et mot imposé seulement s'il fait partie des mots
 /// holographiques chargés (un mot inconnu n'afficherait rien). `words` absent : aucun mot imposé possible.

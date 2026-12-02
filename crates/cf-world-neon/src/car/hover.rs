@@ -24,7 +24,7 @@ use cf_render::WorldLayer;
 
 use super::materials::CarLightMaterial;
 use super::rig::{Car, CarRig, CarState, Tuck};
-use super::systems::CarControls;
+use super::settings::CarControls;
 
 /// De combien une roue basculée descend sous la caisse, m (`WHEEL_TUCK_DROP`) : elle ne touche plus la carrosserie.
 pub const TUCK_DROP_M: f32 = 0.22;

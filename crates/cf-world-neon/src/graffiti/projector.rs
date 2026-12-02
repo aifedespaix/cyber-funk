@@ -20,7 +20,7 @@ use crate::NeonWorld;
 use crate::scenery::fog_range;
 use crate::scenery::graffiti_plan::{LETTER_LIFT, Projector, ProjectorList, row_projectors};
 use crate::scenery::layout::SPACING_M;
-use cf_render::{GraffitiTuning, GraffitiWords};
+use cf_runtime::{GraffitiTuning, GraffitiWords};
 
 /// Projecteurs affichés en même temps, tous types et tailles confondus.
 pub const MAX_PROJECTORS: usize = 12;

@@ -29,7 +29,7 @@ pub fn run(app: &mut App) -> ExitCode {
     app.finish();
     app.cleanup();
 
-    let report = cf_render::check_schedules(app);
+    let report = cf_runtime::check_schedules(app);
     for failure in &report.failures {
         tracing::error!("autocontrôle : {failure}");
     }

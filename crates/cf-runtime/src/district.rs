@@ -1,7 +1,7 @@
 //! Le quartier courant, tel que l'interface le lit, et les ordres qu'elle peut donner.
 //!
 //! Les deux types vivent ici, et non dans `cf-world-neon` qui les écrit et les lit : la fenêtre opérateur
-//! (`cf-operator`) ne dépend que de `cf-render`, jamais d'un monde. Aucune logique : le monde (`cf-world-neon`,
+//! (`cf-operator`) ne dépend que du runtime et du rendu, jamais d'un monde. Aucune logique : le monde (`cf-world-neon`,
 //! module `districts`) est le seul écrivain de [`DistrictState`] et le seul lecteur de [`DistrictOrder`].
 
 use bevy::prelude::*;

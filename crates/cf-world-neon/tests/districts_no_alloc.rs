@@ -30,7 +30,8 @@ fn generate_with_districts_does_not_allocate() {
 #[test]
 fn tick_districts_does_not_allocate() {
     use cf_analysis::Section;
-    use cf_render::{DistrictGradeState, DistrictOrder, DistrictState};
+    use cf_render::DistrictGradeState;
+    use cf_runtime::{DistrictOrder, DistrictState};
     use cf_show::district::{Governor, TransitionKind};
     use cf_world_neon::districts::{DistrictDriver, DistrictInput};
 

@@ -24,7 +24,8 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy_egui::egui;
 use cf_debuglog::LogBuffer;
-use cf_render::{DiagnosticsSnapshot, DistrictState, MeasurementSession, PostFxState};
+use cf_render::{DiagnosticsSnapshot, MeasurementSession, PostFxState};
+use cf_runtime::DistrictState;
 use cf_runtime::audio::AudioFeatures;
 use cf_runtime::{CurrentShow, DebugLog, ShowSheet};
 

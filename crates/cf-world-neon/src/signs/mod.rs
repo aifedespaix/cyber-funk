@@ -27,6 +27,7 @@ pub mod atlas;
 pub mod audio;
 pub mod bake;
 pub mod debug;
+mod draw;
 pub mod flash;
 pub mod formats;
 pub mod icons;
@@ -123,7 +124,7 @@ impl Plugin for SignsPlugin {
                     bake::poll_bake.run_if(resource_exists::<bake::SignBake>),
                     debug::apply_orders
                         .before(systems::update_signs)
-                        .run_if(resource_exists::<cf_render::SignCatalog>),
+                        .run_if(resource_exists::<cf_runtime::SignCatalog>),
                     systems::update_signs
                         .after(WorldSet::Chunks)
                         .after(crate::pilot::PilotSet)

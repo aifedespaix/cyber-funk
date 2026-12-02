@@ -3,14 +3,14 @@
 //! (`camera`), l'enseigne du DJ est dans la colonne des panneaux.
 
 use bevy_egui::egui;
-use cf_render::{CarSelection, FacadeTuning};
+use cf_runtime::{CarSelection, FacadeTuning};
 use cf_show::persist::{AppSettings, CarChoice};
 
 use super::chip::{ChipClick, chip_run, draw_chip, fire, fire_alone, fit_of};
 use super::pad::draw_pad;
 use super::persist::{family_is_open, section_is_open};
 use super::{DebugState, DebugView, Gesture};
-use cf_render::ActiveEvents;
+use cf_runtime::ActiveEvents;
 
 /// Largeur du dock (px), celle de la maquette.
 pub(crate) const DOCK_WIDTH: f32 = 250.0;

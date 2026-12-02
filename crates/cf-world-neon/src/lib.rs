@@ -169,8 +169,8 @@ impl Plugin for NeonWorldPlugin {
         .init_resource::<RoutePlanner>()
         .init_resource::<graffiti::projector::ProjectorState>()
         .init_resource::<graffiti::GraffitiQuality>()
-        .init_resource::<cf_render::GraffitiTuning>()
-        .init_resource::<cf_render::GraffitiWords>()
+        .init_resource::<cf_runtime::GraffitiTuning>()
+        .init_resource::<cf_runtime::GraffitiWords>()
         .add_message::<cf_render::QualityChanged>()
         .add_systems(
             Update,
@@ -205,7 +205,7 @@ impl Plugin for NeonWorldPlugin {
             apply_graffiti_tuning
                 .in_set(cf_runtime::CfSet::Simulate)
                 .before(cf_render::WorldSet::Chunks)
-                .run_if(resource_changed::<cf_render::GraffitiTuning>),
+                .run_if(resource_changed::<cf_runtime::GraffitiTuning>),
         )
         .add_systems(
             Update,
@@ -213,13 +213,13 @@ impl Plugin for NeonWorldPlugin {
                 sandbox::apply_car_speed.run_if(resource_exists::<PilotSettings>),
                 sandbox::apply_empty
                     .before(cf_render::WorldSet::Chunks)
-                    .run_if(resource_exists_and_changed::<cf_render::DebugSandbox>),
+                    .run_if(resource_exists_and_changed::<cf_runtime::DebugSandbox>),
                 // « Avant le trafic » (sa doc) : sans cette arête, l'ordre dépendait du hasard de l'exécuteur et un rejeu
                 // lancé dans la même image pouvait être aussitôt nettoyé (test `replaying_…` instable, vu en C9).
                 sandbox::apply_clear.before(traffic::TrafficSet::Step),
             )
                 .in_set(cf_runtime::CfSet::Simulate)
-                .run_if(resource_exists::<cf_render::DebugSandbox>),
+                .run_if(resource_exists::<cf_runtime::DebugSandbox>),
         )
         .add_systems(
             Update,
@@ -273,7 +273,7 @@ fn apply_quality(
 /// `CfSet::Simulate`, avant les tronçons : les densités de graffitis réglées dans le panneau Debug (F4) re-tirent les
 /// tronçons vivants. Ne tourne que quand le réglage change (le monde n'est écrit qu'alors).
 fn apply_graffiti_tuning(
-    tuning: Res<cf_render::GraffitiTuning>,
+    tuning: Res<cf_runtime::GraffitiTuning>,
     mut world: ResMut<NeonWorld>,
     mut stream: ResMut<cf_render::ChunkStream<NeonWorld>>,
 ) {

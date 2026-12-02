@@ -6,7 +6,7 @@
 //! un agent. Les calculs de position sont des fonctions pures, testées sans interface.
 
 use bevy_egui::egui;
-use cf_render::{DebugTimeline, EventCategory, EventJournal, JournalState, ShotSpan, TimelineSpan};
+use cf_runtime::{DebugTimeline, EventCategory, EventJournal, JournalState, ShotSpan, TimelineSpan};
 
 use super::Gesture;
 use super::columns::{column_color, column_title};
@@ -305,7 +305,7 @@ fn draw_tracks(ui: &mut egui::Ui, timeline: &DebugTimeline, length: f64, playhea
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cf_render::EventOrigin;
+    use cf_runtime::EventOrigin;
 
     fn span(category: EventCategory, start_s: f64, end_s: Option<f64>) -> TimelineSpan {
         TimelineSpan {
@@ -362,7 +362,7 @@ mod tests {
 
     #[test]
     fn the_full_report_lists_refusals_with_their_reason() {
-        use cf_render::RefusalReason;
+        use cf_runtime::RefusalReason;
         let mut timeline = DebugTimeline::default();
         timeline.request(1.0, "tower");
         let mut journal = EventJournal::default();
@@ -379,13 +379,13 @@ mod tests {
 
     #[test]
     fn the_shot_under_the_pointer_is_found_on_the_camera_lane() {
-        use cf_render::ActiveEvents;
+        use cf_runtime::ActiveEvents;
         let mut timeline = DebugTimeline::default();
         timeline.track_shot(0.0, Some("chase"));
         timeline.track_shot(5.0, Some("cockpit"));
         let mut active = ActiveEvents::default();
-        active.begin(cf_render::ActiveEvent {
-            id: cf_render::ActiveId::UNSET,
+        active.begin(cf_runtime::ActiveEvent {
+            id: cf_runtime::ActiveId::UNSET,
             event_id: "x",
             label: "X".to_owned(),
             category: EventCategory::Car,

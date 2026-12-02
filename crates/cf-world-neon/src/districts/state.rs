@@ -5,7 +5,8 @@
 use bevy::prelude::Resource;
 use cf_analysis::Section;
 use cf_render::palette::MAX_WAIT;
-use cf_render::{DISTRICT_HISTORY, DistrictGradeState, DistrictOrder, DistrictPhase, DistrictState};
+use cf_render::DistrictGradeState;
+use cf_runtime::{DISTRICT_HISTORY, DistrictOrder, DistrictPhase, DistrictState};
 use cf_show::district::{
     Decision, DistrictId, Governor, GovernorSnapshot, StayReason, TRANSITION_MAX_S, TransitionKind,
 };

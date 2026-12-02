@@ -11,8 +11,10 @@ use bevy::prelude::*;
 
 use super::rig::{Car, CarPart, CarRig};
 use super::spawn::{CarAssets, spawn_car};
-use super::systems::{CarVariant, car_palette};
-use cf_render::{CarSelection, ScenePalette};
+use super::settings::CarVariant;
+use super::systems::car_palette;
+use cf_render::ScenePalette;
+use cf_runtime::CarSelection;
 
 /// La voiture que l'opérateur veut. Écrite par la fenêtre opérateur ; [`switch_car`] la met en œuvre.
 #[derive(Resource, Debug, Clone, Copy, PartialEq, Eq)]

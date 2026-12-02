@@ -6,7 +6,7 @@
 //! jusqu'à ~60 m).
 
 use bevy::math::{DVec3, Vec3};
-pub use cf_analysis::Section;
+pub use cf_runtime::audio::Section;
 use cf_show::model::CutGrid;
 
 /// Rang d'un plan dans le catalogue : plus il est rare, moins il revient.

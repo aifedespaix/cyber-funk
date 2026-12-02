@@ -8,7 +8,8 @@
 //! - « Tout nettoyer » arrête les événements du trafic, coupe la cascade en cours et vide le registre.
 
 use bevy::prelude::*;
-use cf_render::{ActiveEvents, ArmedTriggers, ChunkStream, DebugSandbox};
+use cf_render::ChunkStream;
+use cf_runtime::{ActiveEvents, ArmedTriggers, DebugSandbox};
 use cf_runtime::SceneIdle;
 
 use crate::pilot::PilotSettings;

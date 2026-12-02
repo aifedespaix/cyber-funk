@@ -3,7 +3,9 @@
     reason = "tests : un échec d'aide doit faire échouer le test bruyamment"
 )]
 
-use cf_render::{CarOption, CarSelection, DistrictOrder, DistrictState, GradeLibrary};
+use cf_render::GradeLibrary;
+
+use cf_runtime::{CarOption, CarSelection, DistrictOrder, DistrictState};
 use cf_show::district::{DistrictId, DistrictKind, StayReason, TransitionKind};
 use cf_show::persist::{AppSettings, CarChoice};
 
@@ -88,7 +90,7 @@ fn migration_des_cles() {
         collapsed_panels: vec!["debug-open:Trafic".into(), "tuning:car-follow:50".into()],
         ..AppSettings::default()
     };
-    let tuning_before = cf_render::tuning_from_entries(&settings.collapsed_panels);
+    let tuning_before = cf_runtime::tuning_from_entries(&settings.collapsed_panels);
     assert!((tuning_before.car_follow - 0.5).abs() < 1e-6);
     // Lecture : l'ancienne clé suffit.
     assert!(family_is_open(&settings, "Trafic"));
@@ -99,7 +101,7 @@ fn migration_des_cles() {
     assert!(family_is_open(&settings, "Trafic"));
     assert_eq!(settings.collapsed_panels, ["tuning:car-follow:50"]);
     assert_eq!(
-        cf_render::tuning_from_entries(&settings.collapsed_panels),
+        cf_runtime::tuning_from_entries(&settings.collapsed_panels),
         tuning_before
     );
     // Fermer une famille venue de l'ancienne clé tient : l'ancienne entrée ne la rouvre pas.
@@ -124,7 +126,7 @@ fn un_ancien_fichier_de_reglages_se_relit() {
     let settings = AppSettings::load(&path);
     assert_eq!(settings.car, CarChoice::Cyber);
     assert!(family_is_open(&settings, "Trafic"));
-    assert!((cf_render::tuning_from_entries(&settings.collapsed_panels).window_life - 0.25).abs() < 1e-6);
+    assert!((cf_runtime::tuning_from_entries(&settings.collapsed_panels).window_life - 0.25).abs() < 1e-6);
     assert!(section_is_open(&settings, Section::Car));
 }
 

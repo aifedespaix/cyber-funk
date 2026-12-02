@@ -117,7 +117,7 @@ impl Plugin for FacadePlugin {
         app.init_resource::<crate::graffiti::GraffitiQuality>()
             .init_resource::<FacadeLook>()
             .init_resource::<CarTrail>()
-            .init_resource::<cf_render::FacadeTuning>()
+            .init_resource::<cf_runtime::FacadeTuning>()
             .add_systems(
                 Update,
                 (systems::apply_tuning, trail::record_car_trail, systems::update_material)

@@ -12,7 +12,6 @@ workspace = true
 
 [dependencies]
 bevy.workspace = true
-cf-analysis.workspace = true
 cf-render.workspace = true
 cf-runtime.workspace = true
 cf-show.workspace = true
@@ -20,5 +19,8 @@ rand_core.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
+# Les tests seulement : le réalisateur lit l'audio par le monde (`CinemaWorld`, rempli depuis `WorldEnergy`) et les
+# signaux filtrés, jamais `AudioFeatures` (cliquet `cf-world-neon/tests/world_signals_contract.rs`).
+cf-analysis.workspace = true
 cf-control.workspace = true
 rand_pcg.workspace = true

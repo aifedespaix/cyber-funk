@@ -6,7 +6,8 @@
 //! l'ait dépassé.
 
 use bevy::prelude::*;
-use cf_render::{AbsolutePosition, SignAdInfo, SignCatalog, SignFormatInfo, SignGroup, SignOrder, StreamFocus};
+use cf_render::{AbsolutePosition, StreamFocus};
+use cf_runtime::{SignAdInfo, SignCatalog, SignFormatInfo, SignGroup, SignOrder};
 
 use super::ads::{AdId, AdKind, CATALOGUE, CATALOGUE_LEN, NEON_FIRST, PRODUCT_ADS, WATCH_AD};
 use super::formats::{FormatId, Look};

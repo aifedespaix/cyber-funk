@@ -10,7 +10,7 @@ use super::event::EventRegistry;
 use super::frame::TrafficFrame;
 use super::names::{EVENT_COUNT, EventName, MAX_PARALLEL, TITLE_WINDOW_S};
 use crate::pilot::rand::Rand;
-use cf_render::RefusalReason;
+use cf_runtime::RefusalReason;
 
 /// Mémoire des derniers événements tirés (`history`) : on n'en répète aucun des deux derniers.
 const HISTORY: usize = 6;

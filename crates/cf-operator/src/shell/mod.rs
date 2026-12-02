@@ -21,7 +21,8 @@ pub(crate) mod update_badge;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy_egui::{EguiContext, PrimaryEguiContext, egui};
-use cf_render::{ActiveEvents, DiagnosticsSnapshot, MeasurementSession, Settings, WorldAutomation};
+use cf_render::{DiagnosticsSnapshot, MeasurementSession, Settings};
+use cf_runtime::{ActiveEvents, WorldAutomation};
 use cf_runtime::{DebugLog, SimClock, SimControl};
 
 use cf_control::{Action, Switch};

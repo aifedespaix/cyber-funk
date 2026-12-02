@@ -3,7 +3,7 @@
 //! écrite que sur un vrai geste.
 
 use bevy_egui::egui;
-use cf_render::{RainMode, WeatherControl};
+use cf_runtime::{RainMode, WeatherControl};
 
 /// Le dessin. Rend les nouveaux réglages seulement s'ils diffèrent des actuels.
 pub(crate) fn draw(ui: &mut egui::Ui, current: WeatherControl) -> Option<WeatherControl> {

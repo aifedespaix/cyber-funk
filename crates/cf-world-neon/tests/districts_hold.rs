@@ -6,7 +6,8 @@
 #![allow(clippy::expect_used, clippy::unwrap_used, clippy::panic)]
 
 use cf_analysis::Section;
-use cf_render::{DistrictGradeState, DistrictOrder, DistrictState};
+use cf_render::DistrictGradeState;
+use cf_runtime::{DistrictOrder, DistrictState};
 use cf_show::district::{DistrictId, DistrictKind, Governor, StayReason, TransitionKind};
 use cf_world_neon::districts::{Change, DistrictDriver, DistrictInput, MUSIC_HOLD_MAX_S};
 

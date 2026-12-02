@@ -17,7 +17,7 @@ fn tous_les_systemes_de_l_operateur_s_initialisent() {
         .init_asset::<Shader>()
         .init_asset::<Image>()
         .add_plugins(OperatorPlugin);
-    let report = cf_render::check_schedules(&mut app);
+    let report = cf_runtime::check_schedules(&mut app);
     assert!(report.is_ok(), "conflits d'accès :\n{}", report.failures.join("\n"));
     assert!(report.checked > 0);
 }

@@ -17,7 +17,7 @@ use bevy::render::render_resource::{AsBindGroup, ShaderType};
 use bevy::shader::{Shader, ShaderRef};
 
 use super::rig::{Car, CarRig, CarState};
-use super::systems::CRUISE_SPEED_MPS;
+use super::settings::CRUISE_SPEED_MPS;
 use crate::RoadLook;
 
 const GLASS_SHADER: Handle<Shader> = uuid_handle!("5c9e1d73-2a84-4b60-9f17-e3a8d0b46c25");

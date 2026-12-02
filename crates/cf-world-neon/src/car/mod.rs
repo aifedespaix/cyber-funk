@@ -6,7 +6,8 @@
 //!   repère de la voiture, position des optiques (pur, sans GPU) ;
 //! - [`motion`], [`glow`], [`trail`], [`smoke`], [`paint`] : le mouvement de la caisse, la lumière, la traînée, la fumée
 //!   et la teinte de la peinture (logique pure, testable seule) ;
-//! - [`materials`], [`shapes`], [`spawn`], [`rig`], [`systems`], [`effects`] : leur mise en scène dans Bevy.
+//! - [`materials`], [`shapes`], [`spawn`], [`rig`], [`settings`], [`systems`], `lights`, [`effects`] : leur mise en scène
+//!   dans Bevy.
 //!
 //! # Branchement
 //!
@@ -30,6 +31,7 @@ pub mod glb;
 pub mod glow;
 pub mod handover_motion;
 pub mod hover;
+mod lights;
 pub mod materials;
 pub mod model;
 pub mod motion;
@@ -38,6 +40,7 @@ pub mod plate;
 pub mod rig;
 pub mod safety;
 pub mod screens;
+pub mod settings;
 pub mod shapes;
 pub mod smoke;
 pub mod spawn;
@@ -59,7 +62,7 @@ pub use materials::{CarLightMaterial, CarPaintMaterial};
 pub use model::CarModelAsset;
 pub use rig::{Car, CarRig, CarState};
 pub use switch::{ActiveCar, CarChoiceRequest, CarModels};
-pub use systems::{CarControls, CarSettings, CarVariant, ModelQuality};
+pub use settings::{CarControls, CarSettings, CarVariant, ModelQuality};
 
 /// Installe la voiture. À ajouter après les plugins de rendu de Bevy, `CorePlugin` et le monde.
 ///
@@ -108,10 +111,10 @@ impl Plugin for CarPlugin {
         .insert_resource(ActiveCar(self.variant))
         .insert_resource(CarChoiceRequest(self.variant))
         .init_resource::<CarModels>()
-        .insert_resource(cf_render::CarSelection {
+        .insert_resource(cf_runtime::CarSelection {
             options: CarVariant::ALL
                 .into_iter()
-                .map(|variant| cf_render::CarOption {
+                .map(|variant| cf_runtime::CarOption {
                     key: variant.key(),
                     label: variant.label(),
                     ready: false,
@@ -174,8 +177,8 @@ impl Plugin for CarPlugin {
                     crate::rider::driver::animate_driver,
                     systems::advance_look,
                     glass::update_glass,
-                    systems::apply_model_lights,
-                    systems::apply_rig_lights,
+                    lights::apply_model_lights,
+                    lights::apply_rig_lights,
                 )
                     .chain()
                     .in_set(CfSet::Simulate)

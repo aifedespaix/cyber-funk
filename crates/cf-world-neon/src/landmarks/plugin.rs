@@ -17,7 +17,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use bevy::asset::Assets;
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{SceneMood, ScenePalette, WarmupAppExt, WorldEventAppExt};
+use cf_render::{SceneMood, ScenePalette, WarmupAppExt};
+use cf_runtime::WorldEventAppExt;
 use cf_runtime::{CfSet, ShowRuntime};
 
 use super::adapter::StageLandmark;

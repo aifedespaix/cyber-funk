@@ -4,7 +4,7 @@
 //! montre. Le `match` des libellés est exhaustif : un immeuble ajouté sans libellé ne compile pas.
 
 use bevy::prelude::*;
-use cf_render::{EventCategory, WorldEvent};
+use cf_runtime::{EventCategory, WorldEvent};
 use cf_runtime::ShowRuntime;
 
 use super::landmark::LandmarkKind;

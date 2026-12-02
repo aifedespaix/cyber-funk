@@ -33,10 +33,8 @@ use bevy::time::TimeUpdateStrategy;
 use bevy::window::WindowFocused;
 use cf_analysis::Section;
 use cf_control::{Action, TimedAction, TriggerId};
-use cf_render::{
-    AbsolutePosition, ActiveEvents, ActiveEventsPlugin, CullingPlugin, DistrictState, EventCategory, EventOrigin,
-    PalettePlugin, StreamFocus, WorldAutomation, WorldPlugin,
-};
+use cf_render::{AbsolutePosition, CullingPlugin, PalettePlugin, StreamFocus, WorldPlugin};
+use cf_runtime::{ActiveEvents, ActiveEventsPlugin, DistrictState, EventCategory, EventOrigin, WorldAutomation};
 use cf_runtime::{
     AudioFeatures, ControlAction, ControllerLibrary, ControlsConfig, ControlsPlugin, CorePlugin, CurrentShow,
     MidiChoice, SheetSlot, ShowPlugin, ShowSheet,
@@ -287,16 +285,16 @@ fn refused_trigger_is_not_listed_as_active() {
         journal(&app),
         [(
             "chase".to_owned(),
-            cf_render::JournalState::Refused(cf_render::RefusalReason::NotBuildable)
+            cf_runtime::JournalState::Refused(cf_runtime::RefusalReason::NotBuildable)
         )],
         "le refus doit être dit, pas avalé"
     );
 }
 
 /// Les lignes du journal : identifiant et état.
-fn journal(app: &App) -> Vec<(String, cf_render::JournalState)> {
+fn journal(app: &App) -> Vec<(String, cf_runtime::JournalState)> {
     app.world()
-        .resource::<cf_render::EventJournal>()
+        .resource::<cf_runtime::EventJournal>()
         .iter()
         .map(|e| (e.event_id.clone(), e.state))
         .collect()
@@ -349,8 +347,8 @@ fn a_forced_structure_is_refused_with_its_reason_while_another_holds_the_road() 
     let tower = journal(&app).into_iter().find(|(id, _)| id == "tower");
     assert_eq!(
         tower.map(|(_, state)| state),
-        Some(cf_render::JournalState::Refused(
-            cf_render::RefusalReason::StructureBusy
+        Some(cf_runtime::JournalState::Refused(
+            cf_runtime::RefusalReason::StructureBusy
         )),
         "{:?}",
         journal(&app)
@@ -365,7 +363,7 @@ fn a_started_trigger_is_journaled_as_started() {
     }
     trigger(&mut app, "chase");
     until(&mut app, 5, 5.0, |app| !listed(app).is_empty()).expect("la poursuite ne part pas");
-    assert_eq!(journal(&app), [("chase".to_owned(), cf_render::JournalState::Started)]);
+    assert_eq!(journal(&app), [("chase".to_owned(), cf_runtime::JournalState::Started)]);
 }
 
 #[test]
@@ -382,7 +380,7 @@ fn a_trigger_nobody_recognises_ends_up_unclaimed() {
         journal(&app),
         [(
             "n-importe-quoi".to_owned(),
-            cf_render::JournalState::Refused(cf_render::RefusalReason::Unclaimed)
+            cf_runtime::JournalState::Refused(cf_runtime::RefusalReason::Unclaimed)
         )]
     );
 }
@@ -403,7 +401,7 @@ fn clearing_ends_every_running_event_at_once() {
     trigger(&mut app, "storm");
     let seen = until(&mut app, 5, 6.0, |app| listed(app).len() == 2).expect("les deux événements ne partent pas");
     app.world_mut()
-        .resource_mut::<cf_render::DebugSandbox>()
+        .resource_mut::<cf_runtime::DebugSandbox>()
         .request_clear();
     for i in seen + 1..seen + 4 {
         frame(&mut app, i);
@@ -427,11 +425,11 @@ fn requests_made_during_a_pause_are_armed_then_all_start_on_resume() {
         frame(&mut app, i);
     }
     assert!(listed(&app).is_empty(), "rien ne part pendant la pause");
-    assert_eq!(app.world().resource::<cf_render::ArmedTriggers>().len(), 2);
+    assert_eq!(app.world().resource::<cf_runtime::ArmedTriggers>().len(), 2);
     assert!(
         journal(&app)
             .iter()
-            .all(|(_, state)| *state == cf_render::JournalState::Armed),
+            .all(|(_, state)| *state == cf_runtime::JournalState::Armed),
         "{:?}",
         journal(&app)
     );
@@ -445,7 +443,7 @@ fn requests_made_during_a_pause_are_armed_then_all_start_on_resume() {
     assert!(
         lines
             .iter()
-            .all(|(_, state)| *state == cf_render::JournalState::Started),
+            .all(|(_, state)| *state == cf_runtime::JournalState::Started),
         "{lines:?}"
     );
 }
@@ -453,11 +451,11 @@ fn requests_made_during_a_pause_are_armed_then_all_start_on_resume() {
 #[test]
 fn the_sandbox_speed_becomes_the_pilot_pace() {
     let mut app = App::new();
-    app.init_resource::<cf_render::DebugSandbox>()
+    app.init_resource::<cf_runtime::DebugSandbox>()
         .init_resource::<PilotSettings>()
         .add_systems(Update, crate::sandbox::apply_car_speed);
     app.world_mut()
-        .resource_mut::<cf_render::DebugSandbox>()
+        .resource_mut::<cf_runtime::DebugSandbox>()
         .set_car_speed(0.3);
     app.update();
     assert!((app.world().resource::<PilotSettings>().speed_scale - 0.3).abs() < 1e-6);
@@ -470,7 +468,7 @@ fn only_chase_in_suburb(app: &mut App) {
         .filter(|name| *name != EventName::Chase)
         .map(|name| format!("\"{}\": [\"neon\"]", name.as_str()))
         .collect();
-    let (table, problems) = cf_render::DistrictAffinity::from_ron(&format!("(events: {{{}}})", entries.join(",")));
+    let (table, problems) = cf_runtime::DistrictAffinity::from_ron(&format!("(events: {{{}}})", entries.join(",")));
     assert!(problems.is_empty(), "{problems:?}");
     app.insert_resource(table);
     app.insert_resource(DistrictState {
@@ -520,7 +518,7 @@ fn the_timeline_records_real_events_from_second_zero_and_closes_them() {
     // La timeline suit le registre avec une image de retard (il est publié après elle dans l'image).
     frame(&mut app, seen + 1);
     {
-        let timeline = app.world().resource::<cf_render::DebugTimeline>();
+        let timeline = app.world().resource::<cf_runtime::DebugTimeline>();
         assert_eq!(timeline.spans().len(), 1);
         assert!(
             timeline.spans()[0].start_s < 1.0,
@@ -532,7 +530,7 @@ fn the_timeline_records_real_events_from_second_zero_and_closes_them() {
     }
     let ended = until(&mut app, seen + 2, 240.0, |app| listed(app).is_empty()).expect("la poursuite ne finit pas");
     frame(&mut app, ended + 1);
-    let timeline = app.world().resource::<cf_render::DebugTimeline>();
+    let timeline = app.world().resource::<cf_runtime::DebugTimeline>();
     assert!(
         timeline.spans()[0].end_s.is_some_and(|end| end > 1.0),
         "fermée à sa fin"
@@ -554,17 +552,17 @@ fn replaying_the_recorded_requests_restarts_the_same_events() {
     }
     trigger(&mut app, "chase");
     let seen = until(&mut app, 5, 5.0, |app| !listed(app).is_empty()).expect("la poursuite ne part pas");
-    let requests = app.world().resource::<cf_render::DebugTimeline>().requests().to_vec();
+    let requests = app.world().resource::<cf_runtime::DebugTimeline>().requests().to_vec();
     assert_eq!(requests.len(), 1);
 
     // Ce que fait le geste « Rejouer » : nettoyer, remettre la timeline à zéro, lancer le rejeu.
     let now = app.world().resource::<cf_runtime::SimClock>().sim_s();
     app.world_mut()
-        .resource_mut::<cf_render::DebugSandbox>()
+        .resource_mut::<cf_runtime::DebugSandbox>()
         .request_clear();
-    app.world_mut().resource_mut::<cf_render::DebugTimeline>().reset();
+    app.world_mut().resource_mut::<cf_runtime::DebugTimeline>().reset();
     app.world_mut()
-        .resource_mut::<cf_render::TimelineReplay>()
+        .resource_mut::<cf_runtime::TimelineReplay>()
         .start(now, &requests);
     for i in seen + 1..seen + 3 {
         frame(&mut app, i);
@@ -572,10 +570,10 @@ fn replaying_the_recorded_requests_restarts_the_same_events() {
     until(&mut app, seen + 3, 5.0, |app| !listed(app).is_empty()).expect("le rejeu ne relance pas la poursuite");
     assert_eq!(listed(&app)[0].0, "chase");
     assert!(
-        !app.world().resource::<cf_render::TimelineReplay>().running(),
+        !app.world().resource::<cf_runtime::TimelineReplay>().running(),
         "rejeu fini"
     );
-    let timeline = app.world().resource::<cf_render::DebugTimeline>();
+    let timeline = app.world().resource::<cf_runtime::DebugTimeline>();
     assert_eq!(
         timeline.requests().len(),
         1,

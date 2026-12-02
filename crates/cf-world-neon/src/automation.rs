@@ -17,9 +17,7 @@
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
-use cf_render::{
-    ActiveEvent, ActiveEvents, ActiveId, EventCategory, EventJournal, EventOrigin, RefusalReason, WorldAutomation,
-};
+use cf_runtime::{ActiveEvent, ActiveEvents, ActiveId, EventCategory, EventJournal, EventOrigin, RefusalReason, WorldAutomation};
 use cf_runtime::SimClock;
 
 /// Les directeurs qui lancent des événements d'eux-mêmes et lisent [`WorldAutomation`]. Un directeur ajouté ici doit

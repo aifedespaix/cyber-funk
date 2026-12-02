@@ -27,7 +27,7 @@
 use bevy::prelude::*;
 
 use super::rig::{Car, CarState};
-use super::systems::CarControls;
+use super::settings::CarControls;
 
 /// Échelle plancher : assez petite pour disparaître (moins d'un millième de pixel), assez grande pour que la voiture
 /// reste dessinée et ses pipelines chauds.

@@ -9,7 +9,7 @@
 use std::collections::BTreeSet;
 
 use bevy_egui::egui::Color32;
-use cf_render::{EventCategory, WorldEvent, WorldEventCatalog};
+use cf_runtime::{EventCategory, WorldEvent, WorldEventCatalog};
 
 /// Les colonnes, de gauche à droite.
 pub(crate) const COLUMNS: [EventCategory; 4] = EventCategory::ALL;

@@ -7,7 +7,7 @@
 
 use bevy_egui::egui;
 use cf_control::{Action, TriggerId};
-use cf_render::{ActiveEvents, DistrictAffinity, WorldEvent};
+use cf_runtime::{ActiveEvents, DistrictAffinity, WorldEvent};
 use cf_show::district::{DistrictKind, DistrictSet};
 
 use super::columns::runs_as;

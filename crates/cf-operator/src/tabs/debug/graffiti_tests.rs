@@ -2,7 +2,7 @@
 //! chargé, les densités sont bornées, et la section n'existe qu'en Préparation.
 
 use bevy_egui::egui;
-use cf_render::{GraffitiTuning, GraffitiWords, MAX_GRAFFITI_DENSITY};
+use cf_runtime::{GraffitiTuning, GraffitiWords, MAX_GRAFFITI_DENSITY};
 
 use super::graffiti::{committed, draw, sanitize};
 use super::{Section, section_key_is_unique};
