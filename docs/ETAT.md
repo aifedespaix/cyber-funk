@@ -26,7 +26,8 @@ Où vit chaque état :
 | 6 | Contenu sous le verrou (accent borné, sortie audio cadencée, bilan) | ✅ partiel 46e92b3, c811abc | `glow.rs`, `cf_audio::PacedOutput`, `flash.summary` |
 | 6b | Contenu en champ proche (façades proches, caméra, flou, gouttes) | ⬜ **décision du propriétaire** | banc : point 10 de `PANNES.md` |
 | 7 | Hygiène (répétition qui se ferme, seuils d'images lentes, une source d'état, racine, README, disque) | ✅ a25be75, 572c18a | `cyber-funk/src/rehearse/script.rs`, `cf_debuglog::frame` |
-| 8 | Découpage de `cf-render` (runtime / rendu) et contrat monde ↔ signaux | ✅ ce commit | `crates/cf-runtime`, `cf_runtime::feedback`, `cf_runtime::audio::world`, `cf-world-neon/tests/world_signals_contract.rs` |
+| 8 | Découpage de `cf-render` (runtime / rendu) et contrat monde ↔ signaux | ✅ 4e4b577, 1d8c527 | `crates/cf-runtime`, `cf_runtime::feedback`, `cf_runtime::audio::world`, `cf-world-neon/tests/world_signals_contract.rs` |
+| 9 | Fin du découpage (état du monde dans le runtime, contrat étendu à `cf-cinema`) et dette de taille soldée | ✅ ce commit | `cf-runtime/src/{active_events,timeline,district,…}.rs`, `cyber-funk/tests/file_size_contract.rs` |
 
 Mesure de référence de l'étape 6 (répétition `demo.ron`, 1280 × 720) : plafond engagé 93 % du temps, 1,81 flash/s hors
 drop. Cible : < 5 % et ≤ 1 flash/s. Cause dominante : défilement des façades proches, puis gouttes sur l'objectif.
@@ -54,9 +55,41 @@ un changement de contenu : le monde lit les mêmes valeurs qu'avant. L'étape 6b
   et celle d'après aussi (code 0 dans les quatre cas).
 - Au passage : l'`AssetPlugin` suit `--assets-dir` (police des titres trouvée quand on lance le binaire directement) ;
   la répétition attend sa dernière capture avant de fermer (plus de « closed channel » au journal).
-- Dette connue, antérieure à l'étape : des fichiers de production de plus de 400 lignes subsistent hors des crates
-  découpés (`cf-world-neon` : `car/systems.rs`, `signs/systems.rs`, `traffic/systems.rs`, `traffic/director.rs`… ;
-  `cf-show/src/density.rs`). Aucun fichier créé ou découpé par l'étape ne dépasse 400 lignes de production.
+- Dette de taille laissée par l'étape : soldée à l'étape 9.
+
+### Étape 9 : ce qui a été fait
+
+- **État partagé du monde dans `cf-runtime`** : les 16 modules restés dans `cf-render` sans lien avec la scène ni le GPU
+  y passent tels quels (registre et journal des événements, catalogue, timeline, quartiers et affinités, conduite
+  manuelle, automatismes, météo, choix de la voiture, réglages de façade et de graffitis, catalogue des panneaux, bac à
+  sable, écrans, autocontrôle des ordonnancements) ; 76 fichiers consommateurs repointés sur `cf_runtime::…`. Seule
+  attache au rendu : la timeline s'ordonnait après `WorldSet::Chunks` ; elle se range désormais dans
+  `cf_runtime::TimelineSet`, que `WorldCorePlugin` place après les tronçons. `cf-render` ne garde que ce qui dessine.
+- **Contrat monde ↔ signaux étendu à `cf-cinema`** : le réalisateur ne lisait déjà plus `AudioFeatures` en production
+  (son audio arrive par `CinemaWorld`, rempli par le monde depuis `WorldEnergy`, et par `FilteredSignals`) ; restait la
+  dépendance à `cf-analysis` pour `Section`, désormais prise de `cf_runtime::audio`. `cf-analysis` n'est plus qu'une
+  dépendance de développement de `cf-cinema`. Le cliquet `world_signals_contract.rs` couvre les deux crates (liste
+  vide) et vérifie que `cf-cinema` ne dépend pas de `cf-analysis`.
+- **Dette de taille soldée** : 12 fichiers de production au-dessus de 400 lignes découpés (modules enfants qui gardent
+  l'accès aux champs privés, ou frères) : `car/systems.rs` → `settings`, `systems`, `lights` ; `drone_tour` → `plan`,
+  `aim` ; `traffic/director.rs` → `access`, `pick` ; `traffic/systems.rs` → `publish` ; `signs/systems.rs` → `draw` ;
+  `signs/ads.rs` → `catalogue` (données) ; `signs/road.rs` → `query` ; `pilot/drive.rs` → `moves` ;
+  `flight/machine.rs` → `motion` ; `cf-show` `density.rs` → `tuning`, `limiter/budget.rs` → `report` ;
+  `cf-debuglog` `recorder.rs` → `line`, `threads`. Aucun changement de logique.
+- **Cliquet de taille** `crates/cyber-funk/tests/file_size_contract.rs` (liste `file_size_allowlist.txt`, vide, données
+  seulement) : compte jusqu'au premier `#[cfg(test)] mod x {` en tête de ligne. Une déclaration `#[cfg(test)] mod x;`
+  ne coupe plus le compte, ni dans ce cliquet ni dans `glow_contract.rs` et `world_signals_contract.rs` (elle aurait
+  caché le code qui la suit ; aucune victime trouvée). L'entrée de `glow_allowlist.txt` pour le flash du trafic suit
+  la lecture vers `traffic/publish.rs`.
+- **Rejeu** : session enregistrée par l'ancien binaire (répétition, 25 s, 1 drop : les deux autres sont arrivés après la
+  fin) → `--replay` identique avec les deux binaires, `--replay-render` identique (505/505 images) deux fois avec
+  chacun. Session enregistrée par le nouveau binaire (3 drops) → `--replay` identique avec les deux, `--replay-render`
+  de l'ancien binaire : RR_OLDNEW.
+- **Bruit du verrou** (même entrée, `--replay-render`, bilan `flash.summary`) : ancien binaire 85,1 % plafonné et
+  1,72 flash/s hors drop, puis 91,2 % et 1,64 ; nouveau 95,7 % et 1,81, puis 89,6 % et 1,68. L'écart entre deux
+  exécutions du même binaire (6 points, 0,08 flash/s) couvre celui entre binaires : pas de changement de contenu, comme
+  attendu d'un découpage sans logique nouvelle. Répétition du nouveau binaire (3 drops) : 82,7 % plafonné,
+  1,71 flash/s hors drop ; fermeture propre (code 0), `dbg.py crash` « fermeture propre », 51 captures non noires.
 
 ## Tâches J ouvertes (état réel)
 
