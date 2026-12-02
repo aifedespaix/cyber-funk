@@ -1,17 +1,11 @@
 //! La mise en forme d'une ligne du journal (`seq`, horloges, niveau, phase, nom, référence, libellé, détails) et
 //! son envoi au fil d'écriture, sans jamais bloquer l'appelant.
 
-use std::fs::{self, File};
-use std::io::Write as _;
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::thread::{self, JoinHandle};
-use std::time::{Duration, Instant};
-use crossbeam_channel::{Receiver, Sender};
+use super::{Level, Msg, Phase, Recorder};
+use crate::buffer::LogLine;
+use crate::time::{epoch_ms, iso_utc};
 use serde_json::{Map, Value, json};
-use crate::buffer::{LogBuffer, LogLine};
-use crate::time::{compact_utc, epoch_ms, iso_utc};
+use std::sync::atomic::Ordering;
 
 impl Recorder {
     #[allow(clippy::too_many_arguments)] // Les champs d'une ligne du journal, rassemblés en un seul endroit.

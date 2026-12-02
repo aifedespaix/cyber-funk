@@ -22,8 +22,8 @@ mod systems;
 
 use bevy::prelude::*;
 use cf_render::WorldSet;
-use cf_runtime::{DistrictAffinity, EventCategory, WorldEvent, WorldEventAppExt};
 use cf_runtime::CfSet;
+use cf_runtime::{DistrictAffinity, EventCategory, WorldEvent, WorldEventAppExt};
 use cf_show::district::DistrictKind;
 
 pub use cf_runtime::{DistrictOrder, DistrictState};

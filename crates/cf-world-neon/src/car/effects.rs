@@ -13,8 +13,8 @@ use cf_render::{AbsolutePosition, CameraPose, FloatingOrigin, WorldLayer};
 
 use super::materials::{CarLightMaterial, LightKind};
 use super::rig::{Car, CarRig, CarState};
-use super::smoke::{self, DriveFeel, Smoke};
 use super::settings::{CRUISE_SPEED_MPS, CarControls, CarSettings};
+use super::smoke::{self, DriveFeel, Smoke};
 use super::trail::{self, Trail};
 
 /// Hauteur de l'arrière de la voiture où part la traînée, m (`rear.set(carX, 0.5 + altitude, …)`).

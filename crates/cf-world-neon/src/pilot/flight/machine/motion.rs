@@ -1,8 +1,9 @@
 //! Le mouvement continu du vol à chaque image : ressort vers l'altitude de l'étage, esquives latérales, figures.
 
-use super::super::obstacles::{CLEARANCE, Dodge, DodgeSide, overlaps, resolve_dodge};
-use super::super::types::{FlightEnv, FlightEvents, FlightFrame, FlightPhase, Refusal, TrickKind};
-use crate::route::{FLOOR_COUNT, floor_altitude};
+use super::super::obstacles::{Dodge, resolve_dodge};
+use super::super::types::{FlightEnv, FlightPhase, TrickKind};
+use super::{CLIMB_AT, Flight, TRICK_COOLDOWN, smoother};
+use crate::route::floor_altitude;
 
 impl Flight {
     /// Ressort amorti vers l'altitude de l'étage : on ne monte qu'une fois les roues presque repliées.

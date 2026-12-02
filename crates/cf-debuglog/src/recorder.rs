@@ -1,29 +1,29 @@
 //! L'enregistreur : file de messages, thread d'écriture, watchdog de gel, hook de panique.
 
 use std::fs::{self, File};
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use crossbeam_channel::{Receiver, Sender};
+use crossbeam_channel::Sender;
 use serde_json::{Map, Value, json};
 
-use crate::buffer::{LogBuffer, LogLine};
+use crate::buffer::LogBuffer;
 use crate::time::{compact_utc, epoch_ms, iso_utc};
 
 mod line;
 
 mod threads;
+use threads::{prune_old_sessions, write_json, write_loop};
 
 /// Nombre de sessions conservées sur le disque (les plus anciennes sont supprimées au démarrage).
-const KEEP_SESSIONS: usize = 20;
+pub(super) const KEEP_SESSIONS: usize = 20;
 /// Pas du watchdog (ms).
-const WATCHDOG_TICK_MS: u64 = 250;
+pub(super) const WATCHDOG_TICK_MS: u64 = 250;
 /// Longueur maximale d'une trace de panique écrite dans le journal (octets).
-const MAX_BACKTRACE: usize = 8_000;
+pub(super) const MAX_BACKTRACE: usize = 8_000;
 /// Code de sortie d'un processus abandonné par le watchdog sur un gel prolongé. Le superviseur du binaire le lit
 /// comme « gel » et relance l'application. Valeur de `EX_TEMPFAIL` (sysexits) : panne temporaire, réessayer.
 pub const STALL_EXIT_CODE: i32 = 75;
@@ -115,7 +115,7 @@ impl Default for StartOptions {
     }
 }
 
-enum Msg {
+pub(super) enum Msg {
     Line(String),
     Heartbeat(String),
     Flush(Sender<()>),
@@ -334,7 +334,6 @@ impl Recorder {
             let _ = ack_rx.recv_timeout(max);
         }
     }
-
 }
 
 impl Drop for Guard {

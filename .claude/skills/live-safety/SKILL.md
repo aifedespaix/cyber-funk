@@ -70,10 +70,10 @@ descente (cause dominante des flashs mesurés à l'étape 6 : état et mesures d
   danse du pilote), aux **seuils** (pas de changement de LOD pendant un kick) et aux **déclencheurs** d'effets reliés au
   budget de flashs. Liste fermée, raison par ligne : `cf-render/tests/glow_allowlist.txt` (cliquet `glow_contract.rs` :
   un fichier qui lit l'impulsion brute sans y figurer fait échouer les tests).
-- **Le monde ne lit jamais `AudioFeatures`** : l'énergie (bandes, volume, intensité, section, tempo, timbre, temps
+- **Le monde (et le réalisateur) ne lit jamais `AudioFeatures`** : l'énergie (bandes, volume, intensité, section, tempo, timbre, temps
   audio) passe par `WorldAudio` / `WorldEnergy`, le rythme et les accents par `FilteredSignals` (contrat documenté dans
-  `cf-runtime/src/audio/world.rs`). Cliquet : `cf-world-neon/tests/world_signals_contract.rs` (liste
-  `world_signals_allowlist.txt`, vide, ne fait que rétrécir). Un champ d'analyse de plus pour le monde s'ajoute à
+  `cf-runtime/src/audio/world.rs`). Cliquet : `cf-world-neon/tests/world_signals_contract.rs` (couvre
+  `cf-world-neon` et `cf-cinema` ; liste `world_signals_allowlist.txt`, vide, ne fait que rétrécir). Un champ d'analyse de plus pour le monde s'ajoute à
   `WorldEnergy`, documenté.
 - **Un flash franc** (enseigne, faisceau, repère, trafic, flash du show) passe par un effet relié au budget
   (`FlashLimiter::link`) : compté, espacé, refusé au besoin.

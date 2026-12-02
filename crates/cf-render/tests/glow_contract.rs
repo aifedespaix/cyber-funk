@@ -21,12 +21,27 @@ use std::path::{Path, PathBuf};
 /// Les façons de lire l'impulsion brute.
 const RAW: [&str; 3] = [".kick_pulse()", "::kick_pulse", "kick_wave.pulse("];
 
-/// Le code d'un fichier : commentaires retirés, coupé avant le premier module de tests.
+/// Le code d'un fichier : commentaires retirés, coupé avant le premier module de tests **en ligne** (`#[cfg(test)]` en
+/// tête de ligne suivi de `mod x {`). Une déclaration `#[cfg(test)] mod x;` ne coupe pas : placée en tête, elle
+/// cacherait le code qui suit.
 fn production_code(source: &str) -> String {
+    let lines: Vec<&str> = source.lines().collect();
     let mut out = String::new();
-    for line in source.lines() {
-        if line.trim_start().starts_with("#[cfg(test)]") {
-            break;
+    for (i, line) in lines.iter().enumerate() {
+        if let Some(rest) = line.strip_prefix("#[cfg(test)]") {
+            let item = Some(rest.trim())
+                .filter(|r| !r.is_empty())
+                .or_else(|| {
+                    lines[i + 1..]
+                        .iter()
+                        .map(|l| l.trim())
+                        .find(|l| !l.is_empty() && !l.starts_with("#[") && !l.starts_with("//"))
+                })
+                .unwrap_or("");
+            let item = item.strip_prefix("pub(crate) ").unwrap_or(item);
+            if item.starts_with("mod ") && item.contains('{') {
+                break;
+            }
         }
         out.push_str(line.split("//").next().unwrap_or(""));
         out.push('\n');
@@ -108,4 +123,15 @@ fn la_lumiere_ne_lit_jamais_l_impulsion_brute_du_kick() {
         "entrées de glow_allowlist.txt qui ne lisent plus l'impulsion brute : les retirer :\n{}",
         stale.join("\n")
     );
+}
+
+#[test]
+fn le_detecteur_ne_s_arrete_qu_au_module_de_tests_en_ligne() {
+    assert!(reads_raw_pulse(
+        "#[cfg(test)]\nmod tests;\nfn f(s: &S) { s.kick_pulse(); }"
+    ));
+    assert!(!reads_raw_pulse(
+        "fn f() {}\n#[cfg(test)]\nmod tests {\n    fn t(s: &S) { s.kick_pulse(); }\n}"
+    ));
+    assert!(!reads_raw_pulse("// s.kick_pulse()\nfn f() {}"));
 }

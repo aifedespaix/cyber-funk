@@ -8,7 +8,7 @@
 //! Ce module décide (qui est où, quand un panneau apparaît, s'efface, bugue) ; `systems` pose les entités et le matériau
 //! d'après ses unités. La peinture n'est plus à refaire : les textures sont cuites (`atlas`).
 
-use bevy::math::{DVec3, Vec3};
+use bevy::math::DVec3;
 
 use super::ads::{AdId, CAR_FRONT_AD, CAR_SIDE_AD, NEON_COUNT, NEON_FIRST, WATCH_AD};
 use super::formats::{FormatId, Layout, Look, MAX_BEHIND, MAX_RANGE, Mount, format_at};
@@ -17,9 +17,7 @@ mod life;
 mod types;
 
 use super::show_signs::{LiveAd, LiveRole, SignShow, live_ad, live_allowed, slogan_index};
-use super::structure::ROPE;
 use super::ticker::Ticker;
-use crate::pilot::flight::Obstruction;
 use crate::rng::hash;
 pub use types::{CamShot, Display, RoadFrame, SignAd, SignRoad, SignState, Unit};
 
@@ -313,7 +311,6 @@ impl SignRoad {
             state.live = true;
         }
     }
-
 }
 
 impl Unit {

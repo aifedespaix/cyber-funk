@@ -6,8 +6,8 @@
 //! fixe, tampons réutilisés ; le tableau des créneaux ne change de taille qu'avec la feuille de conduite).
 
 use bevy::prelude::*;
-use cf_runtime::{ActiveEvents, ActiveId, EventCategory};
 use cf_runtime::audio::AudioFeatures;
+use cf_runtime::{ActiveEvents, ActiveId, EventCategory};
 use cf_runtime::{CurrentShow, ShowSheet};
 
 /// Période d'échantillonnage de l'énergie, en secondes : 4 points par seconde suffisent à une courbe de 60 s.

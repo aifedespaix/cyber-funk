@@ -1,31 +1,31 @@
 //! Les lumières de la voiture dans Bevy : néons, émissifs, halos et flaques, logo, peinture. Appliquent ce que
 //! [`super::systems::advance_look`] a décidé pour l'image (`CarState::look`).
 
-use bevy::asset::{Assets, Handle};
-use bevy::color::{LinearRgba, Mix};
-use bevy::light::{PointLight, SpotLight};
-use bevy::math::{DVec3, Quat, Vec3, Vec4};
-use bevy::pbr::StandardMaterial;
-use bevy::prelude::*;
-use bevy::tasks::{AsyncComputeTaskPool, Task, futures_lite::future};
-use cf_render::warmup::StepId;
-use cf_render::{AbsolutePosition, LoadTracker, SceneColor, ScenePalette};
-use cf_runtime::CurrentShowFx;
-use cf_runtime::audio::FilteredSignals;
-use super::effects;
-use super::glb::CarModelError;
-use super::glow::{
-    CarPalette, HEADLIGHT_LEVEL, HIGH_BEAMS_LEVEL, HIGH_BEAMS_RATIO, LightInputs, LightLevels, NEON_INTENSITY, Tinted,
-};
+use super::glow::{LightLevels, NEON_INTENSITY, Tinted};
 use super::materials::{CarLightMaterial, CarPaintMaterial};
-use super::model::{CarModelAsset, NEON_GRAD_COUNT, Side};
-use super::motion::{MotionInput, MotionPose};
+use super::model::{NEON_GRAD_COUNT, Side};
 use super::paint::paint_scales;
 use super::rig::{Car, CarRig, CarState, Emissive, Look};
-use super::spawn::{CarAssets, spawn_car};
-use super::switch::{ActiveCar, CarModels};
-use crate::RoadLook;
-use crate::chase::Runner;
+use super::settings::CarControls;
+use bevy::asset::{Assets, Handle};
+use bevy::color::LinearRgba;
+use bevy::light::{PointLight, SpotLight};
+use bevy::math::{Quat, Vec3, Vec4};
+use bevy::pbr::StandardMaterial;
+use bevy::prelude::*;
+
+fn set_if_different<A: Asset>(
+    assets: &mut Assets<A>,
+    handle: &Handle<A>,
+    differs: impl Fn(&A) -> bool,
+    set: impl FnOnce(&mut A),
+) {
+    if assets.get(handle).is_some_and(differs)
+        && let Some(mut asset) = assets.get_mut(handle)
+    {
+        set(&mut asset);
+    }
+}
 
 /// Vitesse du ventilateur de toit, rad/s (~1 tour par seconde).
 const FAN_RATE_RAD_S: f32 = 6.0;
@@ -87,9 +87,8 @@ fn glow_material(
     }
 }
 
-/// `CfSet::Simulate` : décide de la lumière de l'image (teinte du moment, clignotant, logo, niveaux des optiques) et la
-/// range dans [`CarState::look`] ; écrit aussi la lueur et le freinage que lit la route (`RoadLook`).
-
+/// `CfSet::Simulate` : applique la lumière de l'image aux matériaux du modèle : néons, optiques, clignotants, logo
+/// arrière, peinture.
 pub(super) fn apply_model_lights(
     time: Res<Time>,
     controls: Res<CarControls>,

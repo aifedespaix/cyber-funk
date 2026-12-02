@@ -1,15 +1,11 @@
 //! Ce que la route des panneaux répond au reste du monde : panneaux lisibles (réalisateur, regards du pilote) et
 //! obstacles pour le vol.
 
-use bevy::math::{DVec3, Vec3};
-use super::super::ads::{AdId, CAR_FRONT_AD, CAR_SIDE_AD, NEON_COUNT, NEON_FIRST, WATCH_AD};
-use super::super::formats::{FormatId, Layout, Look, MAX_BEHIND, MAX_RANGE, Mount, format_at};
-use super::super::show_signs::{LiveAd, LiveRole, SignShow, live_ad, live_allowed, slogan_index};
+use super::super::formats::Mount;
 use super::super::structure::ROPE;
-use super::super::ticker::Ticker;
+use super::SignRoad;
 use crate::pilot::flight::Obstruction;
-use crate::rng::hash;
-pub use types::{CamShot, Display, RoadFrame, SignAd, SignRoad, SignState, Unit};
+use bevy::math::{DVec3, Vec3};
 
 impl SignRoad {
     /// Les panneaux visibles et assez opaques pour être lus : (identifiant, centre de la face, direction de la face

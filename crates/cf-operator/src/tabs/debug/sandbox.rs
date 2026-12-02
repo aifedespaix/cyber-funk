@@ -12,8 +12,8 @@
 
 use bevy::prelude::{DetectChangesMut, ResMut};
 use bevy_egui::egui;
-use cf_runtime::{DebugSandbox, DebugTimeline, SPEED_PRESETS, TimelineReplay, WorldAutomation};
 use cf_runtime::SimControl;
+use cf_runtime::{DebugSandbox, DebugTimeline, SPEED_PRESETS, TimelineReplay, WorldAutomation};
 
 use super::Gesture;
 

@@ -40,7 +40,8 @@ Documents de référence :
 10. **Avant chaque commit** : `cargo fmt --all`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`,
     `cargo nextest run --workspace` (ou `cargo test --workspace`). Tout doit être vert. On ne passe pas à la tâche
     suivante avec un avertissement ouvert.
-11. **Fichiers de plus de 400 lignes** : à découper en modules (hors données générées et tests).
+11. **Fichiers de plus de 400 lignes** : à découper en modules (hors données générées et tests). Cliquet
+    `crates/cyber-funk/tests/file_size_contract.rs` (compté jusqu'au premier `#[cfg(test)] mod x {`, liste vide).
 12. **Pas de secret** (clé, token) dans le code ou les fichiers de show.
 
 ---
@@ -59,7 +60,8 @@ cyber-funk/
 │   ├── cf-debuglog/            journal de session JSONL, battement de cœur, watchdog   (sans Bevy)
 │   ├── cf-runtime/             plugin Bevy sans rendu : ordre de l'image (CfSet), chef du spectacle, séquence,
 │   │                           sauvegarde, enregistrement/rejeu, journal, santé, budget de flashs, audio et
-│   │                           signaux filtrés (FilteredSignals, contrat monde ↔ signaux WorldAudio), contrôles
+│   │                           signaux filtrés (FilteredSignals, contrat monde ↔ signaux WorldAudio), contrôles,
+│   │                           état partagé du monde (événements, timeline, quartiers, réglages, ordres opérateur)
 │   ├── cf-render/              plugin Bevy : couches, post-process et verrou final, streaming, culling, qualité,
 │   │                           palettes, préchauffe, titres
 │   ├── cf-cinema/              plugin Bevy : réalisateur, plans, transitions
@@ -81,9 +83,11 @@ cf-debuglog ──────────────────────�
 ```
 
 Le type `Action` est défini dans `cf-control` ; `cf-show` le consomme. `cf-runtime` ne voit jamais le rendu : ce que le
-rendu lui renvoie (cadence des images, état du verrou final) passe par `cf_runtime::feedback`. Le monde lit l'audio
-par `WorldAudio` / `WorldEnergy` (énergie) et `FilteredSignals` (rythme, accents), jamais `AudioFeatures` (cliquet
-`cf-world-neon/tests/world_signals_contract.rs`).
+rendu lui renvoie (cadence des images, état du verrou final) passe par `cf_runtime::feedback`. Le monde et le
+réalisateur lisent l'audio par `WorldAudio` / `WorldEnergy` (énergie) et `FilteredSignals` (rythme, accents), jamais
+`AudioFeatures` (cliquet `cf-world-neon/tests/world_signals_contract.rs`, qui couvre `cf-world-neon` et `cf-cinema`).
+L'état partagé du monde qui ne touche ni la scène ni le GPU (registre des événements, timeline, quartiers, réglages de la
+ville, ordres de l'opérateur) vit dans `cf-runtime` ; `cf-render` ne garde que ce qui dessine.
 
 ---
 

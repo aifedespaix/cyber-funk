@@ -29,11 +29,8 @@
 //!   publié dans la scène ;
 //! - aucune variation de luminance brusque : les points du drone ont un éclat quasi constant (règle 7).
 
-use std::f32::consts::{FRAC_PI_2, PI, TAU};
-
 use bevy::color::LinearRgba;
 use bevy::math::{DVec3, Quat, Vec3};
-use bevy::prelude::Transform;
 use cf_render::SceneColor;
 
 use crate::traffic::event::{EventCtx, PovView, TrafficEvent};
@@ -41,8 +38,9 @@ use crate::traffic::event::{EventCtx, PovView, TrafficEvent};
 mod aim;
 mod plan;
 
-use plan::Plan;
-use crate::traffic::events::common::{index, pin, range, smooth};
+use crate::traffic::events::common::{pin, smooth};
+use plan::{CHASE_BACK_M, CHASE_FROM, CHASE_TO, Plan, look};
+
 #[derive(Debug)]
 pub(crate) struct DroneTourEvent {
     age: f32,
@@ -164,6 +162,7 @@ impl TrafficEvent for DroneTourEvent {
 
 #[cfg(test)]
 mod tests {
+    use super::plan::{CAR_CENTRE, PHASES, Phase, WINDOW_X};
     use super::*;
     use crate::traffic::events::test_rig::Rig;
 

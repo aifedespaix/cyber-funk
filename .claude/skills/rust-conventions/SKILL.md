@@ -77,7 +77,11 @@ codegen-units = 1
   `CueIndex(u16)`) quand ils traversent une API publique.
 - Temps long : `f64` pour les horloges (secondes depuis le début du set), `f32` pour les deltas et le rendu.
 - Pas de `pub` par défaut : `pub(crate)` tant qu'un autre crate n'en a pas besoin.
-- Un fichier ≤ 400 lignes, une fonction ≤ ~120 lignes (lint `too_many_lines`).
+- Un fichier ≤ 400 lignes de production, une fonction ≤ ~120 lignes (lint `too_many_lines`). Cliquet
+  `crates/cyber-funk/tests/file_size_contract.rs` : compte jusqu'au premier `#[cfg(test)] mod x {` en tête de ligne
+  (une déclaration `#[cfg(test)] mod tests;` ne coupe pas), hors `tests*.rs`, `*_tests.rs` et `tests/`. Pour découper
+  un gros `impl`, un module enfant (`foo.rs` + `foo/bar.rs` avec un second `impl Foo`) garde l'accès aux champs
+  privés ; ses méthodes appelées par le parent sont `pub(super)`.
 
 ## Tests
 

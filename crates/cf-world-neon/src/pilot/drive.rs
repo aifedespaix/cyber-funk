@@ -2,38 +2,33 @@
 //! volant, danse, vol : une entrée ([`PilotTick`]), une sortie ([`PilotFrame`]), aucun Bevy, aucune allocation en régime
 //! établi. Le système Bevy ([`super::systems`]) n'a plus qu'à lire les ressources et à écrire la position.
 
-use cf_analysis::Section;
-
 use super::animation::CarAnimation;
 use super::dance::{DanceClock, DanceStyle, dance_position};
-use super::flight::{
-    AutoContext, AutoFlight, DanceContext, DanceFlight, Flight, FlightCommand, FlightEnv, FlightEvents, FlightPhase,
-    Obstruction, bridge_obstructions,
-};
+use super::flight::{AutoFlight, DanceFlight, Flight, FlightCommand, FlightEvents, Obstruction};
 use super::input::{BeatInput, PilotTraffic, ShowInput};
-use super::pace::{CRUISE, Pace, PaceState};
-use super::steer::{Autopilot, SteerInput};
-use crate::route::{FULL_RATE, LIMIT};
+use super::pace::Pace;
+use super::steer::Autopilot;
+use crate::route::LIMIT;
 
 mod moves;
 
 /// Allure du pilote : adhérence sans laquelle le volant braque mais la voiture ne glisse pas de côté (part de la
 /// croisière).
-const GRIP_SPEED_RATIO: f64 = 0.6;
+pub(super) const GRIP_SPEED_RATIO: f64 = 0.6;
 /// Vitesse de rattrapage de l'allure voulue : on prend de la vitesse mollement, on freine plus vite, on roule sur son
 /// erreur quand la musique s'arrête (1/s).
-const ACCEL_RATE: f64 = 1.7;
-const BRAKE_RATE: f64 = 3.0;
-const COAST_RATE: f64 = 1.6;
+pub(super) const ACCEL_RATE: f64 = 1.7;
+pub(super) const BRAKE_RATE: f64 = 3.0;
+pub(super) const COAST_RATE: f64 = 1.6;
 /// Part de la vitesse qui devient du chemin parcouru : la route défile un peu moins vite que le compteur.
 const SCROLL: f64 = 0.85;
 /// Structures retenues par image (arches et trafic).
-const MAX_OBSTRUCTIONS: usize = 16;
+pub(super) const MAX_OBSTRUCTIONS: usize = 16;
 /// Ordres manuels gardés en attente (le pilote en joue un par image).
 const MAX_MANUAL_COMMANDS: usize = 8;
 /// Adhérence minimale au pilotage manuel : même à l'arrêt (pas de musique), le volant braque et la voiture glisse vers la
 /// voie demandée, pour que l'opérateur voie le résultat de son bouton.
-const MANUAL_MIN_GRIP: f64 = 0.55;
+pub(super) const MANUAL_MIN_GRIP: f64 = 0.55;
 
 /// Réglages du pilote (ressource Bevy).
 #[derive(bevy::prelude::Resource, Debug, Clone, Copy, PartialEq)]
@@ -281,6 +276,7 @@ impl Pilot {
         };
         self.last
     }
+}
 
 #[cfg(test)]
 mod tests {

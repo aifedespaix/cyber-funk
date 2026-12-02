@@ -124,7 +124,7 @@ impl FlashGate {
 
 /// Pourquoi aucun jeton n'était disponible au dernier service.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Closed {
+pub(super) enum Closed {
     /// Flashs coupés ou respiration.
     Killed,
     /// Écart, fenêtre d'une seconde, ou jeton déjà pris dans l'image.
@@ -338,7 +338,6 @@ impl FlashBudget {
         self.closed = Closed::Budget;
         Some((rank, only))
     }
-
 }
 
 #[cfg(test)]

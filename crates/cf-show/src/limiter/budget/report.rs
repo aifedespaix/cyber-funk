@@ -1,8 +1,8 @@
 //! Le bilan des refus du guichet : relevé à chaque service, rendu une fois par seconde (`flash.denied` au journal).
 
-use std::sync::atomic::{AtomicU8, AtomicU16, AtomicU32, Ordering};
 pub use super::super::source::{FlashPriority, FlashSource};
-use super::super::{MAX_FLASHES_PER_SECOND, MIN_GAP, WINDOW};
+use super::{Closed, DeniedReport, FlashBudget, FlashGate};
+use std::sync::atomic::Ordering;
 
 impl FlashBudget {
     /// Relève les refus du guichet ; rend le bilan de la seconde quand elle se termine.

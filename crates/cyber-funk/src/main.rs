@@ -32,7 +32,10 @@ use bevy::prelude::*;
 use bevy::winit::WinitSettings;
 use cf_cinema::CinemaPlugin;
 use cf_operator::{OperatorPlugin, PrepConfig, QuitGuardPlugin};
-use cf_render::{CullingPlugin, DiagnosticsPlugin, LayersPlugin, PalettePlugin, PostFxPlugin, QualityPlugin, SettingsPlugin, TitlesPlugin, WarmupPlugin};
+use cf_render::{
+    CullingPlugin, DiagnosticsPlugin, LayersPlugin, PalettePlugin, PostFxPlugin, QualityPlugin, SettingsPlugin,
+    TitlesPlugin, WarmupPlugin,
+};
 use cf_runtime::ActiveEventsPlugin;
 use cf_runtime::{CfAudioPlugin, ControlsPlugin, CorePlugin, ShowPlugin};
 use cf_show::persist::AppSettings;

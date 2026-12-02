@@ -28,8 +28,12 @@ Update:
   résultat aux composants. Un système fait une chose.
 - **Runtime ou rendu ?** `cf-runtime` porte ce qui tourne sous `MinimalPlugins` (ordre de l'image, horloge de
   simulation, audio et `FilteredSignals`, contrôles, chef du spectacle, séquence `run`, sauvegarde, enregistrement et
-  rejeu, journal, santé, budget de flashs, `AppState`). `cf-render` porte ce qui touche la scène ou le GPU (couches,
-  post-process et verrou final, culling, streaming, qualité, palettes, préchauffe, titres). Le runtime ne dépend jamais
+  rejeu, journal, santé, budget de flashs, `AppState`) et l'état partagé du monde qui ne dessine rien (événements,
+  timeline, quartiers, réglages de la ville, ordres de l'opérateur, écrans). `cf-render` porte ce qui touche la scène ou
+  le GPU (couches, post-process et verrou final, culling, streaming, qualité, palettes, préchauffe, titres). Une
+  ressource partagée qui ne touche ni la scène ni le GPU va dans le runtime ; si elle doit s'ordonner après une étape du
+  rendu, elle se range dans un `SystemSet` du runtime que le rendu place (ex. `TimelineSet` après
+  `WorldSet::Chunks`). Le runtime ne dépend jamais
   du rendu : un retour du rendu vers le runtime (cadence, état du verrou) est une ressource de `cf_runtime::feedback`
   écrite par le rendu et lue en `Option` (absente en rejeu logique).
 

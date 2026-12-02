@@ -1,14 +1,10 @@
 //! Le regard du drone : orientation de la caméra à chaque temps de la visite (fondus entre les regards de l'habitacle),
 //! champ de vision et cap.
 
-use std::f32::consts::{FRAC_PI_2, PI, TAU};
-use bevy::color::LinearRgba;
-use bevy::math::{DVec3, Quat, Vec3};
-use bevy::prelude::Transform;
-use cf_render::SceneColor;
-use crate::traffic::event::{EventCtx, PovView, TrafficEvent};
-use crate::traffic::events::common::{index, pin, range, smooth};
+use crate::traffic::events::common::smooth;
+use bevy::math::{Quat, Vec3};
 
+use super::plan::{CAR_CENTRE, PHASES, TURN_S, dir, look};
 use super::plan::{Phase, Plan};
 
 impl Plan {

@@ -1,8 +1,5 @@
 //! Les réglages de la courbe de densité (`DensityTuning`) et les cinq états de `Δ` (`DensityBand`, DA §4.2).
 
-use cf_analysis::Section;
-use crate::limiter::{Channel, FlashLimiter, FlashRequest, MAX_SWEEP_PEAK, MIN_FADE};
-
 /// Réglages de la courbe (valeurs de départ de DA §4.2).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DensityTuning {

@@ -14,8 +14,8 @@ use bevy::ecs::message::{MessageCursor, Messages};
 use bevy::prelude::*;
 use cf_control::{Action, TimedAction, TriggerId};
 
-use crate::active_events::EventOrigin;
 use crate::CfSet;
+use crate::active_events::EventOrigin;
 use crate::controls::ControlAction;
 use crate::{SimClock, SimControl};
 

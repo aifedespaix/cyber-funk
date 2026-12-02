@@ -238,7 +238,9 @@ fn projecteurs_coupes_aucun_n_est_affiche_et_la_ville_se_retire() {
         app.update();
     }
     assert_ne!(active(&app).len(), 0);
-    app.world_mut().resource_mut::<cf_runtime::GraffitiTuning>().holo_enabled = false;
+    app.world_mut()
+        .resource_mut::<cf_runtime::GraffitiTuning>()
+        .holo_enabled = false;
     for _ in 0..5 {
         app.update();
     }

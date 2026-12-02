@@ -61,8 +61,8 @@ pub use glb::{CarModelError, Gltf};
 pub use materials::{CarLightMaterial, CarPaintMaterial};
 pub use model::CarModelAsset;
 pub use rig::{Car, CarRig, CarState};
-pub use switch::{ActiveCar, CarChoiceRequest, CarModels};
 pub use settings::{CarControls, CarSettings, CarVariant, ModelQuality};
+pub use switch::{ActiveCar, CarChoiceRequest, CarModels};
 
 /// Installe la voiture. À ajouter après les plugins de rendu de Bevy, `CorePlugin` et le monde.
 ///

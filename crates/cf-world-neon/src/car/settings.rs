@@ -1,32 +1,8 @@
 //! Les réglages et les ordres de la voiture : ce que le pilote décide (`CarControls`), les réglages de l'opérateur
 //! (`CarSettings`), la qualité du modèle et le choix de la voiture (`CarVariant`).
 
-use bevy::asset::{Assets, Handle};
-use bevy::color::{LinearRgba, Mix};
-use bevy::light::{PointLight, SpotLight};
-use bevy::math::{DVec3, Quat, Vec3, Vec4};
-use bevy::pbr::StandardMaterial;
+use bevy::color::LinearRgba;
 use bevy::prelude::*;
-use bevy::tasks::{AsyncComputeTaskPool, Task, futures_lite::future};
-use cf_render::warmup::StepId;
-use cf_render::{AbsolutePosition, LoadTracker, SceneColor, ScenePalette};
-use cf_runtime::CurrentShowFx;
-use cf_runtime::audio::FilteredSignals;
-use super::effects;
-use super::glb::CarModelError;
-use super::glow::{
-    CarPalette, HEADLIGHT_LEVEL, HIGH_BEAMS_LEVEL, HIGH_BEAMS_RATIO, LightInputs, LightLevels, NEON_INTENSITY, Tinted,
-};
-use super::materials::{CarLightMaterial, CarPaintMaterial};
-use super::model::{CarModelAsset, NEON_GRAD_COUNT, Side};
-use super::motion::{MotionInput, MotionPose};
-use super::paint::paint_scales;
-use super::rig::{Car, CarRig, CarState, Emissive, Look};
-use super::spawn::{CarAssets, spawn_car};
-use super::switch::{ActiveCar, CarModels};
-use crate::RoadLook;
-use crate::chase::Runner;
-
 
 /// Vitesse de croisière de la voiture, m/s : la référence de `speed_ratio` (la vitesse du point suivi provisoire).
 pub const CRUISE_SPEED_MPS: f32 = crate::chase::CRUISE_SPEED_MPS as f32;

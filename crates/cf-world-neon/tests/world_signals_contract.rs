@@ -24,12 +24,27 @@ use std::path::{Path, PathBuf};
 /// Le nom interdit : la ressource du pont audio comme le type de `cf-analysis` (alias compris, `use … as` le nomme).
 const FORBIDDEN: &str = "AudioFeatures";
 
-/// Le code d'un fichier : commentaires retirés, coupé avant le premier module de tests.
+/// Le code d'un fichier : commentaires retirés, coupé avant le premier module de tests **en ligne** (`#[cfg(test)]` en
+/// tête de ligne suivi de `mod x {`). Une déclaration `#[cfg(test)] mod x;` ne coupe pas : placée en tête, elle
+/// cacherait le code qui suit.
 fn production_code(source: &str) -> String {
+    let lines: Vec<&str> = source.lines().collect();
     let mut out = String::new();
-    for line in source.lines() {
-        if line.trim_start().starts_with("#[cfg(test)]") {
-            break;
+    for (i, line) in lines.iter().enumerate() {
+        if let Some(rest) = line.strip_prefix("#[cfg(test)]") {
+            let item = Some(rest.trim())
+                .filter(|r| !r.is_empty())
+                .or_else(|| {
+                    lines[i + 1..]
+                        .iter()
+                        .map(|l| l.trim())
+                        .find(|l| !l.is_empty() && !l.starts_with("#[") && !l.starts_with("//"))
+                })
+                .unwrap_or("");
+            let item = item.strip_prefix("pub(crate) ").unwrap_or(item);
+            if item.starts_with("mod ") && item.contains('{') {
+                break;
+            }
         }
         out.push_str(line.split("//").next().unwrap_or(""));
         out.push('\n');
@@ -154,4 +169,8 @@ fn le_detecteur_repere_un_acces_et_ignore_commentaires_et_tests() {
         "fn f() {}\n#[cfg(test)]\nmod tests { use cf_analysis::AudioFeatures; }"
     ));
     assert!(!names_features("struct MyAudioFeaturesCache;"));
+    // Une déclaration de module de tests en tête ne cache pas le code qui suit.
+    assert!(names_features(
+        "#[cfg(test)]\nmod tests;\nfn f(a: Res<AudioFeatures>) {}"
+    ));
 }

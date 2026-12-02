@@ -17,8 +17,10 @@
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
-use cf_runtime::{ActiveEvent, ActiveEvents, ActiveId, EventCategory, EventJournal, EventOrigin, RefusalReason, WorldAutomation};
 use cf_runtime::SimClock;
+use cf_runtime::{
+    ActiveEvent, ActiveEvents, ActiveId, EventCategory, EventJournal, EventOrigin, RefusalReason, WorldAutomation,
+};
 
 /// Les directeurs qui lancent des événements d'eux-mêmes et lisent [`WorldAutomation`]. Un directeur ajouté ici doit
 /// avoir ses trois tests dans `automation_tests.rs` (`every_known_director_is_covered` compare les deux listes).

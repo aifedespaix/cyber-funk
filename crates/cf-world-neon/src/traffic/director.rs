@@ -6,8 +6,6 @@
 //! l'image et recopie ce qu'il produit.
 
 use bevy::ecs::resource::Resource;
-use bevy::math::Vec3;
-use cf_render::{Subject, SubjectKind};
 use cf_runtime::{EventOrigin, RefusalReason};
 
 use super::air_lanes::AirLanes;
@@ -18,12 +16,10 @@ use super::glints::Glints;
 use super::ground::GroundTraffic;
 use super::names::{EventName, MAX_PARALLEL};
 use super::scene::Scene;
-use super::scheduler::{Running, Scheduler, ShowLink};
-use super::variant::{BIKE, CRAFT_LENGTH, HEAVY, POLICE};
+use super::scheduler::{Scheduler, ShowLink};
 use super::walls::LightWalls;
 use crate::pilot::flight::{Band, Obstruction};
 use crate::pilot::rand::Rand;
-use crate::route::is_near_bridge;
 use crate::scenery::Clearing;
 
 mod pick;
@@ -31,30 +27,30 @@ mod pick;
 mod access;
 
 /// Les ids des structures d'événements sont décalés pour ne jamais croiser ceux des véhicules (`100000 + uid`).
-const STRUCTURE_ID_BASE: u64 = 100_000;
+pub(super) const STRUCTURE_ID_BASE: u64 = 100_000;
 /// Une structure ne se pose pas sur une arche-immeuble : marge de recul et d'écart (m).
-const BRIDGE_BACK_M: f64 = 400.0;
-const BRIDGE_MARGIN_M: f64 = 90.0;
+pub(super) const BRIDGE_BACK_M: f64 = 400.0;
+pub(super) const BRIDGE_MARGIN_M: f64 = 90.0;
 /// Un véhicule en vol de l'espace aérien : fenêtre autour de la voiture (m) et hauteur minimale (m).
-const AIR_MIN_Y_M: f64 = 3.0;
-const AIR_MAX_X_M: f64 = 14.0;
-const AIR_AHEAD_M: f64 = 50.0;
-const AIR_BEHIND_M: f64 = 190.0;
+pub(super) const AIR_MIN_Y_M: f64 = 3.0;
+pub(super) const AIR_MAX_X_M: f64 = 14.0;
+pub(super) const AIR_AHEAD_M: f64 = 50.0;
+pub(super) const AIR_BEHIND_M: f64 = 190.0;
 
 /// Combien d'événements forcés attendent au plus leur tour. Au-delà, le plus récent est refusé (et dit).
-const FORCED_QUEUE: usize = 8;
+pub(super) const FORCED_QUEUE: usize = 8;
 /// Un événement forcé que l'arche voisine empêche attend au plus ce temps (s) avant d'être refusé.
-const FORCED_WAIT_S: f32 = 6.0;
+pub(super) const FORCED_WAIT_S: f32 = 6.0;
 
 /// Un événement forcé en attente de son tour.
 #[derive(Debug, Clone, Copy)]
-struct Forced {
+pub(super) struct Forced {
     name: EventName,
     /// Temps déjà attendu (s).
     waited_s: f32,
 }
 
-struct ActiveEvent {
+pub(super) struct ActiveEvent {
     name: EventName,
     event: Box<dyn TrafficEvent>,
     uid: u32,
@@ -320,7 +316,10 @@ mod tests {
     use super::*;
     use crate::traffic::scheduler::NoShow;
     use crate::traffic::variant::SLEEK;
+    use crate::traffic::variant::{BIKE, CRAFT_LENGTH, HEAVY, POLICE};
     use bevy::color::LinearRgba;
+    use bevy::math::Vec3;
+    use cf_render::SubjectKind;
 
     /// Un événement de test : prend `n` véhicules, en rend un à la fin, dure `life` secondes.
     #[derive(Debug)]

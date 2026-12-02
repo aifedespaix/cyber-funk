@@ -1,9 +1,7 @@
 //! Les systèmes de la voiture : création à l'arrivée du modèle, mouvement de la caisse et des roues, lumière.
 
-use bevy::asset::{Assets, Handle};
 use bevy::color::{LinearRgba, Mix};
-use bevy::light::{PointLight, SpotLight};
-use bevy::math::{DVec3, Quat, Vec3, Vec4};
+use bevy::math::{DVec3, Quat, Vec3};
 use bevy::pbr::StandardMaterial;
 use bevy::prelude::*;
 use bevy::tasks::{AsyncComputeTaskPool, Task, futures_lite::future};
@@ -14,18 +12,14 @@ use cf_runtime::audio::FilteredSignals;
 
 use super::effects;
 use super::glb::CarModelError;
-use super::glow::{
-    CarPalette, HEADLIGHT_LEVEL, HIGH_BEAMS_LEVEL, HIGH_BEAMS_RATIO, LightInputs, LightLevels, NEON_INTENSITY, Tinted,
-};
-use super::materials::{CarLightMaterial, CarPaintMaterial};
-use super::model::{CarModelAsset, NEON_GRAD_COUNT, Side};
+use super::glow::{CarPalette, HEADLIGHT_LEVEL, HIGH_BEAMS_LEVEL, HIGH_BEAMS_RATIO, LightInputs, LightLevels};
+use super::model::CarModelAsset;
 use super::motion::{MotionInput, MotionPose};
-use super::paint::paint_scales;
-use super::rig::{Car, CarRig, CarState, Emissive, Look};
+use super::rig::{Car, CarRig, CarState, Look};
 
 /// Butée du volant, rad : 100° de chaque côté.
 const WHEEL_LOCK_RAD: f32 = 1.75;
-use super::settings::{CRUISE_SPEED_MPS, CarControls, CarSettings, CarVariant, ModelQuality};
+use super::settings::{CRUISE_SPEED_MPS, CarControls, CarVariant};
 use super::spawn::{CarAssets, spawn_car};
 use super::switch::{ActiveCar, CarModels};
 use crate::RoadLook;
@@ -185,19 +179,6 @@ pub(super) fn build_car(
     }
 }
 
-fn set_if_different<A: Asset>(
-    assets: &mut Assets<A>,
-    handle: &Handle<A>,
-    differs: impl Fn(&A) -> bool,
-    set: impl FnOnce(&mut A),
-) {
-    if assets.get(handle).is_some_and(differs)
-        && let Some(mut asset) = assets.get_mut(handle)
-    {
-        set(&mut asset);
-    }
-}
-
 /// `CfSet::Simulate` : mesure ce que fait la voiture (sa position absolue), avance suspension et roues, pose les
 /// transformations.
 pub(super) fn drive_car(
@@ -274,6 +255,8 @@ pub(super) fn apply_pose<F: bevy::ecs::query::QueryFilter>(
     }
 }
 
+/// `CfSet::Simulate` : décide de la lumière de l'image (teinte du moment, clignotant, logo, niveaux des optiques) et la
+/// range dans [`CarState::look`] ; écrit aussi la lueur et le freinage que lit la route (`RoadLook`).
 pub(super) fn advance_look(
     time: Res<Time>,
     signals: Option<Res<FilteredSignals>>,
@@ -346,6 +329,3 @@ pub(super) fn advance_look(
         }
     }
 }
-
-/// `CfSet::Simulate` : applique la lumière de l'image aux matériaux du modèle : néons, optiques, clignotants, logo
-/// arrière, peinture.

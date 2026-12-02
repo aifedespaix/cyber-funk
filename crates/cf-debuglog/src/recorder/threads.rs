@@ -1,17 +1,15 @@
 //! Les fils et les crochets de l'enregistreur : le chien de garde des images, le crochet de panique, le fil
 //! d'écriture et le ménage des anciennes sessions.
 
+use super::{KEEP_SESSIONS, Level, MAX_BACKTRACE, Msg, Recorder, STALL_EXIT_CODE, StartOptions, WATCHDOG_TICK_MS};
+use crossbeam_channel::Receiver;
+use serde_json::{Value, json};
 use std::fs::{self, File};
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::thread::{self, JoinHandle};
-use std::time::{Duration, Instant};
-use crossbeam_channel::{Receiver, Sender};
-use serde_json::{Map, Value, json};
-use crate::buffer::{LogBuffer, LogLine};
-use crate::time::{compact_utc, epoch_ms, iso_utc};
+use std::sync::atomic::Ordering;
+use std::thread::{self};
+use std::time::Duration;
 
 impl Recorder {
     /// Surveille les images : un gel est journalisé (et, sous superviseur, le processus est abandonné pour être relancé).

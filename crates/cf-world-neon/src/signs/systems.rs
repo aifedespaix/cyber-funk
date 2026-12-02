@@ -3,7 +3,7 @@
 //! Aucune allocation par image en régime établi : les tampons (obstructions, sujets) sont préalloués, les entités du
 //! pool ne sont jamais créées ni détruites, les uniformes sont réécrits en place et seulement s'ils changent.
 
-use bevy::math::{Vec3, Vec4};
+use bevy::math::Vec3;
 use bevy::prelude::*;
 use cf_render::palette::LinearRgb;
 use cf_render::{AbsolutePosition, SceneColor, ScenePalette, StreamFocus};
@@ -11,21 +11,20 @@ use cf_runtime::audio::FilteredSignals;
 use cf_runtime::{CurrentShow, CurrentShowFx, WorldAudio};
 
 use super::ads::AdKind;
-use super::atlas::{FLAG_VERDICT, Secondary};
 use super::audio::{SignAudio, SignListener};
 use super::bake::SignAtlas;
+use super::draw::{Draw, fit_of, fit_structure, look_of, params, set_color, shot_index};
 use super::flash::SignFlash;
 use super::formats::{Look, Mount};
 use super::lookup::{cell_key, strip_key};
-use super::material::{LOOK_CAMERA, LOOK_GHOST, LOOK_HOLO, LOOK_METAL, LOOK_NEON, SignMaterial, SignParams};
+use super::material::SignMaterial;
 use super::rig::{Resolved, SignRig, SignUnitIndex};
-use super::road::{CamShot, POOL, RoadFrame, SignRoad, Unit};
+use super::road::{POOL, RoadFrame, SignRoad, Unit};
 use super::show_signs::SignShow;
-use super::structure::{self, PartKind, SLAB_FRONT};
+use super::structure::{PartKind, SLAB_FRONT};
 use crate::feeds::{FeedDemand, FeedImages, FeedReady, SHOTS};
 use crate::pilot::flight::Obstruction;
 use crate::pilot::{CarAnimation, PilotBrain, to_kmh};
-use crate::rng::hash;
 
 /// La route d'enseignes : écrite par `update_signs` seul, lue par le rendu.
 #[derive(Resource, Debug, Default)]
@@ -51,7 +50,7 @@ impl Default for SignObstructions {
     }
 }
 
-fn linear(palette: &ScenePalette, color: SceneColor) -> Vec3 {
+pub(super) fn linear(palette: &ScenePalette, color: SceneColor) -> Vec3 {
     let LinearRgb { r, g, b } = palette.get(color);
     Vec3::new(r, g, b)
 }
@@ -154,6 +153,8 @@ fn resolve(atlas: &SignAtlas, unit: &Unit, show: &SignShow) -> Resolved {
     }
 }
 
+/// `CfSet::Present` : pose les entités et le matériau de chaque unité d'après la route.
+#[allow(clippy::too_many_arguments)] // Les paramètres d'un système Bevy : ressources et requêtes.
 pub fn render_signs(
     mut road: ResMut<SignRoadRes>,
     frame: Res<SignFrame>,
@@ -297,4 +298,3 @@ pub fn render_signs(
         demand.shots = wanted;
     }
 }
-

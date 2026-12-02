@@ -4,7 +4,7 @@
 //! La machine décide, la voiture joue : [`FlightFrame`] dit quoi afficher. Tout ordre peut être refusé ([`Refusal`]) :
 //! pendant une transition, une figure, ou quand un véhicule volant occupe l'étage visé.
 
-use super::obstacles::{CLEARANCE, Dodge, DodgeSide, overlaps, resolve_dodge};
+use super::obstacles::{CLEARANCE, DodgeSide, overlaps};
 use super::types::{FlightEnv, FlightEvents, FlightFrame, FlightPhase, Refusal, TrickKind};
 use crate::route::{FLOOR_COUNT, floor_altitude};
 
@@ -13,15 +13,15 @@ mod motion;
 /// Durée du déploiement et de l'atterrissage des roues (s) : la même est envoyée à la voiture.
 pub const HOVER_SECONDS: f64 = 1.8;
 /// Le déploiement est presque fini : la voiture commence à monter vers son premier étage.
-const CLIMB_AT: f64 = 0.88;
+pub(super) const CLIMB_AT: f64 = 0.88;
 /// Sous cette altitude, en descendant, on commence à replier les roues.
 const LAND_ALTITUDE: f64 = 0.7;
 /// Entre deux figures : un court temps mort, pour ne pas les enchaîner par accident.
-const TRICK_COOLDOWN: f64 = 0.35;
+pub(super) const TRICK_COOLDOWN: f64 = 0.35;
 /// Combien de temps un ordre d'étage attend qu'une figure ou un véhicule s'écarte avant d'être refusé.
 const PENDING_SECONDS: f64 = 1.6;
 
-fn smoother(t: f64) -> f64 {
+pub(super) fn smoother(t: f64) -> f64 {
     t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
 }
 
@@ -339,7 +339,6 @@ impl Flight {
         self.phase = phase;
         self.events.phase_changed = Some(phase);
     }
-
 }
 
 #[cfg(test)]

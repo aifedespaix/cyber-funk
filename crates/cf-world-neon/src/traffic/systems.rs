@@ -4,30 +4,23 @@
 
 use bevy::color::LinearRgba;
 use bevy::ecs::system::SystemParam;
-use bevy::math::{DVec3, Vec4};
 use bevy::prelude::*;
-use cf_render::{
-    AbsolutePosition, ChunkStream, FloatingOrigin, QualityLevers, SceneColor, ScenePalette, SimulationLod, StreamFocus,
-};
-use cf_runtime::{CurrentShow, CurrentShowFx, ShowRuntime};
-use cf_runtime::{audio::FilteredSignals, audio::KICK_PULSE_TAU_S, audio::RhythmInputs};
+use cf_render::{AbsolutePosition, QualityLevers, SceneColor, ScenePalette, SimulationLod, StreamFocus};
+use cf_runtime::audio::RhythmInputs;
+use cf_runtime::{CurrentShow, ShowRuntime};
 use cf_show::director::Order;
-use cf_show::limiter::MAX_FLASH_PEAK;
 
 use super::director::TrafficDirector;
 use super::event::{EventRegistry, SignLender};
-use super::flash::TrafficFlash;
 use super::fleet::FleetStats;
 use super::frame::{TrafficBeat, TrafficDrive, TrafficFrame, TrafficShow};
 use super::names::EventName;
 use super::render::TrafficEntities;
 use super::scheduler::{NoShow, ShowLink};
 use crate::automation::Automation;
-use crate::facade::{FacadeLook, NO_BLACKOUT};
 use crate::pilot::{CarAnimation, PilotTraffic};
 use crate::route::floor_altitude;
 use crate::signs::{SignRoadRes, SignShow};
-use crate::world::NeonWorld;
 
 /// Écart maximal (s) qu'une image peut faire avancer le trafic : après une pause ou un blocage, on n'avance pas de
 /// plusieurs secondes d'un coup (les véhicules traverseraient la fenêtre en une image).
@@ -317,4 +310,3 @@ pub(crate) fn drive_traffic(
     };
     stats.set_if_neq(next);
 }
-

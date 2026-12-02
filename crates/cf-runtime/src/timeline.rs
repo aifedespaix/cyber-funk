@@ -17,12 +17,12 @@ use bevy::ecs::message::Messages;
 use bevy::prelude::*;
 use cf_control::{Action, TimedAction, TriggerId};
 
-use crate::{
-    active_events::ActiveEvents, active_events::ActiveId, active_events::EventCategory, active_events::EventOrigin,
-};
 use crate::CfSet;
 use crate::SimClock;
 use crate::controls::ControlAction;
+use crate::{
+    active_events::ActiveEvents, active_events::ActiveId, active_events::EventCategory, active_events::EventOrigin,
+};
 
 /// Nombre de tronçons conservés ; les plus anciens sont oubliés.
 pub const MAX_SPANS: usize = 256;
@@ -367,10 +367,7 @@ impl Plugin for TimelinePlugin {
             .init_resource::<DebugTimeline>()
             .init_resource::<TimelineReplay>()
             .add_systems(Update, run_replay.in_set(CfSet::Input))
-            .add_systems(
-                Update,
-                track_timeline.in_set(CfSet::Simulate).in_set(TimelineSet),
-            );
+            .add_systems(Update, track_timeline.in_set(CfSet::Simulate).in_set(TimelineSet));
     }
 }
 

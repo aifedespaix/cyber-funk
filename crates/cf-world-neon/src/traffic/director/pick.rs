@@ -1,25 +1,13 @@
 //! Le tirage du directeur : ce qui démarre à cette image (événement spontané du planificateur ou demande forcée de
 //! l'opérateur), et la file des demandes forcées qui attendent leur tour.
 
-use bevy::ecs::resource::Resource;
-use bevy::math::Vec3;
-use cf_render::{Subject, SubjectKind};
-use cf_runtime::{EventOrigin, RefusalReason};
-use super::super::air_lanes::AirLanes;
-use super::super::event::{EventCtx, EventRegistry, SignLender, TrafficEvent};
-use super::super::fleet::{Craft, Fleet};
+use super::super::event::{EventCtx, EventRegistry};
 use super::super::frame::TrafficFrame;
-use super::super::glints::Glints;
-use super::super::ground::GroundTraffic;
 use super::super::names::{EventName, MAX_PARALLEL};
-use super::super::scene::Scene;
 use super::super::scheduler::{Running, Scheduler, ShowLink};
-use super::super::variant::{BIKE, CRAFT_LENGTH, HEAVY, POLICE};
-use super::super::walls::LightWalls;
-use crate::pilot::flight::{Band, Obstruction};
-use crate::pilot::rand::Rand;
+use super::{ActiveEvent, BRIDGE_BACK_M, BRIDGE_MARGIN_M, FORCED_WAIT_S, Forced, TrafficDirector};
 use crate::route::is_near_bridge;
-use crate::scenery::Clearing;
+use cf_runtime::{EventOrigin, RefusalReason};
 
 impl TrafficDirector {
     #[allow(clippy::too_many_arguments)] // Les morceaux disjoints du directeur : les passer ensemble évite d'emprunter `self`.

@@ -1,44 +1,34 @@
 //! Ce que [`super::systems::render_signs`] écrit pour une unité : les paramètres du shader (`SignParams`) d'après
 //! l'aspect du format, la palette et l'état de l'unité, et l'ajustement de la structure (pied, dalle) à son panneau.
 
+use super::atlas::{FLAG_VERDICT, Secondary};
+use super::audio::SignAudio;
+use super::formats::{Look, Mount};
+use super::material::{LOOK_CAMERA, LOOK_GHOST, LOOK_HOLO, LOOK_METAL, LOOK_NEON, SignParams};
+use super::rig::{Resolved, SignUnitIndex};
+use super::road::{CamShot, Unit};
+use super::structure::{self, PartKind};
+use super::systems::linear;
+use crate::rng::hash;
 use bevy::math::{Vec3, Vec4};
 use bevy::prelude::*;
-use cf_render::palette::LinearRgb;
-use cf_render::{AbsolutePosition, SceneColor, ScenePalette, StreamFocus};
-use cf_runtime::audio::FilteredSignals;
-use cf_runtime::{CurrentShow, CurrentShowFx, WorldAudio};
-use super::ads::AdKind;
-use super::atlas::{FLAG_VERDICT, Secondary};
-use super::audio::{SignAudio, SignListener};
-use super::bake::SignAtlas;
-use super::flash::SignFlash;
-use super::formats::{Look, Mount};
-use super::lookup::{cell_key, strip_key};
-use super::material::{LOOK_CAMERA, LOOK_GHOST, LOOK_HOLO, LOOK_METAL, LOOK_NEON, SignMaterial, SignParams};
-use super::rig::{Resolved, SignRig, SignUnitIndex};
-use super::road::{CamShot, POOL, RoadFrame, SignRoad, Unit};
-use super::show_signs::SignShow;
-use super::structure::{self, PartKind, SLAB_FRONT};
-use crate::feeds::{FeedDemand, FeedImages, FeedReady, SHOTS};
-use crate::pilot::flight::Obstruction;
-use crate::pilot::{CarAnimation, PilotBrain, to_kmh};
-use crate::rng::hash;
+use cf_render::{SceneColor, ScenePalette};
 
 /// Le rendu d'une unité pour cette image : tout ce que le shader lit.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Draw<'a> {
-    unit: &'a Unit,
-    view: &'a Resolved,
-    audio: &'a SignAudio,
-    pulse: f32,
-    burst: f32,
-    shown: f32,
-    radar: bool,
-    time_s: f32,
-    page_size: Vec4,
-    strip_page_h: f32,
+    pub(super) unit: &'a Unit,
+    pub(super) view: &'a Resolved,
+    pub(super) audio: &'a SignAudio,
+    pub(super) pulse: f32,
+    pub(super) burst: f32,
+    pub(super) shown: f32,
+    pub(super) radar: bool,
+    pub(super) time_s: f32,
+    pub(super) page_size: Vec4,
+    pub(super) strip_page_h: f32,
     /// La caméra annexe de ce plan a déjà rendu une image.
-    footage: bool,
+    pub(super) footage: bool,
 }
 
 pub(super) fn look_code(look: Look) -> f32 {
@@ -120,9 +110,6 @@ pub(super) fn set_color(materials: &mut Assets<StandardMaterial>, handle: &Handl
         m.base_color = color;
     }
 }
-
-/// `CfSet::Present` : pose les entités et le matériau de chaque unité d'après la route.
-#[allow(clippy::too_many_arguments)] // Les paramètres d'un système Bevy : ressources et requêtes.
 
 /// Rang d'un plan de caméra dans les images de `feeds` (large, de face, de profil).
 pub(super) const fn shot_index(shot: CamShot) -> usize {

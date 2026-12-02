@@ -17,7 +17,7 @@
 
 #![allow(clippy::expect_used, clippy::panic)]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -40,8 +40,11 @@ fn opens_inline_tests(lines: &[&str], i: usize) -> bool {
     } else {
         rest
     };
-    let item = item.strip_prefix("pub(crate) ").or_else(|| item.strip_prefix("pub ")).unwrap_or(item);
-    item.starts_with("mod ") && item.trim_end().ends_with('{')
+    let item = item
+        .strip_prefix("pub(crate) ")
+        .or_else(|| item.strip_prefix("pub "))
+        .unwrap_or(item);
+    item.starts_with("mod ") && item.contains('{')
 }
 
 /// Nombre de lignes de production : tout ce qui précède le premier module de tests en ligne.
@@ -80,11 +83,17 @@ fn aucun_fichier_de_production_ne_depasse_400_lignes() {
     for entry in fs::read_dir(crates).expect("crates/ lisible").flatten() {
         rust_files(&entry.path().join("src"), &mut files);
     }
-    assert!(files.len() > 300, "les sources sont introuvables : {}", crates.display());
+    assert!(
+        files.len() > 300,
+        "les sources sont introuvables : {}",
+        crates.display()
+    );
 
     let mut found = BTreeMap::new();
     for path in &files {
-        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let name = path
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
         if excluded(&name) {
             continue;
         }
@@ -100,19 +109,26 @@ fn aucun_fichier_de_production_ne_depasse_400_lignes() {
     }
 
     let list = fs::read_to_string(manifest.join("tests/file_size_allowlist.txt")).expect("liste lisible");
-    let mut allowed = BTreeMap::new();
-    for line in list.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+    let mut allowed = BTreeSet::new();
+    for line in list
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
         let (path, reason) = line.split_once('#').unwrap_or((line, ""));
-        assert!(!reason.trim().is_empty(), "entrée sans raison dans file_size_allowlist.txt : {line}");
-        allowed.insert(path.trim().to_owned(), ());
+        assert!(
+            !reason.trim().is_empty(),
+            "entrée sans raison dans file_size_allowlist.txt : {line}"
+        );
+        allowed.insert(path.trim().to_owned());
     }
 
-    let new: Vec<_> = found.iter().filter(|(p, _)| !allowed.contains_key(*p)).collect();
+    let new: Vec<_> = found.iter().filter(|(p, _)| !allowed.contains(*p)).collect();
     assert!(
         new.is_empty(),
         "fichiers de production de plus de {MAX_LINES} lignes (règle 11 de CLAUDE.md), à découper en modules : {new:?}"
     );
-    let stale: Vec<_> = allowed.keys().filter(|p| !found.contains_key(*p)).collect();
+    let stale: Vec<_> = allowed.iter().filter(|p| !found.contains_key(*p)).collect();
     assert!(
         stale.is_empty(),
         "entrées de file_size_allowlist.txt qui ne dépassent plus {MAX_LINES} lignes, à retirer : {stale:?}"

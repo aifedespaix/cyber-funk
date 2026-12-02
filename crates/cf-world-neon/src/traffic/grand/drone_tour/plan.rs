@@ -1,14 +1,11 @@
 //! La trajectoire de la visite : le tirage ([`Plan::roll`]), les six temps et la position du drone dans le repère de
 //! la voiture. Une fonction du temps, sans simulation.
 
-use std::f32::consts::{FRAC_PI_2, PI, TAU};
-use bevy::color::LinearRgba;
-use bevy::math::{DVec3, Quat, Vec3};
+use crate::traffic::event::EventCtx;
+use crate::traffic::events::common::{index, range, smooth};
+use bevy::math::{Quat, Vec3};
 use bevy::prelude::Transform;
-use cf_render::SceneColor;
-use crate::traffic::event::{EventCtx, PovView, TrafficEvent};
-use crate::traffic::events::common::{index, pin, range, smooth};
-
+use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 /// La caméra suit le drone par l'arrière jusqu'à `CHASE_FROM`, puis glisse dedans jusqu'à `CHASE_TO`, s.
 pub(super) const CHASE_FROM: f32 = 3.4;

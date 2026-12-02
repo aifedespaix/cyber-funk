@@ -57,7 +57,7 @@ impl Plugin for SettingsPlugin {
                 Startup,
                 (
                     remember::restore_quality.run_if(resource_exists::<crate::quality::QualityMode>),
-                    remember::restore_tuning.run_if(resource_exists::<crate::tuning::FacadeTuning>),
+                    remember::restore_tuning.run_if(resource_exists::<cf_runtime::FacadeTuning>),
                 ),
             )
             .add_systems(
@@ -65,7 +65,7 @@ impl Plugin for SettingsPlugin {
                 (
                     remember::remember_audio,
                     remember::remember_quality.run_if(resource_exists::<crate::quality::QualityMode>),
-                    remember::remember_tuning.run_if(resource_exists::<crate::tuning::FacadeTuning>),
+                    remember::remember_tuning.run_if(resource_exists::<cf_runtime::FacadeTuning>),
                 ),
             )
             .add_systems(Last, systems::save_when_changed);

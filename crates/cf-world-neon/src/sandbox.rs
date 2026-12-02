@@ -9,8 +9,8 @@
 
 use bevy::prelude::*;
 use cf_render::ChunkStream;
-use cf_runtime::{ActiveEvents, ArmedTriggers, DebugSandbox};
 use cf_runtime::SceneIdle;
+use cf_runtime::{ActiveEvents, ArmedTriggers, DebugSandbox};
 
 use crate::pilot::PilotSettings;
 use crate::stunts::StuntDirector;

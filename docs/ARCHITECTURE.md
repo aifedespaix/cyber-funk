@@ -190,7 +190,7 @@ cyber-funk/
 │   ├── cf-debuglog/              journal de session JSONL, battement de cœur, watchdog (sans Bevy)
 │   ├── cf-runtime/               plugin Bevy sans rendu : ordre de l'image, audio et signaux filtrés, contrôles,
 │   │                             chef du spectacle, séquence, sauvegarde, enregistrement, journal, santé,
-│   │                             budget de flashs (tourne sous MinimalPlugins : tests, rejeu)
+│   │                             budget de flashs, état partagé du monde (tourne sous MinimalPlugins : tests, rejeu)
 │   ├── cf-render/                plugin Bevy : couches, post-process et verrou final, culling, streaming,
 │   │                             qualité, palettes, préchauffe, titres, diagnostics
 │   ├── cf-cinema/                plugin Bevy : réalisateur, catalogue de plans, transitions
@@ -216,11 +216,20 @@ Le type `Action` vit dans `cf-control` ; `cf-show` le consomme.
   écrit par les diagnostics) et `LockFeedback` (état du verrou final ; écrit par le post-process). Le voyant de santé
   et le battement de cœur ne lisent que ces ressources, en `Option` : absentes en rejeu logique.
 
-**Contrat monde ↔ signaux.** Le monde ne lit jamais `AudioFeatures`. L'énergie (bandes, volume, intensité, section,
+**État partagé du monde (étape 9).** Ce que le monde, le binaire et l'opérateur s'échangent sans toucher la scène ni
+le GPU vit dans `cf-runtime` : registre et journal des événements (`ActiveEvents`, `EventJournal`, `WorldEventCatalog`),
+timeline de débogage (`DebugTimeline`, rangée dans `TimelineSet`, que le rendu place après `WorldSet::Chunks`),
+quartiers (`DistrictState`, `DistrictOrder`, `DistrictAffinity`), conduite manuelle, météo, automatismes, réglages de
+la ville (`FacadeTuning`, `GraffitiTuning`, `SignCatalog`), choix de la voiture, bac à sable, écrans (`ScreenList`,
+`ScreenOrder`) et autocontrôle des ordonnancements (`check_schedules`). `cf-render` ne garde que ce qui dessine.
+
+**Contrat monde ↔ signaux.** Le monde et le réalisateur ne lisent jamais `AudioFeatures`. L'énergie (bandes, volume, intensité, section,
 tempo, timbre, temps audio : brut, une fois par image) passe par le paramètre de système `WorldAudio` et la valeur
 `WorldEnergy` ; le rythme et les accents (phase, onde de kick, confiance de la grille, `kick_glow` pour la lumière,
 `kick_pulse` pour le mouvement, les seuils et les déclencheurs) par `FilteredSignals`. Table détaillée dans
-`cf-runtime/src/audio/world.rs` ; cliquet `cf-world-neon/tests/world_signals_contract.rs`.
+`cf-runtime/src/audio/world.rs` ; cliquet `cf-world-neon/tests/world_signals_contract.rs`, qui couvre `cf-world-neon`
+et `cf-cinema` (le réalisateur lit `CinemaWorld`, que le monde remplit depuis `WorldEnergy`, et `FilteredSignals` ;
+`cf-cinema` ne dépend plus de `cf-analysis` hors tests).
 
 Le monde « Neon City » est **un plugin parmi d'autres** qui implémente un trait `World` (ce qu'il peut filmer,
 comment il réagit aux portes). Un deuxième univers pourra s'ajouter sans toucher au reste.

@@ -10,8 +10,8 @@ use std::collections::HashMap;
 use bevy::prelude::*;
 
 use super::rig::{Car, CarPart, CarRig};
-use super::spawn::{CarAssets, spawn_car};
 use super::settings::CarVariant;
+use super::spawn::{CarAssets, spawn_car};
 use super::systems::car_palette;
 use cf_render::ScenePalette;
 use cf_runtime::CarSelection;

@@ -1,17 +1,16 @@
 //! Les gestes du pilote à chaque image : inertie de la vitesse, cap latéral, braquage et vol (danse ou pilote,
 //! étages, esquives). Appelés par [`Pilot::update`](super::Pilot::update) dans cet ordre.
 
-use cf_analysis::Section;
 use super::super::animation::CarAnimation;
-use super::super::dance::{DanceClock, DanceStyle, dance_position};
-use super::super::flight::{
-    AutoContext, AutoFlight, DanceContext, DanceFlight, Flight, FlightCommand, FlightEnv, FlightEvents, FlightPhase,
-    Obstruction, bridge_obstructions,
+use super::super::flight::{AutoContext, DanceContext, FlightEnv, FlightPhase, bridge_obstructions};
+use super::super::input::ShowInput;
+use super::super::pace::{CRUISE, PaceState};
+use super::super::steer::SteerInput;
+use super::{
+    ACCEL_RATE, BRAKE_RATE, COAST_RATE, GRIP_SPEED_RATIO, MANUAL_MIN_GRIP, MAX_OBSTRUCTIONS, Pilot, PilotTick,
 };
-use super::super::input::{BeatInput, PilotTraffic, ShowInput};
-use super::super::pace::{CRUISE, Pace, PaceState};
-use super::super::steer::{Autopilot, SteerInput};
-use crate::route::{FULL_RATE, LIMIT};
+use crate::route::FULL_RATE;
+use cf_analysis::Section;
 
 impl Pilot {
     /// Inertie : on prend de la vitesse mollement, on freine plus vite, on roule sur son erreur quand la musique s'arrête.
@@ -88,7 +87,14 @@ impl Pilot {
     }
 
     /// Vol : les ordres (danse ou pilote), les étages, les esquives → la pose de la voiture.
-    pub(super) fn fly(&mut self, t: &PilotTick<'_>, show: Option<&ShowInput>, boosted: bool, beat: f64, dt: f64) -> CarAnimation {
+    pub(super) fn fly(
+        &mut self,
+        t: &PilotTick<'_>,
+        show: Option<&ShowInput>,
+        boosted: bool,
+        beat: f64,
+        dt: f64,
+    ) -> CarAnimation {
         let b = &t.beat;
         self.obstructions.clear();
         bridge_obstructions(self.car_z, &mut self.obstructions);
@@ -150,5 +156,4 @@ impl Pilot {
         }
         CarAnimation::from(&frame)
     }
-}
 }
