@@ -176,7 +176,8 @@ fn rehearse(
             }
         );
     }
-    if state.clock_s >= state.next_shot_s {
+    // Pas de capture dans l'image de fermeture : l'application sort avant de la recevoir (« closed channel » au journal).
+    if state.script.step() != Step::Done && state.clock_s >= state.next_shot_s {
         state.next_shot_s += state.every_s;
         let path = state.dir.join(format!(
             "{:04}-{}-{:05.1}.png",
