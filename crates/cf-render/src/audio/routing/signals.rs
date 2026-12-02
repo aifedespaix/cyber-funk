@@ -3,6 +3,7 @@
 use bevy::prelude::*;
 use cf_analysis::SPECTRUM_BANDS;
 
+use super::glow::KickGlow;
 use super::types::Target;
 
 /// Âge (s) attribué à un kick qui n'a pas eu lieu : assez grand pour que toute onde soit éteinte.
@@ -104,6 +105,10 @@ pub struct FilteredSignals {
     pub kick_count: u32,
     /// Vrai pendant l'image où un kick vient d'être vu (accent).
     pub kick_now: bool,
+    /// L'accent lumineux du kick (enveloppe bornée en amplitude et en pente), voir [`kick_glow`](Self::kick_glow).
+    glow: KickGlow,
+    /// Échelle du sommet de l'accent lumineux : 1 en show (calibration : `CF_GLOW_PEAK`).
+    glow_scale: f32,
 }
 
 impl Default for FilteredSignals {
@@ -123,6 +128,8 @@ impl Default for FilteredSignals {
             kick_beat: 0.0,
             kick_count: 0,
             kick_now: false,
+            glow: KickGlow::default(),
+            glow_scale: 1.0,
         }
     }
 }
@@ -142,6 +149,7 @@ impl FilteredSignals {
         if pulse > 0.0 {
             s.kick_wave.push();
             s.kick_wave.age(-KICK_PULSE_TAU_S * pulse.min(1.0).ln());
+            s.glow = KickGlow::at(pulse);
         }
         s
     }
@@ -150,6 +158,37 @@ impl FilteredSignals {
     #[must_use]
     pub fn kick_pulse(&self) -> f32 {
         self.kick_wave.pulse(KICK_PULSE_TAU_S)
+    }
+
+    /// L'accent **lumineux** du kick, 0 à [`GLOW_PEAK`](super::GLOW_PEAK) : montée en au moins 0,08 s, descente douce.
+    ///
+    /// Règle de contenu (skill `live-safety`) : **toute** luminance qui bat sur le kick lit ceci, jamais
+    /// [`kick_pulse`](Self::kick_pulse) (réservé au mouvement : secousse, échelle, pas de danse). Un flash franc passe par
+    /// un effet relié au budget de flashs.
+    #[must_use]
+    pub fn kick_glow(&self) -> f32 {
+        self.glow.value(self.glow_scale)
+    }
+
+    /// Avance l'accent lumineux de `dt` secondes (moteur de routage, après l'enregistrement des kicks de l'image).
+    pub fn step_glow(&mut self, dt: f32) {
+        let pulse = self.kick_pulse();
+        self.glow.step(dt, pulse);
+    }
+
+    /// Calibration : l'accent lumineux de cette image devient l'impulsion brute (le contenu d'avant l'enveloppe).
+    pub fn set_glow_raw(&mut self) {
+        self.glow = KickGlow::at(self.kick_pulse());
+        self.glow_scale = 1.0 / super::GLOW_PEAK;
+    }
+
+    /// Règle l'échelle du sommet de l'accent lumineux (calibration seulement ; borné à 0..1/`GLOW_PEAK`).
+    pub fn set_glow_scale(&mut self, scale: f32) {
+        self.glow_scale = if scale.is_finite() {
+            scale.clamp(0.0, 1.0 / super::GLOW_PEAK)
+        } else {
+            1.0
+        };
     }
 
     /// L'horloge de danse, en temps : la grille quand elle est fiable (avec hystérésis, voir le moteur), sinon le nombre de

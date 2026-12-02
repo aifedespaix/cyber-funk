@@ -225,7 +225,8 @@ pub(super) fn update_haze(
     let frame = HazeFrame {
         mood,
         time_s: time.elapsed_secs_f64(),
-        pulse: signals.as_deref().map_or(0.0, FilteredSignals::kick_pulse),
+        // Brume éclairée : de la lumière, l'accent borné (skill `live-safety`).
+        pulse: signals.as_deref().map_or(0.0, FilteredSignals::kick_glow),
         density: (0.8 + 0.5 * state.weather.rain) * particles.clamp(0.0, 1.0).max(0.35),
         cheap: particles < 1.0,
         speed_mps: car.single().map_or(0.0, |c| c.speed_mps.max(0.0)),
@@ -274,7 +275,8 @@ pub(super) fn update_mist(
         || cf_render::palette::mood_color(&palette, cf_render::palette::NEUTRAL_INTENSITY),
         |m| m.color,
     );
-    let pulse = signals.as_deref().map_or(0.0, FilteredSignals::kick_pulse);
+    // Brume éclairée : de la lumière, l'accent borné (skill `live-safety`).
+    let pulse = signals.as_deref().map_or(0.0, FilteredSignals::kick_glow);
     // Le bruit allégé suit la densité de particules de la qualité adaptative.
     let cheap = levers.is_some_and(|l| l.particle_density < 1.0);
     let params = mist_params(

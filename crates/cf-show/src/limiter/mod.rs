@@ -17,16 +17,20 @@
 
 mod budget;
 pub mod ceiling;
+pub mod cells;
 mod color;
 pub mod meter;
 mod source;
+pub mod tally;
 
 use std::sync::Arc;
 
 pub use budget::{DeniedReport, FlashBudget, FlashGate, FlashPriority, FlashSource, Served, WANT_MEMORY};
 pub use ceiling::{CeilingOutput, CeilingPolicy, DuckEvent, DuckReason, FlashCeiling, MeasuredReport};
+pub use cells::CellMask;
 pub use color::{Rgb, SafeColor, defuse_red, is_saturated_red};
 pub use meter::{FlashMeter, LumaFrame, MeterReading};
+pub use tally::{FlashTally, TallySummary};
 
 /// Nombre maximal de flashs par seconde glissante (toutes voies confondues).
 pub const MAX_FLASHES_PER_SECOND: usize = 3;

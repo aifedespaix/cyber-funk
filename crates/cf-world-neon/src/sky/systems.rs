@@ -312,7 +312,8 @@ pub(super) fn update_materials(
 ) {
     let frame = SkyFrame {
         time_s: look.clock_s.unwrap_or_else(|| time.elapsed_secs_f64()) as f32,
-        pulse: signals.as_deref().map_or(0.0, FilteredSignals::kick_pulse),
+        // Lumière : l'accent borné, jamais l'impulsion brute (skill `live-safety`, règles de contenu).
+        pulse: signals.as_deref().map_or(0.0, FilteredSignals::kick_glow),
         reveal: look.reveal.clamp(0.0, 1.0),
     };
     write(&mut materials.dome, &rig.dome, build_dome(&palette, &frame));

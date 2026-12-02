@@ -4,6 +4,7 @@
 use std::path::PathBuf;
 
 use cf_audio::capture::{DeviceSelector, SyntheticBus};
+use cf_audio::player::AudioPace;
 
 use super::types::AudioSource;
 
@@ -30,6 +31,9 @@ pub enum OutputChoice {
         /// Multiple de la vitesse réelle.
         speed: f64,
     },
+    /// Une sortie nulle qui ne rend que le son accordé par l'horloge de l'image (`AudioConfig::pace`) : la répétition
+    /// filmée à pas fixe, où la musique doit avancer au rythme de la simulation et non de l'horloge murale.
+    Paced,
     /// Pas de lecteur : la source Démo est indisponible.
     Disabled,
 }
@@ -56,6 +60,9 @@ pub struct AudioConfig {
     pub latency_ms: f32,
     /// Graine du tirage au hasard de la playlist.
     pub playlist_seed: u64,
+    /// Crédit de son de la sortie [`OutputChoice::Paced`] (ignoré sinon) : le plugin l'alimente à chaque image du pas de
+    /// `Time<Real>`.
+    pub pace: AudioPace,
 }
 
 impl Default for AudioConfig {
@@ -70,6 +77,7 @@ impl Default for AudioConfig {
             line_device: DeviceSelector::Default,
             latency_ms: 0.0,
             playlist_seed: 0x00C1_BE2F_0000_0001,
+            pace: AudioPace::new(),
         }
     }
 }

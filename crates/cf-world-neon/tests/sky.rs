@@ -337,7 +337,11 @@ fn les_materiaux_suivent_le_pouls_la_palette_et_le_fondu() {
 
     let dome = app.world().resource::<Assets<DomeMaterial>>();
     let (_, dome) = dome.iter().next().expect("un dôme");
-    assert!((dome.params.frame.y - 0.8).abs() < 1e-6, "pouls");
+    // Le ciel suit l'accent lumineux du kick (borné), pas l'impulsion brute.
+    assert!(
+        (dome.params.frame.y - 0.8 * cf_render::audio::GLOW_PEAK).abs() < 1e-6,
+        "pouls"
+    );
     assert!((dome.params.frame.z - 0.25).abs() < 1e-6, "fondu");
     assert!((dome.params.ink.x - ink.r).abs() < 1e-6 && (dome.params.ink.z - ink.b).abs() < 1e-6);
     assert!(dome.params.frame.x > 0.0, "le temps avance");
@@ -351,7 +355,10 @@ fn les_materiaux_suivent_le_pouls_la_palette_et_le_fondu() {
     let planets = app.world().resource::<Assets<PlanetMaterial>>();
     assert_eq!(planets.iter().count(), PLANETS.len() + ORBITERS.len());
     for (_, planet) in planets.iter() {
-        assert!((planet.params.frame.x - 0.8).abs() < 1e-6 && (planet.params.frame.y - 0.25).abs() < 1e-6);
+        assert!(
+            (planet.params.frame.x - 0.8 * cf_render::audio::GLOW_PEAK).abs() < 1e-6
+                && (planet.params.frame.y - 0.25).abs() < 1e-6
+        );
         assert!(planet.map.is_some(), "texture posée");
         assert!((planet.params.light.truncate().length() - 1.0).abs() < 1e-5);
     }

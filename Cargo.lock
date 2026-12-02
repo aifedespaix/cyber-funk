@@ -2585,6 +2585,7 @@ dependencies = [
  "cf-show",
  "crossbeam-channel",
  "insta",
+ "proptest",
  "rand_pcg",
  "ron",
  "serde",

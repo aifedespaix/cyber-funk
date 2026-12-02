@@ -15,7 +15,9 @@ use bevy::post_process::bloom::{Bloom, BloomCompositeMode, BloomPrefilter};
 
 /// Force du bloom au repos (`strength` de l'`UnrealBloomPass`, mode spectacle).
 pub const BLOOM_STRENGTH: f32 = 0.3;
-/// Surcroît de force au sommet d'un kick (`0.3 + pulse × 0.2` de `PostFX.setPulse`).
+/// Surcroît de force par unité d'accent (`0.3 + pulse × 0.2` de `PostFX.setPulse`). Le bloom lit l'accent **lumineux**
+/// du kick (`FilteredSignals::kick_glow`, au plus `GLOW_PEAK`) : le surcroît réel plafonne à `GLOW_PEAK × 0,2`, montée en
+/// 0,08 s au moins. Avec l'impulsion brute (0 → 1 en une image), le halo des néons battait en flash à chaque kick.
 pub const BLOOM_PULSE: f32 = 0.2;
 /// Seuil de luminance du bloom (`threshold` de l'`UnrealBloomPass`) : seules les arêtes et portiques rayonnent.
 /// Seuil de DA §3.1 (C2) : 1,0, soit le blanc de scène. Les émissifs E1 (fenêtres, marquages) ne rayonnent plus.
@@ -38,7 +40,7 @@ const TAIL_MIST: f32 = 0.3;
 const MIN_MIP: u32 = 64;
 const MAX_MIP: u32 = 2048;
 
-/// Force du bloom pour une impulsion de kick `pulse` (1 → 0).
+/// Force du bloom pour un accent de kick `pulse` (0..1 ; en show, l'accent lumineux, au plus `GLOW_PEAK`).
 #[must_use]
 pub fn bloom_strength(pulse: f32) -> f32 {
     let pulse = if pulse.is_finite() { pulse.clamp(0.0, 1.0) } else { 0.0 };

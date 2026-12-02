@@ -25,6 +25,8 @@
 //! Taille fixe : 144 cases × deux séries, anneau de [`RING`] instants par série ; les cases (≈ 27 Ko) sont allouées une
 //! fois, à la création, jamais ensuite.
 
+use super::cells::CellMask;
+
 /// Colonnes de la grille de mesure.
 pub const GRID_W: usize = 16;
 /// Lignes de la grille de mesure (16 × 9 : le format de l'image).
@@ -242,6 +244,8 @@ pub struct MeterReading {
     pub share: f32,
     /// Plus grande variation de luminance comptée à cette image, toutes cases confondues (0..1).
     pub peak_delta: f32,
+    /// Les cases qui ont connu au moins un flash (deux transitions) dans la seconde (`share` en est la part).
+    pub cells: CellMask,
 }
 
 /// Le détecteur : 144 cases suivies chacune en luminance et en rouge saturé. Taille fixe.
@@ -275,6 +279,7 @@ impl FlashMeter {
                 flashes: 0,
                 share: 0.0,
                 peak_delta: 0.0,
+                cells: CellMask::EMPTY,
             },
         }
     }
@@ -302,7 +307,7 @@ impl FlashMeter {
         let mut luma_counts = [0_u8; CELLS];
         let mut red_counts = [0_u8; CELLS];
         let mut peak = 0.0_f32;
-        let mut flashing = 0_usize;
+        let mut flashing = CellMask::EMPTY;
         for (k, cell) in self.cells.iter_mut().enumerate().take(CELLS) {
             if let Some(delta) = cell.luma.push(frame.luma[k], FLASH_DELTA, Some(DARK_LIMIT)) {
                 cell.luma_at.push(now);
@@ -314,7 +319,7 @@ impl FlashMeter {
             luma_counts[k] = cell.luma_at.count(now);
             red_counts[k] = cell.red_at.count(now);
             if luma_counts[k].max(red_counts[k]) >= 2 {
-                flashing += 1;
+                flashing.insert(k);
             }
         }
         let luma_transitions = area_count(&luma_counts);
@@ -327,8 +332,9 @@ impl FlashMeter {
             red_transitions,
             transitions,
             flashes: transitions / 2,
-            share: flashing as f32 / CELLS as f32,
+            share: flashing.share(),
             peak_delta: peak,
+            cells: flashing,
         };
         Some(&self.reading)
     }

@@ -225,7 +225,8 @@ fn le_materiau_suit_le_pouls_les_basses_et_la_teinte() {
         .clone();
     let materials = app.world().resource::<Assets<RoadMaterial>>();
     let params = materials.get(&handle).expect("matériau chargé").params;
-    assert!((params.frame.y - 0.8).abs() < 1e-6 && (params.frame.z - 0.3).abs() < 1e-6);
+    // La lumière suit l'accent lumineux du kick (borné), pas l'impulsion brute.
+    assert!((params.frame.y - 0.8 * cf_render::audio::GLOW_PEAK).abs() < 1e-6 && (params.frame.z - 0.3).abs() < 1e-6);
     assert!((params.look.y - 0.5).abs() < 1e-6);
     // Intensité 1 : la teinte d'ambiance est le corail du sommet.
     let rose = RoadLook::default().palette.rose;

@@ -46,6 +46,7 @@
 //! même image (pas de retard), mais un pixel sur quatre ; le seuil de saturation du rouge (`R/(R+G+B) ≥ 0,8`) peut
 //! faire basculer un pixel d'un coup.
 
+use super::cells::CellMask;
 use super::meter::{FlashMeter, LumaFrame, MeterReading};
 
 /// Transitions mesurées sur une seconde qui engagent le plafond (2,5 flashs : un 3ᵉ flash commence).
@@ -147,6 +148,8 @@ pub struct MeasuredReport {
     pub share: f32,
     /// Le plafond a été engagé pendant la seconde.
     pub ducked: bool,
+    /// Les cases qui ont flashé pendant la seconde (réunion des lectures) : **où** pulse l'image.
+    pub cells: CellMask,
 }
 
 /// Ce qu'une mise à jour demande au rendu et au budget.
@@ -230,12 +233,14 @@ impl FlashCeiling {
                 peak_delta: 0.0,
                 share: 0.0,
                 ducked: false,
+                cells: CellMask::EMPTY,
             });
             s.red |= reading.red_transitions >= 2 && reading.red_transitions >= reading.luma_transitions;
             s.flashes = s.flashes.max(reading.flashes);
             s.transitions = s.transitions.max(reading.transitions);
             s.peak_delta = s.peak_delta.max(reading.peak_delta);
             s.share = s.share.max(reading.share);
+            s.cells.union(reading.cells);
         } else if let Some(s) = &mut self.second {
             s.peak_delta = s.peak_delta.max(reading.peak_delta);
         }

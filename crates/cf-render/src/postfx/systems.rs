@@ -14,7 +14,7 @@ use super::slit::SlitInput;
 use super::{
     CurrentShowFx, GradeUniforms, GrainUniforms, LensWeather, PersistUniforms, PostFxSettings, PostFxState, ShotCuts,
 };
-use crate::audio::{FilteredSignals, Stage};
+use crate::audio::{CalibrationMute as Mute, FilteredSignals, RuptureOverride, Stage};
 use crate::{AudioFeatures, Compositor, LayerTargets};
 
 /// Aberration chromatique au sommet d'un kick (`pulse × 0.006` de `PostFX.setPulse`).
@@ -87,6 +87,30 @@ fn step_slit(
     })
 }
 
+/// L'accent du bloom. Le bloom est de la lumière : il respire sur l'accent borné, pas sur l'impulsion brute (le flash
+/// du kick, lui, passe par `ShowFx` et son limiteur). Coupé en calibration (`CF_MUTE=bloom`).
+fn bloom_accent(signals: Option<&FilteredSignals>, mute: Option<&Mute>) -> f32 {
+    if mute.is_some_and(|m| m.bloom) {
+        0.0
+    } else {
+        signals.map_or(0.0, FilteredSignals::kick_glow)
+    }
+}
+
+/// `x` borné à 0..1, `fallback` s'il n'est pas fini.
+fn unit_or(x: f32, fallback: f32) -> f32 {
+    if x.is_finite() { x.clamp(0.0, 1.0) } else { fallback }
+}
+
+/// L'averse vue par les gouttes sur l'objectif (aucune en calibration, `CF_MUTE=drops`).
+fn lens_rain(weather: LensWeather, mute: Option<&Mute>) -> f32 {
+    if mute.is_some_and(|m| m.drops) {
+        0.0
+    } else {
+        weather.rain
+    }
+}
+
 /// Fait avancer les effets du spectacle (et leur limiteur) et les gouttes, puis écrit les uniformes et le bloom du
 /// compositeur. Aucune allocation : tout est mis à jour en place.
 #[allow(
@@ -105,7 +129,7 @@ pub(super) fn update_postfx(
     signals: Option<Res<FilteredSignals>>,
     targets: Option<Res<LayerTargets>>,
     (cuts, flash): (Option<Res<ShotCuts>>, Option<Res<crate::FlashBudget>>),
-    (mut stage, forced): (Option<ResMut<Stage>>, Option<Res<crate::audio::RuptureOverride>>),
+    (mut stage, forced, mute): (Option<ResMut<Stage>>, Option<Res<RuptureOverride>>, Option<Res<Mute>>),
     mut compositors: Query<
         (
             Entity,
@@ -129,7 +153,9 @@ pub(super) fn update_postfx(
         state.show_fx.link(flash.gate());
     }
     state.show_fx.update(show, pulse, peak, now, settings.quality);
-    state.lens.update(weather.rain, weather.speed_ratio, dt);
+    state
+        .lens
+        .update(lens_rain(*weather, mute.as_deref()), weather.speed_ratio, dt);
     let transient = state
         .transient
         .step(signals.as_deref().map_or(0.0, |s| s.transient_accent), dt);
@@ -164,19 +190,11 @@ pub(super) fn update_postfx(
         1.0
     };
     let size = targets.map_or(UVec2::new(1920, 1080), |t| t.size()).max(UVec2::ONE);
-    let strength = bloom_strength(pulse);
-    let gain = if settings.bloom_gain.is_finite() {
-        settings.bloom_gain.clamp(0.0, 1.0)
-    } else {
-        1.0
-    };
+    let strength = bloom_strength(bloom_accent(signals.as_deref(), mute.as_deref()));
+    let gain = unit_or(settings.bloom_gain, 1.0);
     let mip = bloom_mip(size.y, settings.bloom_divisor);
 
-    let mist = if settings.mist.is_finite() {
-        settings.mist.clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
+    let mist = unit_or(settings.mist, 0.0);
     // Coupée : ses 8 échantillons en anneau dessinent 8 copies décalées des hautes lumières (effet de duplication).
     let halation = 0.0;
     let rays = if quality == 0 { 1.0 } else { 0.0 };

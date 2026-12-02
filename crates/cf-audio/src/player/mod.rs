@@ -39,7 +39,9 @@ use crate::source::SourceKind;
 pub use analysis::DeviceErrorReporter;
 pub use error::{PlayerError, Result};
 pub use offline::{decode_mono, probe_duration_s};
-pub use output::{ActiveOutput, CpalOutput, ManualDriver, ManualOutput, NullOutput, OutputBackend};
+pub use output::{
+    ActiveOutput, AudioPace, CpalOutput, ManualDriver, ManualOutput, NullOutput, OutputBackend, PacedOutput,
+};
 pub use render::Renderer;
 
 use self::engine::Engine;

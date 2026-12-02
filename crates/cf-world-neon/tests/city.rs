@@ -285,7 +285,8 @@ fn le_materiau_de_facade_suit_la_musique_la_meteo_et_la_palette() {
         "le temps repart de zéro toutes les 2 400 s : {}",
         params.frame.x
     );
-    assert!((params.frame.y - 0.8).abs() < 1e-6 && (params.frame.z - 0.3).abs() < 1e-6);
+    // La lumière suit l'accent lumineux du kick (borné), pas l'impulsion brute.
+    assert!((params.frame.y - 0.8 * cf_render::audio::GLOW_PEAK).abs() < 1e-6 && (params.frame.z - 0.3).abs() < 1e-6);
     assert!((params.frame.w - 0.4).abs() < 1e-6 && (params.audio.x - 0.6).abs() < 1e-6);
     assert!((params.audio.y - 17.25).abs() < 1e-6 && (params.audio.z - 0.4).abs() < 1e-6);
     assert!((params.weather.x - 0.5).abs() < 1e-6 && (params.weather.y - 0.25).abs() < 1e-6);

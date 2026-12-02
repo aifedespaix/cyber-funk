@@ -1,0 +1,5 @@
+---
+source: crates/cf-render/src/audio/routing/glow.rs
+expression: "format!(\"sommet {max:.3} creux {min_late:.3} montée max/image {max_rise:.4}\")"
+---
+sommet 0.259 creux 0.042 montée max/image 0.0729

@@ -4,11 +4,13 @@
 
 mod cpal_output;
 mod null;
+mod paced;
 
 use std::fmt;
 
 pub use cpal_output::CpalOutput;
 pub use null::{ManualDriver, ManualOutput, NullOutput};
+pub use paced::{AudioPace, PacedOutput};
 
 use super::error::Result;
 use super::render::Renderer;

@@ -98,7 +98,9 @@ impl SignListener {
             bass: features.bass,
             mid: features.mid,
             high: features.high,
-            pulse: signals.kick_pulse(),
+            // Le pouls lu par le shader des enseignes : de la lumière, l'accent borné. Le flash franc d'une enseigne
+            // passe par `SignFlash` (relié au budget), qui garde l'impulsion brute comme déclencheur.
+            pulse: signals.kick_glow(),
             snare,
             drop,
             calm,

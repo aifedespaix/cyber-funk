@@ -15,6 +15,7 @@
 mod beat_clock;
 mod chain;
 mod engine;
+mod glow;
 mod matrix;
 mod plugin;
 mod signals;
@@ -23,8 +24,9 @@ mod types;
 
 pub use beat_clock::BeatClock;
 pub use engine::RoutingEngine;
+pub use glow::{GLOW_PEAK, GLOW_RELEASE_S, GLOW_RISE_S, KickGlow};
 pub use matrix::{RoutingError, RoutingMatrix};
-pub use plugin::{RoutingPlugin, RuptureOverride, Stage, VisualDensity};
+pub use plugin::{CalibrationMute, RoutingPlugin, RuptureOverride, Stage, VisualDensity};
 pub use signals::{FilteredSignals, KICK_NEVER_S, KICK_PULSE_TAU_S, KickWave, visual_phase};
 pub use types::{Curve, Detector, LimiterLane, Quantize, Route, Slew, Smooth, Source, Target};
 

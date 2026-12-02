@@ -306,7 +306,10 @@ pub(super) fn update_material(
     field: Option<Res<CityField>>,
     trail: Option<Res<CarTrail>>,
     (show_fx, flash_budget): (Option<Res<CurrentShowFx>>, Option<Res<cf_render::FlashBudget>>),
-    quality: Option<Res<QualityLevers>>,
+    (quality, mute): (
+        Option<Res<QualityLevers>>,
+        Option<Res<cf_render::audio::CalibrationMute>>,
+    ),
     mut flash: Local<TextureFlash>,
     mut motion: Local<MotionFlash>,
     mut low: Local<LowQualityMix>,
@@ -342,12 +345,32 @@ pub(super) fn update_material(
     let drive = motion.update(dt_s, now_s, policy, frame.pulse);
     let frame = FrameInputs {
         time_s: now_s,
+        // Le shader lit le pouls comme de la lumière (antennes, vague des fenêtres) : l'accent borné. L'impulsion brute
+        // n'a servi qu'à déclencher le mouvement de lumière ci-dessus, relié au budget de flashs.
+        pulse: signals.kick_glow(),
         motion_sweep: drive.sweep,
         motion_flicker: drive.flicker,
         low_mix: low.update(dt_s, quality.is_some_and(|q| q.level >= LOW_QUALITY_LEVEL)),
         onset: flash.onset.pulse(),
         hat: flash.hat.pulse(),
         ..frame
+    };
+    // Calibration (développement) : façades sourdes, pour séparer ce que fait le son de ce que fait le défilement.
+    let frame = if mute.is_some_and(|m| m.facade_audio) {
+        FrameInputs {
+            pulse: 0.0,
+            bass: 0.0,
+            mid: 0.0,
+            high: 0.0,
+            onset: 0.0,
+            hat: 0.0,
+            brightness: 0.0,
+            noisiness: 0.0,
+            motion_sweep: 0.0,
+            ..frame
+        }
+    } else {
+        frame
     };
     let mut params = build_params(&palette, &look, road.wet, road.rain, &frame);
     // Habillage (C6) : extinctions des motifs d'enseigne et éclat des balises, par le limiteur.

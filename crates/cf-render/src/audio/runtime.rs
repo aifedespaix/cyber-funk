@@ -18,7 +18,7 @@ use cf_analysis::{AnalysisConfig, AnalysisControl, AnalysisError, AnalysisThread
 use cf_audio::capture::{
     Capture, CaptureConfig, CaptureError, CpalBackend, DeviceSelector, InputBackend, InputDeviceInfo,
 };
-use cf_audio::player::{CpalOutput, NullOutput, OutputBackend, Player, PlayerConfig};
+use cf_audio::player::{AudioPace, CpalOutput, NullOutput, OutputBackend, PacedOutput, Player, PlayerConfig};
 use cf_audio::playlist::{Playlist, Track, scan_music_dir};
 use cf_audio::source::SourceKind;
 
@@ -32,7 +32,9 @@ mod output;
 pub(super) const STATUS_PERIOD_S: f64 = 0.1;
 
 /// Fréquence d'échantillonnage de la sortie nulle : celle du pipeline d'analyse.
-const NULL_OUTPUT_RATE: u32 = 48_000;
+pub(super) const NULL_OUTPUT_RATE: u32 = 48_000;
+/// Silence toléré par l'analyse avec la sortie cadencée par l'image (le gel d'une image sous rendu logiciel).
+const PACED_STARVE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// Threads audio et état du pont. Ressource « non-send » : le lecteur garde la sortie `cpal`, qui n'est pas `Sync`.
 ///
@@ -63,6 +65,7 @@ pub struct AudioRuntime {
     outputs: Vec<String>,
     output_device: DeviceSelector,
     output: OutputChoice,
+    pace: AudioPace,
     playlist_seed: u64,
     notes: Vec<String>,
     pub(super) last_status_s: f64,
@@ -94,6 +97,14 @@ impl AudioRuntime {
         let analysis_config = AnalysisConfig {
             // Aucune source tant que `apply_source` n'a pas tranché : pas de bascule parasite au démarrage.
             initial_source: None,
+            // Sortie cadencée par l'image (répétition, rejeu rendu) : le son arrive par paquets d'une image, une image
+            // réelle pouvant durer plus d'une seconde sous rendu logiciel. Une source « muette » au sens de l'horloge
+            // murale n'y est pas une perte de signal.
+            starve_timeout: if config.output == OutputChoice::Paced {
+                PACED_STARVE_TIMEOUT
+            } else {
+                AnalysisConfig::default().starve_timeout
+            },
             ..AnalysisConfig::default()
         };
         let (analysis, outputs) = AnalysisThread::spawn(BeatAnalyzer::new(), analysis_config)?;
@@ -124,6 +135,7 @@ impl AudioRuntime {
             outputs: Vec::new(),
             output_device: DeviceSelector::Default,
             output: config.output,
+            pace: config.pace.clone(),
             playlist_seed: config.playlist_seed,
             notes,
             last_status_s: f64::NEG_INFINITY,
@@ -336,6 +348,7 @@ fn start_player(
     let output: Box<dyn OutputBackend> = match config.output {
         OutputChoice::Disabled => return (None, Arc::from(tracks)),
         OutputChoice::Null { speed } => Box::new(NullOutput::new(NULL_OUTPUT_RATE).with_speed(speed)),
+        OutputChoice::Paced => Box::new(PacedOutput::new(NULL_OUTPUT_RATE, config.pace.clone())),
         OutputChoice::Default => match CpalOutput::default_device() {
             Ok(output) => Box::new(output),
             Err(error) => {

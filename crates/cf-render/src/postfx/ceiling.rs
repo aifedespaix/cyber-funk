@@ -12,7 +12,9 @@
 //!
 //! - `flash.measured` : une ligne par seconde qui a compté au moins un flash mesuré (flashs, transitions, pic de
 //!   variation, part de l'écran, rouge, action prise, retard de la mesure en images) ;
-//! - `flash.ducked` : début (`phase: start`, motif, transitions) et fin (`phase: end`, durée) du plafonnement.
+//! - `flash.ducked` : début (`phase: start`, motif, transitions) et fin (`phase: end`, durée) du plafonnement ;
+//! - `flash.summary` : le bilan cumulé depuis le lancement (part du temps plafonné, flashs/s hors drop et en drop),
+//!   chaque minute et à la fermeture : le verrou doit rester un filet (cible : < 5 % du temps, ≤ 1 flash/s hors drop).
 //!
 //! Hors du verrou : la surcouche 2D (titres), posée après le post-process par l'`OverlayCompositor`, dont les entrées
 //! et sorties sont des fondus d'au moins `MIN_FADE`.
@@ -25,12 +27,16 @@ use bevy::render::extract_component::ExtractComponent;
 use bevy::render::render_resource::ShaderType;
 use cf_debuglog::Level;
 use cf_show::limiter::ceiling::RED_SLEW_RATIO;
-use cf_show::limiter::{CeilingPolicy, DuckEvent, FlashCeiling, LumaFrame, MeasuredReport};
+use cf_show::limiter::{CeilingPolicy, DuckEvent, FlashCeiling, FlashTally, LumaFrame, MeasuredReport, TallySummary};
 use serde_json::json;
 
 use super::CurrentShowFx;
 use crate::debuglog::DebugLog;
 use crate::{Compositor, FlashBudget};
+
+/// Période (s) du bilan `flash.summary` : une ligne par minute, cumulée depuis le lancement (une répétition coupée net
+/// garde son dernier bilan).
+const SUMMARY_PERIOD_S: f64 = 60.0;
 
 /// Lectures en attente au plus (le monde de rendu en livre une par image ; la boîte est vidée à chaque image).
 const INBOX: usize = 4;
@@ -138,13 +144,34 @@ pub struct MeasuredStatus {
 }
 
 /// Le verrou final : logique, boîte aux lettres et état pour l'opérateur. Écrit par le seul système du verrou.
-#[derive(Resource, Debug, Default)]
+#[derive(Resource, Debug)]
 pub struct FinalLock {
     logic: FlashCeiling,
     inbox: Arc<CeilingInbox>,
     frame: u64,
     status: MeasuredStatus,
     last_report: Option<MeasuredReport>,
+    tally: FlashTally,
+    next_summary_s: Option<f64>,
+    /// Les grilles relevées à cette image (outils de calibration : la répétition filmée les écrit sur disque).
+    observed: [LumaFrame; INBOX],
+    observed_len: usize,
+}
+
+impl Default for FinalLock {
+    fn default() -> Self {
+        Self {
+            logic: FlashCeiling::default(),
+            inbox: Arc::default(),
+            frame: 0,
+            status: MeasuredStatus::default(),
+            last_report: None,
+            tally: FlashTally::default(),
+            next_summary_s: None,
+            observed: [LumaFrame::uniform(0, 0.0, 0.0, 0.0); INBOX],
+            observed_len: 0,
+        }
+    }
 }
 
 impl FinalLock {
@@ -164,6 +191,18 @@ impl FinalLock {
     #[must_use]
     pub const fn last_report(&self) -> Option<&MeasuredReport> {
         self.last_report.as_ref()
+    }
+
+    /// Les grilles mesurées relevées à la dernière image, dans l'ordre (souvent une, parfois zéro ou plusieurs).
+    #[must_use]
+    pub fn observed(&self) -> &[LumaFrame] {
+        &self.observed[..self.observed_len]
+    }
+
+    /// Le bilan cumulé (`flash.summary`).
+    #[must_use]
+    pub fn summary(&self) -> TallySummary {
+        self.tally.summary()
     }
 
     /// Image courante du verrou (celle dont les uniformes viennent d'être posés).
@@ -189,8 +228,19 @@ pub(super) fn update_final_lock(
     lock.frame += 1;
     let frame = lock.frame;
     let logic = &mut lock.logic;
-    lock.inbox.drain(|f| logic.observe(f));
+    let (observed, observed_len) = (&mut lock.observed, &mut lock.observed_len);
+    *observed_len = 0;
+    lock.inbox.drain(|f| {
+        logic.observe(f);
+        if let Some(slot) = observed.get_mut(*observed_len) {
+            *slot = *f;
+            *observed_len += 1;
+        }
+    });
     let show = show.as_deref().map(|s| s.0);
+    if show.is_some_and(|s| s.drop.is_some()) {
+        lock.tally.drop_hit(now);
+    }
     let policy = CeilingPolicy {
         flashes: show.is_some_and(|s| s.flashes),
         breathing: show.is_none_or(|s| s.breathing),
@@ -218,10 +268,19 @@ pub(super) fn update_final_lock(
         blind: out.blind,
         lag_frames: out.lag_frames,
     };
+    lock.tally.frame(now, f64::from(time.delta_secs()), out.level > 0.0);
     if let Some(report) = out.report {
         lock.last_report = Some(report);
+        lock.tally.report(now, &report);
+    }
+    let summary_due = *lock.next_summary_s.get_or_insert(now + SUMMARY_PERIOD_S) <= now;
+    if summary_due {
+        lock.next_summary_s = Some(now + SUMMARY_PERIOD_S);
     }
     let Some(log) = log.as_deref() else { return };
+    if summary_due {
+        log_summary(log, &lock.tally.summary(), false);
+    }
     if let Some(report) = out.report {
         log.0
             .point(Level::Info, "flash.measured", None, Some(action(&report)), {
@@ -253,6 +312,60 @@ pub(super) fn update_final_lock(
     }
 }
 
+/// `Last` : à la fermeture, le bilan final.
+pub(super) fn final_lock_summary(lock: Res<FinalLock>, log: Option<Res<DebugLog>>, mut exits: MessageReader<AppExit>) {
+    if exits.read().count() == 0 {
+        return;
+    }
+    if let Some(log) = log.as_deref() {
+        log_summary(log, &lock.tally.summary(), true);
+    }
+}
+
+fn log_summary(log: &DebugLog, s: &TallySummary, last: bool) {
+    let level = if s.ducked_share > DUCKED_TARGET || s.calm_flashes_per_s > CALM_TARGET {
+        Level::Warn
+    } else {
+        Level::Info
+    };
+    log.0.point(
+        level,
+        "flash.summary",
+        None,
+        Some(if last {
+            "bilan final du verrou"
+        } else {
+            "bilan du verrou"
+        }),
+        summary_data(s, last),
+    );
+}
+
+/// Part du temps plafonné au-delà de laquelle le bilan avertit : le verrou travaille au lieu de veiller.
+const DUCKED_TARGET: f64 = 0.05;
+/// Flashs mesurés par seconde hors drop au-delà desquels le bilan avertit.
+const CALM_TARGET: f64 = 1.0;
+
+/// Les données de la ligne `flash.summary`.
+#[must_use]
+pub fn summary_data(s: &TallySummary, last: bool) -> serde_json::Value {
+    json!({
+        "elapsed_s": round2(s.elapsed_s),
+        "ducked_pct": round2(s.ducked_share * 100.0),
+        "calm_flashes_per_s": round2(s.calm_flashes_per_s),
+        "drop_flashes_per_s": round2(s.drop_flashes_per_s),
+        "drop_s": round2(s.drop_s),
+        "calm_peak": s.calm_peak,
+        "drop_peak": s.drop_peak,
+        "calm_seconds_over_one": s.calm_seconds_over_one,
+        "final": last,
+    })
+}
+
+fn round2(x: f64) -> f64 {
+    (x * 100.0).round() / 100.0
+}
+
 /// Pose les composants du verrou sur le compositeur (une fois).
 pub(super) fn equip_final_lock(
     mut commands: Commands,
@@ -281,5 +394,7 @@ pub fn measured_data(report: &MeasuredReport) -> serde_json::Value {
         "peak_delta": report.peak_delta,
         "share": report.share,
         "action": if report.ducked { "ducked" } else { "none" },
+        "zone": report.cells.zone(),
+        "cells": report.cells.rows(),
     })
 }

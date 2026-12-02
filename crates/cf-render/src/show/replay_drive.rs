@@ -15,9 +15,11 @@
 
 use std::iter::Peekable;
 use std::sync::Arc;
+use std::time::Duration;
 use std::vec::IntoIter;
 
 use bevy::prelude::*;
+use bevy::time::TimeUpdateStrategy;
 use cf_debuglog::Level;
 use cf_show::director::ShowState;
 use cf_show::limiter::FlashGate;
@@ -27,6 +29,9 @@ use serde_json::json;
 
 use super::ShowRuntime;
 use crate::debuglog::DebugLog;
+
+/// Pas maximal imposé (s) : au-delà, une image enregistrée après une longue pause ne fait pas sauter le monde.
+const MAX_REPLAY_DT_S: f32 = 0.25;
 
 /// Le rejeu rendu en cours.
 #[derive(Resource)]
@@ -45,6 +50,9 @@ pub struct ReplayDrive {
     pub skipped: Vec<String>,
     /// L'enregistrement est épuisé.
     pub finished: bool,
+    /// Pas (s) de l'image enregistrée suivante : le pas de temps imposé à l'application pour l'image qui vient, pour
+    /// que le monde, l'audio cadencé et le verrou final voient la même horloge qu'à l'enregistrement.
+    pub next_dt: Option<f32>,
     reported: bool,
 }
 
@@ -71,6 +79,7 @@ impl ReplayDrive {
             divergence: None,
             skipped: Vec::new(),
             finished: false,
+            next_dt: None,
             reported: false,
         }
     }
@@ -130,7 +139,10 @@ impl ReplayDrive {
                     }
                     // Le monde de cette image répond d'après la bande de l'image suivante.
                     let next = match self.items.peek() {
-                        Some(Item::Record(Record::Frame(next))) => &next.ops[..],
+                        Some(Item::Record(Record::Frame(next))) => {
+                            self.next_dt = Some(next.dt);
+                            &next.ops[..]
+                        }
                         _ => &[],
                     };
                     director.seal(Some(next));
@@ -162,13 +174,34 @@ impl Plugin for ReplayDrivePlugin {
             tracing::error!("rejeu rendu : aucun show chargé");
             return;
         }
+        // Horloge de l'enregistrement : le pas de chaque image rejouée est celui de l'image enregistrée (pas fixe d'une
+        // répétition comprise). Sans cela, sous rendu logiciel, le monde et le verrou final verraient des pas de 0,5 s.
+        let first_dt = self.recording.items().find_map(|item| match item {
+            Item::Record(Record::Frame(frame)) => Some(frame.dt),
+            _ => None,
+        });
+        if let Some(dt) = first_dt.filter(|dt| dt.is_finite() && *dt > 0.0) {
+            app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(dt)));
+        }
         app.insert_resource(ReplayDrive::new(&self.recording))
-            .add_systems(Last, conclude);
+            .add_systems(Last, (conclude, pace_replay));
+    }
+}
+
+/// Impose à l'image suivante le pas enregistré (un pas non fini ou nul garde le précédent).
+fn pace_replay(drive: Res<ReplayDrive>, strategy: Option<ResMut<TimeUpdateStrategy>>) {
+    let (Some(dt), Some(mut strategy)) = (drive.next_dt.filter(|dt| dt.is_finite() && *dt > 0.0), strategy) else {
+        return;
+    };
+    let next = TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(dt.min(MAX_REPLAY_DT_S)));
+    if !matches!((&*strategy, &next), (TimeUpdateStrategy::ManualDuration(a), TimeUpdateStrategy::ManualDuration(b)) if a == b)
+    {
+        *strategy = next;
     }
 }
 
 /// Fin de l'enregistrement : verdict au journal et à la console, puis sortie (code 1 sur un écart).
-fn conclude(mut drive: ResMut<ReplayDrive>, log: Option<Res<DebugLog>>, mut exits: MessageWriter<AppExit>) {
+pub(crate) fn conclude(mut drive: ResMut<ReplayDrive>, log: Option<Res<DebugLog>>, mut exits: MessageWriter<AppExit>) {
     if !drive.finished || drive.reported {
         return;
     }

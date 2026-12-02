@@ -9,14 +9,23 @@
 //! Réglages par variables d'environnement (outil de développement, pas une interface d'opérateur) :
 //! `CF_REHEARSE_RUN_S` (secondes de show entre la fin du démarrage et `Arrêter`, 12 par défaut),
 //! `CF_REHEARSE_EVERY_S` (période des captures, 0,5 s), `CF_REHEARSE_STEP_S` (pas de temps d'une image, 0,05 s).
+//!
+//! Calibration du contenu sous le verrou final : `luma.csv` dans le dossier reçoit chaque grille 16 × 9 mesurée
+//! (`L,image,t,` puis 144 luminances) et, par image, l'accent du kick (`K,image,t,impulsion,accent lumineux,kick,drop`),
+//! de quoi relier ce qui pulse à l'écran au kick qui l'a causé (`tools/flashcal/analyze.py`). La musique y avance au pas
+//! de l'image (sortie audio cadencée, voir `audio_config`).
 
+use std::fs::File;
+use std::io::{BufWriter, Write};
 use std::path::PathBuf;
 use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use bevy::time::TimeUpdateStrategy;
-use cf_render::{AppState, Phase, RunOrder, RunPhase};
+use cf_render::audio::FilteredSignals;
+use cf_render::postfx::FinalLock;
+use cf_render::{AppState, CurrentShowFx, Phase, RunOrder, RunPhase};
 
 /// Attente filmée avant `Démarrer` (s).
 const LEAD_IN_S: f32 = 9.0;
@@ -57,6 +66,54 @@ impl Plugin for RehearsePlugin {
                 shots: 0,
             })
             .add_systems(Update, rehearse.run_if(in_state(AppState::Ready)));
+        match File::create(self.dir.join("luma.csv")) {
+            Ok(file) => {
+                app.insert_resource(LumaDump(BufWriter::new(file)))
+                    .add_systems(Last, dump_luma);
+            }
+            Err(error) => tracing::warn!(%error, "répétition : luma.csv impossible, pas de vidage des mesures"),
+        }
+    }
+}
+
+/// Le fichier des mesures de la répétition.
+#[derive(Resource, Debug)]
+struct LumaDump(BufWriter<File>);
+
+/// Écrit les grilles mesurées relevées à cette image et l'accent du kick (outil de calibration, hors show).
+fn dump_luma(
+    mut dump: ResMut<LumaDump>,
+    lock: Option<Res<FinalLock>>,
+    signals: Option<Res<FilteredSignals>>,
+    show: Option<Res<CurrentShowFx>>,
+    time: Res<Time<Real>>,
+) {
+    let Some(lock) = lock else { return };
+    let out = &mut dump.0;
+    let mut result = Ok(());
+    for frame in lock.observed() {
+        result = result.and_then(|()| write!(out, "L,{},{:.3}", frame.frame, frame.t));
+        for l in &frame.luma {
+            result = result.and_then(|()| write!(out, ",{l:.4}"));
+        }
+        result = result.and_then(|()| writeln!(out));
+    }
+    let (pulse, glow, kick) = signals
+        .as_deref()
+        .map_or((0.0, 0.0, false), |s| (s.kick_pulse(), s.kick_glow(), s.kick_now));
+    let drop = show.is_some_and(|s| s.0.drop.is_some());
+    result = result.and_then(|()| {
+        writeln!(
+            out,
+            "K,{},{:.3},{pulse:.4},{glow:.4},{},{}",
+            lock.frame(),
+            time.elapsed_secs_f64(),
+            u8::from(kick),
+            u8::from(drop)
+        )
+    });
+    if let Err(error) = result {
+        tracing::warn!(%error, "répétition : écriture de luma.csv impossible");
     }
 }
 

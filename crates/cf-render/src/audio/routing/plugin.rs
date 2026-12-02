@@ -20,9 +20,79 @@ pub struct VisualDensity(pub DensityState);
 #[derive(Debug, Default)]
 pub struct RoutingPlugin;
 
+/// Interrupteurs de calibration (développement) : coupent une famille de pulsations ou un élément du monde pour mesurer
+/// sa part dans les flashs mesurés par le verrou final, par élimination. Lus une fois au lancement dans `CF_MUTE` (liste
+/// séparée par des virgules : `kick` pour l'onde de kick, `targets` pour les cibles routées, `bloom` pour la respiration
+/// du bloom, `facades`, `beams`, `signs` pour cacher ces éléments du monde, `drops` pour les gouttes sur l'objectif,
+/// `facade_audio` pour des façades qui ne réagissent plus au son), et
+/// `CF_GLOW_PEAK` (sommet de l'accent lumineux du kick, au lieu de `GLOW_PEAK`). Tout à faux en show : aucune interface
+/// d'opérateur ne les touche.
+#[derive(Resource, Debug, Clone, Copy, Default, PartialEq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "interrupteurs de calibration indépendants, lus un à un"
+)]
+pub struct CalibrationMute {
+    /// Aucun kick n'est enregistré : l'onde et l'impulsion restent éteintes.
+    pub kick: bool,
+    /// Toutes les cibles routées restent à zéro.
+    pub targets: bool,
+    /// Le bloom ne respire plus sur le kick.
+    pub bloom: bool,
+    /// Façades cachées (`cf-world-neon`).
+    pub facades: bool,
+    /// Faisceaux cachés (`cf-world-neon`).
+    pub beams: bool,
+    /// Enseignes cachées (`cf-world-neon`).
+    pub signs: bool,
+    /// Pas de gouttes sur l'objectif.
+    pub drops: bool,
+    /// Façades visibles mais sourdes : ni pouls, ni bandes, ni charleston, ni attaques (`cf-world-neon`).
+    pub facade_audio: bool,
+    /// Sommet de l'accent lumineux imposé (calibration), `None` : [`GLOW_PEAK`](super::GLOW_PEAK).
+    pub glow_peak: Option<f32>,
+    /// L'accent lumineux rend l'impulsion brute (le contenu d'avant l'étape 6) : la mesure « avant » avec le même binaire
+    /// (`CF_GLOW_RAW=1`).
+    pub glow_raw: bool,
+}
+
+impl CalibrationMute {
+    /// Depuis une liste `kick,targets,bloom` (mots inconnus ignorés).
+    #[must_use]
+    pub fn parse(list: &str) -> Self {
+        let has = |word: &str| list.split(',').any(|w| w.trim() == word);
+        Self {
+            kick: has("kick"),
+            targets: has("targets"),
+            bloom: has("bloom"),
+            facades: has("facades"),
+            beams: has("beams"),
+            signs: has("signs"),
+            drops: has("drops"),
+            facade_audio: has("facade_audio"),
+            glow_peak: None,
+            glow_raw: false,
+        }
+    }
+
+    fn from_env() -> Self {
+        let mut mute = std::env::var("CF_MUTE").map_or_else(|_| Self::default(), |v| Self::parse(&v));
+        mute.glow_peak = std::env::var("CF_GLOW_PEAK")
+            .ok()
+            .and_then(|v| v.parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v >= 0.0);
+        mute.glow_raw = std::env::var("CF_GLOW_RAW").is_ok_and(|v| v == "1");
+        if mute != Self::default() {
+            tracing::warn!(?mute, "calibration : pulsations coupées (CF_MUTE)");
+        }
+        mute
+    }
+}
+
 impl Plugin for RoutingPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<FilteredSignals>()
+        app.insert_resource(CalibrationMute::from_env())
+            .init_resource::<FilteredSignals>()
             .init_resource::<VisualDensity>()
             .init_resource::<Stage>()
             .init_resource::<RuptureOverride>()
@@ -37,6 +107,10 @@ impl Plugin for RoutingPlugin {
     }
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "système Bevy : chaque paramètre est une ressource lue"
+)]
 fn route_signals(
     mut engine: ResMut<RoutingEngine>,
     mut signals: ResMut<FilteredSignals>,
@@ -46,6 +120,7 @@ fn route_signals(
     time: Res<Time<Real>>,
     show: Option<Res<CurrentShow>>,
     flash: Option<Res<crate::FlashBudget>>,
+    mute: Res<CalibrationMute>,
 ) {
     let (flashes, breathing) = show.map_or((true, false), |s| (s.flashes, s.breathing));
     if let Some(flash) = flash.as_deref() {
@@ -63,8 +138,22 @@ fn route_signals(
     // Les kicks s'enregistrent APRÈS `update` : l'onde vieillit de `dt` dans `update`, donc un kick posé avant verrait
     // son accent déjà entamé à l'image où il naît (sous ~41 i/s il passerait sous le seuil 0,8 des détecteurs de front
     // et le flash n'aurait jamais lieu).
+    if mute.targets {
+        signals.clear_targets();
+    }
+    if mute.kick {
+        kicks.clear();
+    }
     for _ in kicks.read() {
         signals.register_kick();
+    }
+    // Après les kicks de l'image : l'accent lumineux commence à monter dès l'image du kick.
+    if let Some(peak) = mute.glow_peak {
+        signals.set_glow_scale(peak / super::GLOW_PEAK);
+    }
+    signals.step_glow(time.delta_secs());
+    if mute.glow_raw {
+        signals.set_glow_raw();
     }
 }
 
@@ -193,5 +282,13 @@ mod tests {
         assert!(seen.iter().all(|p| *p == 6), "{seen:?}");
         s.dance = f64::NAN;
         assert_eq!(phrase(&s), 0);
+    }
+
+    #[test]
+    fn les_interrupteurs_de_calibration_se_lisent_dans_une_liste() {
+        let m = CalibrationMute::parse("kick, facades,inconnu,drops");
+        assert!(m.kick && m.facades && m.drops);
+        assert!(!m.targets && !m.bloom && !m.beams && !m.signs && !m.facade_audio && !m.glow_raw);
+        assert_eq!(CalibrationMute::parse(""), CalibrationMute::default());
     }
 }

@@ -132,7 +132,8 @@ pub(super) fn update_material(
     mut materials: ResMut<Assets<RoadMaterial>>,
     world: ReflectedWorld,
 ) {
-    let pulse = signals.as_deref().map_or(0.0, FilteredSignals::kick_pulse);
+    // Liserés, tirets, joints : de la lumière. L'accent borné, jamais l'impulsion brute (skill `live-safety`).
+    let pulse = signals.as_deref().map_or(0.0, FilteredSignals::kick_glow);
     let (bass, intensity) = features
         .as_deref()
         .map_or((0.0, DEFAULT_INTENSITY), |f| (f.0.bass, f.0.intensity));

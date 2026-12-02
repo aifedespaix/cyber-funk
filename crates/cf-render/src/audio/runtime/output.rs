@@ -5,7 +5,7 @@
 //! sortie ne s'ouvre pas, l'ancien lecteur continue et la raison se lit dans `AudioStatus::notes`.
 
 use cf_audio::capture::DeviceSelector;
-use cf_audio::player::{CpalOutput, NullOutput, OutputBackend, Player, PlayerConfig};
+use cf_audio::player::{CpalOutput, NullOutput, OutputBackend, PacedOutput, Player, PlayerConfig};
 use std::sync::Arc;
 
 use cf_audio::playlist::{Playlist, Track};
@@ -114,6 +114,10 @@ impl AudioRuntime {
             (OutputChoice::Disabled, _) => None,
             (OutputChoice::Null { speed }, _) => Some((
                 Box::new(NullOutput::new(NULL_OUTPUT_RATE).with_speed(speed)),
+                device.clone(),
+            )),
+            (OutputChoice::Paced, _) => Some((
+                Box::new(PacedOutput::new(NULL_OUTPUT_RATE, self.pace.clone())),
                 device.clone(),
             )),
             (OutputChoice::Default, DeviceSelector::Name(name)) => match CpalOutput::by_name(name) {

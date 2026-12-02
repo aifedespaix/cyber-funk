@@ -59,7 +59,9 @@ pub use bloom::{
     BLOOM_PULSE, BLOOM_STRENGTH, BLOOM_THRESHOLD, DEFAULT_BLOOM_DIVISOR, bloom_intensity, bloom_mip, bloom_settings,
     bloom_strength, bloom_tail,
 };
-pub use ceiling::{CeilingInbox, CeilingStamp, CeilingUniforms, FinalLock, MeasuredStatus, measured_data};
+pub use ceiling::{
+    CeilingInbox, CeilingStamp, CeilingUniforms, FinalLock, MeasuredStatus, measured_data, summary_data,
+};
 pub use ceiling_node::{CEILING_PASS_LABEL, MEASURE_IN_PASS_LABEL, MEASURE_PASS_LABEL};
 pub use grade::GradeUniforms;
 pub use grain::GrainUniforms;
@@ -246,6 +248,11 @@ impl Plugin for PostFxPlugin {
                     .in_set(CfSet::Present)
                     // Le verrou décide avant le service du budget : un plafond engagé retient les départs de l'image.
                     .before(crate::FlashServe),
+            )
+            .add_systems(
+                Last,
+                // Après le verdict du rejeu rendu, qui demande la sortie dans la même image.
+                ceiling::final_lock_summary.after(crate::show::replay_drive::conclude),
             );
     }
 }

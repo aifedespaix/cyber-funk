@@ -1,0 +1,16 @@
+# Fichiers qui lisent l'impulsion brute du kick (`kick_pulse()`, `kick_wave.pulse(..)`) : voir glow_contract.rs et la
+# skill live-safety (règles de contenu). Toute lumière qui bat sur le kick lit `kick_glow()`. Chaque ligne porte sa raison.
+cf-render/src/postfx/systems.rs # déclencheur : le flash et la séparation RVB du kick passent par ShowFx et son limiteur relié au budget
+cf-world-neon/src/beams/systems.rs # déclencheur : BeamPulse, relié au budget de flashs
+cf-world-neon/src/signs/systems.rs # déclencheur : SignFlash, relié au budget de flashs
+cf-world-neon/src/facade/systems.rs # déclencheur : MotionFlash (BeamPulse relié au budget) ; le shader lit kick_glow
+cf-world-neon/src/djsign/plugin.rs # déclencheur : le pouls du logo passe par son limiteur relié au budget
+cf-world-neon/src/traffic/systems.rs # déclencheur : le flash du trafic passe par son limiteur relié au budget
+cf-world-neon/src/traffic/frame.rs # déclencheur : le pouls des véhicules est servi par le limiteur du trafic
+cf-world-neon/src/car/systems.rs # déclencheur : CarFlash, limiteur de la voiture relié au budget
+cf-world-neon/src/rider/outfit/input.rs # déclencheur : les coutures du pilote passent par leur limiteur
+cf-world-neon/src/rider/driver.rs # mouvement : la danse du pilote
+cf-world-neon/src/cinema.rs # mouvement : secousse et champ de la caméra
+cf-world-neon/src/chase.rs # mouvement : la caméra de poursuite
+cf-world-neon/src/scenery/city/lod.rs # seuil : aucun changement de niveau de détail pendant un kick
+cf-world-neon/src/hyper/cull.rs # seuil : aucune coupe pendant un kick

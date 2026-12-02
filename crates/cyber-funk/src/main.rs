@@ -346,7 +346,12 @@ fn audio_config(cli: &Cli, settings: Option<&AppSettings>) -> AudioConfig {
         initial_source: AudioSource::Demo,
         music_dir: cli.music_dir.clone(),
         latency_ms: cli.latency_ms,
-        output: if cli.null_audio_output {
+        // En répétition filmée et en rejeu rendu (pas imposé), la sortie nulle suit l'horloge de l'image : à l'horloge
+        // murale, la musique défilerait dix fois plus vite que la simulation sous rendu logiciel, et tout ce qui bat sur
+        // le kick avec.
+        output: if cli.null_audio_output && (cli.rehearse.is_some() || cli.replay_render) {
+            OutputChoice::Paced
+        } else if cli.null_audio_output {
             OutputChoice::Null { speed: 1.0 }
         } else {
             OutputChoice::Default

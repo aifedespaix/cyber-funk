@@ -44,8 +44,42 @@ mesure de la dernière image libre, pente 0,5 /s, tenue 1 s, relâchement en fon
 plafonnement le budget refuse tout départ : `FlashBudget::set_ceiling_hold`). **La preuve compte le retard** : ce qu'on
 corrige est l'image `N + k`, voir la doc de `ceiling.rs` ; elle est vérifiée par proptest
 (`tests/flash_ceiling_props.rs`, retard 1–6 images). Journal : `flash.measured` (par seconde avec ≥ 1 flash mesuré :
-flashs, transitions, pic, part d'écran, action) et `flash.ducked` (début/fin). Voyant « Image mesurée » dans la barre
+flashs, transitions, pic, part d'écran, action, `zone` dominante et `cells` : carte 16 × 9 des cases qui ont flashé),
+`flash.ducked` (début/fin) et `flash.summary` (bilan cumulé chaque minute et à la fermeture : part du temps plafonné,
+flashs/s hors drop et en drop ; `warn` au-delà de 5 % ou de 1 flash/s). Voyant « Image mesurée » dans la barre
 d'onglets de l'opérateur. Toucher aux seuils = relancer le proptest **et** une répétition sous Xvfb.
+
+**Le verrou est un filet, pas un lissage.** Cible : plafond engagé < 5 % du temps, ≤ 1 flash/s mesuré hors drop. Si
+le bilan dit autre chose, c'est le **contenu** qu'on corrige, jamais les seuils du verrou.
+
+## Règles de contenu : ce qui a le droit de pulser 🔴
+
+WCAG compte l'amplitude, pas la vitesse : une zone d'au moins 3 cases d'un champ 6 × 3 (≈ 2,1 % de l'écran) dont la
+luminance moyenne varie de 10 % (relative, linéaire, après tonemapping) fait une transition, quelle que soit la pente.
+Un kick à 128 BPM qui fait monter **et** redescendre une telle zone, c'est 2,1 flashs/s. Il en va de même pour tout ce
+qui passe vite devant la caméra : une tour aux fenêtres vives qui traverse trois cases voisines fait une montée et une
+descente ; c'est aujourd'hui (étape 6) la première cause des flashs mesurés, devant les gouttes sur l'objectif, le kick
+ne venant qu'après (voir `docs/PANNES.md`, limites connues).
+
+- **Une lumière qui bat sur le kick lit `FilteredSignals::kick_glow()`**, l'accent lumineux borné
+  (`cf-render/src/audio/routing/glow.rs`) : sommet `GLOW_PEAK` = 0,35 (≈ 0,25 atteint à 128 BPM), montée en
+  `GLOW_RISE_S` = 0,08 s au moins, descente exponentielle `GLOW_RELEASE_S` = 0,16 s. Les shaders gardent leurs gains
+  `1 + a·pouls` ; c'est le pouls qui est doux. Route, ciel (dôme, anneau, aurores, planètes, étoiles), façades
+  (antennes, vague des fenêtres), brume, pouls des enseignes, bloom : tous sur l'accent.
+- **L'impulsion brute `kick_pulse()`** (0 → 1 en une image) est réservée au **mouvement** (secousse, champ de caméra,
+  danse du pilote), aux **seuils** (pas de changement de LOD pendant un kick) et aux **déclencheurs** d'effets reliés au
+  budget de flashs. Liste fermée, raison par ligne : `cf-render/tests/glow_allowlist.txt` (cliquet `glow_contract.rs` :
+  un fichier qui lit l'impulsion brute sans y figurer fait échouer les tests).
+- **Un flash franc** (enseigne, faisceau, repère, trafic, flash du show) passe par un effet relié au budget
+  (`FlashLimiter::link`) : compté, espacé, refusé au besoin.
+- **Budget d'amplitude d'un nouveau contenu** : à sommet d'accent (0,35), la variation de la luminance moyenne de toute
+  zone de 2,1 % de l'écran reste sous 10 % (viser 5 %). Le test `cf-render/tests/glow_grid.rs` le tient pour un contenu
+  qui varierait de 25 % sous l'impulsion brute sur tout l'écran.
+- **Mesurer** (répétition sous Xvfb, l'audio avance au pas de l'image : sortie cadencée) : `luma.csv` du dossier de
+  `--rehearse` + `python3 tools/flashcal/analyze.py <dossier>/luma.csv` (variation par kick et par case, médiane et 90e
+  centile) ; `flash.summary` au journal. Élimination sans recompiler : `CF_MUTE=kick,targets,bloom`,
+  `CF_GLOW_PEAK=<sommet>`, `CF_GLOW_RAW=1` (le pouls brut d'avant, pour la mesure « avant » avec le même binaire).
+  Comparer sur la même entrée : `--replay <session> --replay-render` (pas de temps et audio de l'enregistrement).
 
 ## Replis
 

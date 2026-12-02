@@ -27,9 +27,9 @@ pub use config::{AudioConfig, InputBackendChoice, OutputChoice};
 pub use latency::{LatencyLine, MAX_LATENCY_MS};
 pub use rhythm::{DemoRhythmPlugin, RhythmInputs};
 pub use routing::{
-    BeatClock, Curve, Detector, FilteredSignals, KICK_NEVER_S, KICK_PULSE_TAU_S, KickWave, LimiterLane, Quantize,
-    Route, RoutingEngine, RoutingError, RoutingMatrix, RoutingPlugin, RuptureOverride, Slew, Smooth, Source, Stage,
-    Target, VisualDensity, visual_phase,
+    BeatClock, CalibrationMute, Curve, Detector, FilteredSignals, GLOW_PEAK, GLOW_RELEASE_S, GLOW_RISE_S, KICK_NEVER_S,
+    KICK_PULSE_TAU_S, KickGlow, KickWave, LimiterLane, Quantize, Route, RoutingEngine, RoutingError, RoutingMatrix,
+    RoutingPlugin, RuptureOverride, Slew, Smooth, Source, Stage, Target, VisualDensity, visual_phase,
 };
 pub use runtime::AudioRuntime;
 pub use types::{
@@ -40,7 +40,7 @@ use bevy::prelude::*;
 use cf_analysis::AudioEventKind;
 
 use crate::CfSet;
-use runtime::STATUS_PERIOD_S;
+use runtime::{NULL_OUTPUT_RATE, STATUS_PERIOD_S};
 
 /// Le système qui publie `Res<AudioFeatures>` en `CfSet::Input`. Les systèmes qui complètent ou lisent l'état de
 /// l'image (arbitre de tempo des contrôles) se placent `.after(AudioPump)`.
@@ -92,7 +92,21 @@ impl Plugin for CfAudioPlugin {
                 .chain()
                 .in_set(CfSet::Input),
         );
+        if self.config.output == OutputChoice::Paced {
+            app.insert_resource(PacedAudio(self.config.pace.clone()))
+                .add_systems(Update, grant_paced_audio.before(AudioPump).in_set(CfSet::Input));
+        }
     }
+}
+
+/// Le crédit de la sortie cadencée ([`OutputChoice::Paced`]), alimenté par l'horloge de l'image.
+#[derive(Resource, Debug)]
+struct PacedAudio(cf_audio::player::AudioPace);
+
+/// Accorde à la sortie cadencée le son du pas de l'image : sous `TimeUpdateStrategy::ManualDuration`, la musique
+/// avance exactement au rythme de la simulation (répétition filmée), quelle que soit la vitesse de la machine.
+fn grant_paced_audio(time: Res<Time<Real>>, mut pace: ResMut<PacedAudio>) {
+    pace.0.grant(time.delta_secs_f64(), NULL_OUTPUT_RATE);
 }
 
 /// Ordres de l'opérateur. Plusieurs changements de source dans la même image ne donnent qu'une bascule des threads.

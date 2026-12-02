@@ -43,6 +43,7 @@ pub mod automation;
 #[cfg(test)]
 mod automation_tests;
 pub mod beams;
+mod calibration;
 pub mod car;
 pub mod chase;
 pub mod cinema;
@@ -163,7 +164,7 @@ impl Plugin for NeonWorldPlugin {
             hyper::HyperPlugin,
         ))
         // Après les plugins du monde : l'atmosphère recopie son bloc dans leurs matériaux.
-        .add_plugins(AtmospherePlugin)
+        .add_plugins((AtmospherePlugin, calibration::plugin))
         .init_resource::<RoutePlan>()
         .init_resource::<RoutePlanner>()
         .init_resource::<graffiti::projector::ProjectorState>()
