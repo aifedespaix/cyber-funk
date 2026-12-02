@@ -67,7 +67,7 @@ pub use show::{
 pub use sim::{SimClock, SimControl, SimReset, sim_running};
 pub use state::{AppState, show_may_run};
 
-// État partagé du monde (étape 9) : écrit par le monde, le binaire ou l'opérateur, lu de l'autre côté, sans scène ni GPU.
+// État partagé du monde (étape 9), sans scène ni GPU : écrit par le monde, le binaire ou l'opérateur.
 pub use active_events::{
     ActiveEvent, ActiveEvents, ActiveEventsPlugin, ActiveId, EventCategory, EventOrigin, expire_active_events,
 };

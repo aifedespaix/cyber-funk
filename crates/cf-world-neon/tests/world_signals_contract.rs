@@ -5,8 +5,8 @@
 //! `FilteredSignals` (filtrés, latence compensée, règle de contenu photosensible : `kick_glow` pour la lumière,
 //! `kick_pulse` réservé au mouvement, aux seuils et aux déclencheurs, voir `cf-render/tests/glow_contract.rs`).
 //!
-//! Le test balaie les sources de production de `cf-world-neon` et de `cf-cinema` (commentaires retirés, coupées avant le premier module
-//! de tests, hors fichiers de tests) et échoue :
+//! Le test balaie les sources de production de `cf-world-neon` et de `cf-cinema` (commentaires retirés, coupées avant
+//! le premier module de tests en ligne, hors fichiers de tests) et échoue :
 //!
 //! - pour un fichier hors de `world_signals_allowlist.txt` qui nomme `AudioFeatures` : nouvel accès direct ;
 //! - pour une entrée de la liste qui ne le nomme plus : la liste ne fait que rétrécir ;

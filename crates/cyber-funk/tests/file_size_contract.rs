@@ -4,8 +4,8 @@
 //! Le test balaie `crates/*/src` et compte les lignes de chaque fichier `.rs` jusqu'au premier module de tests
 //! **en ligne** (`#[cfg(test)]` en tête de ligne suivi de `mod x {`). Rien d'autre ne coupe : ni une déclaration
 //! `#[cfg(test)] mod tests;` (placée en tête de fichier, elle cacherait tout le code qui suit), ni une fonction d'aide
-//! ou une méthode réservée aux tests (elles comptent). Sont hors du compte les fichiers de tests (`tests*.rs`, `*_tests.rs`, `*_test.rs`, dossiers
-//! `tests/`), les exemples et les bancs (hors de `src/`).
+//! ou une méthode réservée aux tests (elles comptent). Sont hors du compte les fichiers de tests (`tests*.rs`,
+//! `*_tests.rs`, `*_test.rs`, dossiers `tests/`), les exemples et les bancs (hors de `src/`).
 //!
 //! Il échoue :
 //!
