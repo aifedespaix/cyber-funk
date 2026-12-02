@@ -209,11 +209,13 @@ fn le_vrai_post_process_est_lu_dans_la_meme_image_que_le_kick() {
     app.insert_resource(FilteredSignals::default());
     start(&mut app, &tx);
     for frame in 0..8 {
-        // Le kick tombe à l'image 3 : `update_postfx` en tire un bloom plus fort dans cette même image.
+        // Le kick tombe à l'image 3 : `update_postfx` en tire un bloom plus fort dans cette même image. Comme le moteur
+        // de routage (absent de cette application), l'accent lumineux avance d'une image juste après le kick.
         let mut signals = app.world_mut().resource_mut::<FilteredSignals>();
         signals.kick_now = frame == 3;
         if frame == 3 {
             signals.register_kick();
+            signals.step_glow(1.0 / 60.0);
         }
         app.update();
     }
@@ -221,9 +223,10 @@ fn le_vrai_post_process_est_lu_dans_la_meme_image_que_le_kick() {
     let samples = &trace.samples;
     let kick = samples.iter().position(|s| s.kick_now).expect("le kick est enregistré");
     // Le saut est dans l'image du kick elle-même : enregistrée avant `update_postfx`, elle l'aurait vu une image plus
-    // tard. (Le pouls ne retombe pas ici : le moteur de routage qui l'éteint n'est pas dans cette application.)
+    // tard. (Le pouls ne retombe pas ici : le moteur de routage qui l'éteint n'est pas dans cette application.) Le bloom
+    // suit l'accent lumineux borné (montée en 0,08 s au moins) : le saut d'une image est petit, mais il est là.
     assert!(
-        samples[kick].luminance > samples[0].luminance + 0.02,
+        samples[kick].luminance > samples[0].luminance + 1e-3,
         "le kick allume l'image : {samples:?}"
     );
     assert!(
