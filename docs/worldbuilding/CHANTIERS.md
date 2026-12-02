@@ -1,7 +1,7 @@
 # Chantiers visuels : plan de développement fusionné
 
 > Fusion des trois documents de cadrage en **9 chantiers**, à mener dans l'ordre, un par session.
-> Le prompt de session est `prompt.md` (racine du dépôt). L'avancement se lit et s'écrit dans le
+> Le prompt de session est `docs/worldbuilding/PROMPT-SESSION.md` (anciennement `prompt.md` à la racine ; plan terminé, gardé pour un éventuel nouveau lot). L'avancement se lit et s'écrit dans le
 > **tableau d'état** en bas de ce fichier : c'est la seule mémoire entre deux sessions.
 >
 > Ce plan est indépendant de `docs/TASKS.md` (tâches J*, tenues par l'orchestrateur) : ne pas y toucher.
@@ -37,6 +37,10 @@ Documents sources, cités par leur sigle :
    rendu logiciel) dans `docs/captures/C<n>/`. Dire dans le journal ce qui n'a pas pu être vérifié à l'image.
 9. **Arbitrages** : là où ce plan contredit P1, P2 ou DA, c'est ce plan qui fait foi (il tient compte du code
    existant).
+10. **Rien ne flotte** : tout immeuble, maison, pied de panneau ou portique ajouté plonge loin sous la route
+    (`BASE_DEPTH_M` de `scenery/city/archetypes`, `BASE_DEPTH` de `scenery/layout.rs`, `SINK` des panneaux) : la route
+    est très haute, un corps qui s'arrête à sa hauteur se voit flotter (demande récurrente du propriétaire ; test
+    `archetypes::tests`, « aucune pièce ne plonge sous la route »).
 
 ### Arbitrages par rapport aux documents
 

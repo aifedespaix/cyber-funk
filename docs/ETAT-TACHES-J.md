@@ -1,5 +1,8 @@
 # État des tâches J ouvertes et des corrections (session autonome du 2026-11-27)
 
+> **Historique daté** (audit du 2026-11-27, revue du 2026-11-28). L'état courant des tâches J ouvertes est dans
+> [`ETAT.md`](ETAT.md), seule source d'état.
+
 Légende : **fait** = critère d'acceptation couvert par un test automatisé ; **partiel** = le code est là, une partie du
 critère exige la machine cible ou un humain ; **reste** = non fait. `docs/TASKS.md` n'est pas modifié (c'est
 l'orchestrateur qui passe les statuts).

@@ -46,13 +46,16 @@ __pycache__/
 # Journaux de session du débogage (cf-debuglog)
 /logs/
 
-# Journaux de session du debogage (cf-debuglog)
-/logs/
 # Archives de polices graffiti (seuls les .ttf/.otf utilisés sont versionnés dans assets/fonts/)
 /assets/font/
 .superpowers/
-# Sorties de --rehearse et de la sonde
+# Sorties de --rehearse et de la sonde (captures, luma.csv de calibration du verrou), où qu'on les écrive
 /captures/
+/rehearse*/
+luma.csv
+# Exports de l'onglet Statistiques de l'opérateur (cf-session-<horodatage>.csv, dossier `measures/` du dossier courant)
+/measures/
+cf-session-*.csv
 
 # Clé privée de signature des mises à jour : jamais versionnée (elle vit dans le secret UPDATER_PRIVATE_KEY).
 /updater.key

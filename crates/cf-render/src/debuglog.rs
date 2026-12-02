@@ -9,7 +9,7 @@
 //! | `cue.called`, `slot.loaded`, `slot.preload`, `handover`, `dj.show`, `dj.logo`, `title`, `toggle` | faits du chef du spectacle |
 //! | `action`, `world.trigger`                    | ordre de l'opérateur ou du MIDI (hors potards continus) |
 //! | `sim.pause`, `sim.resume`, `sim.reset`       | commandes de l'opérateur                            |
-//! | `perf.slow_frame`                            | image de plus de 100 ms (carte graphique saturée, gel) |
+//! | `perf.slow_frame`                            | image de plus de `SLOW_FRAME_MS` = 100 ms (gel, carte graphique saturée) |
 //! | `flash.denied`                               | une seconde où le budget de flashs a refusé des départs (agrégé, `flash_budget`) |
 //! | `audio.track`, `audio.underrun`, `audio.device_error` | lecteur de démo                              |
 //! | `watchdog.*`, `panic`, `log`                 | gel, panique, avertissements et erreurs `tracing`   |
@@ -19,7 +19,7 @@
 
 use bevy::prelude::*;
 use cf_control::ActionFamily;
-use cf_debuglog::{Level, Recorder, Span};
+use cf_debuglog::{Level, Recorder, SLOW_FRAME_MS, Span};
 use cf_show::director::ShowEvent;
 use serde_json::{Value, json};
 
@@ -30,8 +30,6 @@ use crate::diagnostics::DiagnosticsSnapshot;
 use crate::show::{CurrentShow, ShowEventMessage, ShowSheet};
 use crate::sim::{SimClock, SimControl, update_clock};
 
-/// Image plus longue que ceci (ms) : signalée, car c'est le signe d'une carte graphique ou d'un disque saturés.
-const SLOW_FRAME_MS: f32 = 100.0;
 /// Pas minimal (s) entre deux signalements d'images lentes : un gel de plusieurs secondes ne fait pas mille lignes.
 const SLOW_FRAME_REPEAT_S: f64 = 0.5;
 /// Période (s) du battement de cœur.

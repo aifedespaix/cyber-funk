@@ -18,7 +18,7 @@ CSV est vidé à chaque ligne : une coupure ne coûte pas les heures déjà mesu
 | `t_s` | temps depuis le départ (s) |
 | `mem_mb` | mémoire du processus (Mo) |
 | `entities` | entités Bevy |
-| `frames`, `slow_frames` | images de la fenêtre, dont plus de 50 ms |
+| `frames`, `slow_frames` | images de la fenêtre, dont plus de 50 ms (`cf_debuglog::HITCH_FRAME_MS` ; le journal, lui, ne note que les images > 100 ms, `SLOW_FRAME_MS`) |
 | `slow_steady` | images de plus de 50 ms **hors passation de DJ** |
 | `worst_ms` | pire image de la fenêtre |
 | `slot`, `cue`, `slot_seq` | position dans le show, numéro de passation |

@@ -167,7 +167,7 @@ def verdict(session: Path, events: list[dict]) -> tuple[str, list[str]]:
         )
     if slow:
         worst = max((e.get("d", {}).get("ms", 0) for e in slow), default=0)
-        hints.append(f"{len(slow)} images lentes (> 100 ms), pire {worst} ms — carte graphique ou disque saturés ?")
+        hints.append(f"{len(slow)} images lentes (> 100 ms, SLOW_FRAME_MS), pire {worst} ms — carte graphique ou disque saturés ?")
     if gpu:
         hints.append("messages graphiques (wgpu/périphérique/surface) : " + "; ".join(str(e.get("label", ""))[:90] for e in gpu[-2:]))
     if errors:

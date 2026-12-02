@@ -24,7 +24,7 @@ migrés, qui ne fait que rétrécir.
 - Les champs d'`AudioFeatures` ne sont pas supprimés (règle de C1) : seul change qui les lit.
 - Un commit qui compile par étape ; `cargo fmt --all`, `cargo clippy --workspace --all-targets --all-features -- -D
   warnings` et `cargo nextest run --workspace` verts avant chaque push.
-- Commentaires en français, identifiants en anglais. Commits sur `main` (règle de `prompt.md`).
+- Commentaires en français, identifiants en anglais. Commits sur `main` (règle de `docs/worldbuilding/PROMPT-SESSION.md`).
 
 ## Focus de relecture (cas que le design implique sans que les tests le disent)
 

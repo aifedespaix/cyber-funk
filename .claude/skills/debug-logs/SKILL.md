@@ -36,7 +36,7 @@ cue ». `label` donne « DJ · nom du cue ».
 
 `cue.active` (début à l'entrée, fin à la sortie, durée réelle) · `cue.called` · `slot.loaded` · `slot.preload` · `handover`
 · `dj.show` · `dj.logo` · `title` · `toggle` · `action` (ordres clavier/MIDI, hors potards) · `world.trigger` ·
-`sim.pause` / `sim.resume` / `sim.reset` · `perf.slow_frame` (image > 100 ms) · `audio.track` / `audio.underrun` /
+`sim.pause` / `sim.resume` / `sim.reset` · `perf.slow_frame` (image > `SLOW_FRAME_MS` = 100 ms ; les saccades de 50 à 100 ms ne sont pas journalisées, voir `cf_debuglog::frame`) · `audio.track` / `audio.underrun` /
 `audio.device_error` · `watchdog.stall` / `watchdog.recovered` / `watchdog.restart` (gel trop long : le processus s'abandonne, code 75) ·
 `supervisor.restart` (en tête d'une session relancée par le superviseur : numéro et cause, `label`) · `panic` (message, lieu, trace) ·
 `log` (tout `warn!`/`error!` des bibliothèques, dont `wgpu`) · `replay.recorded` (début/fin de l'enregistrement des entrées :

@@ -47,7 +47,9 @@ jamais compilés dans le binaire livré : `cargo test -p cf-show --features faul
 9. Renommer un fichier de look de `assets/looks/` puis relancer : le journal (`error`) liste le look écarté et chaque cue passé sur le look calme.
 10. Contenu sous le verrou (sous Xvfb : `cyber-funk --windowed --no-midi --null-audio-output --no-operator --no-supervisor
     --show assets/shows/demo.ron --osc 127.0.0.1:9000 --rehearse <dossier>`, drops forcés par `/cf/drop`) : en répétition
-    la musique avance au pas de l'image (sortie audio cadencée), comme en salle. `python3 tools/debuglog/dbg.py timeline
+    la musique avance au pas de l'image (sortie audio cadencée), comme en salle. Sans fenêtre opérateur le show part
+    d'emblée (`CF_REHEARSE_RUN_S` secondes, 12 par défaut) ; la répétition se ferme seule (code 0, 3 si une étape reste
+    bloquée), enregistrement fermé et bilan `flash.summary` final écrit. `python3 tools/debuglog/dbg.py timeline
     --ev flash.summary` donne la part du temps plafonné et les flashs/s hors drop ; `python3 tools/flashcal/analyze.py
     <dossier>/luma.csv` dit où l'image bat (transitions par case, part synchronisée sur le kick). Élimination :
     `CF_MUTE=kick,targets,bloom,facades,beams,signs,drops,facade_audio`, `CF_GLOW_RAW=1` (le pouls d'avant). Comparer sur

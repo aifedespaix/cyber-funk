@@ -12,11 +12,13 @@
 //! disque, et un fichier non tamponné survit à un plantage brutal du processus.
 
 mod buffer;
+pub mod frame;
 mod layer;
 mod recorder;
 mod time;
 
 pub use buffer::{DEFAULT_CAPACITY, LogBuffer, LogFilter, LogLine, SessionHeader, format_for_agent};
+pub use frame::{HITCH_FRAME_MS, SLOW_FRAME_MS};
 pub use layer::RecorderLayer;
 pub use recorder::{Guard, Level, Phase, Recorder, STALL_EXIT_CODE, Span, StartOptions};
 pub use time::{compact_utc, epoch_ms, iso_utc};

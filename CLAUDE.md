@@ -64,7 +64,7 @@ cyber-funk/
 │   └── cyber-funk/             binaire : assemble les plugins
 ├── assets/                     models/ shaders/ textures/ music/ looks/ shows/
 ├── tools/                      scripts annexes (ex. export des données de référence depuis Sillage)
-├── docs/                       ARCHITECTURE.md, TASKS.md, tasks/
+├── docs/                       ETAT.md (seule source d'état), ARCHITECTURE.md, PANNES.md, TASKS.md, tasks/
 └── .claude/                    skills, hooks, réglages des agents
 ```
 
@@ -155,6 +155,14 @@ Dépendances système Linux : `libasound2-dev libudev-dev libxkbcommon-dev libwa
   le visuel) et dis dans la PR ce qui n'a pas pu être vérifié.
 - Disque : lance les compilations avec `CARGO_INCREMENTAL=0` (le cache incrémental pèse plusieurs Go et fait paniquer
   `rustc` quand le disque se remplit) ; ne supprime jamais le dossier `target` d'un autre agent en cours de build.
+- Disque, nettoyage : chaque jeu de features différent recompile les crates du dépôt dans un nouveau
+  `target/debug/{build,deps}/<crate>-<hash>` sans effacer l'ancien (~45 Go vus avec des tests lancés tantôt avec, tantôt
+  sans `--all-features`). Prévenir : toujours `cargo test --workspace --all-features` (le jeu de la CI), `-p <crate>`
+  avec les mêmes features. Guérir, **dans ton seul `$CARGO_TARGET_DIR`** et seulement si `pgrep -x cargo` ne rend rien
+  (aucune compilation en cours, la tienne comprise) :
+  `rm -rf "$CARGO_TARGET_DIR"/debug/incremental "$CARGO_TARGET_DIR"/debug/examples` (sûr à tout moment), puis
+  `for c in $(ls crates); do cargo clean -p "$c"; done` (les crates du dépôt seulement : Bevy et les dépendances
+  restent, ~15 min à tout recompiler). Jamais `cargo clean` tout court, jamais le `target` d'un autre worktree.
 
 ---
 

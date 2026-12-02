@@ -34,7 +34,7 @@ t'impose une autre branche de travail, développe dessus puis pousse le résulta
 - Avant chaque push : `cargo fmt --all`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`,
   `cargo nextest run --workspace` (ou `cargo test --workspace`). Tout est vert, sinon tu ne pousses pas.
   Entre deux, itère sur ton crate (`-p <crate>`).
-- Ne modifie pas `docs/TASKS.md` ni `prompt.md`.
+- Ne modifie pas `docs/TASKS.md` ni ce prompt.
 
 ## Ce qui ne se négocie pas
 

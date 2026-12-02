@@ -3,7 +3,7 @@
 //!
 //! | Source | Orange | Rouge |
 //! | --- | --- | --- |
-//! | Images | < 50 i/s, ou p99 > 50 ms (seuil d'endurance) | < 30 i/s, ou p99 > 100 ms (seuil du journal) |
+//! | Images | < 50 i/s, ou p99 > `HITCH_FRAME_MS` (50 ms, seuil d'endurance) | < 30 i/s, ou p99 > `SLOW_FRAME_MS` (100 ms, seuil du journal) |
 //! | Audio | sous-alimentation, erreur de périphérique (10 dernières s), pas de signal pendant le show | analyse arrêtée, capture perdue |
 //! | MIDI | MIDI impossible à démarrer, contrôleur déconnecté | |
 //! | Watchdog | gel il y a moins de 5 min | |
@@ -14,6 +14,8 @@
 //! Le vert peut porter des remarques (aucun contrôleur MIDI, sauvegarde au repos…) : l'infobulle les liste aussi.
 
 use std::fmt;
+
+use cf_debuglog::{HITCH_FRAME_MS, SLOW_FRAME_MS};
 
 /// Couleur du voyant, de la meilleure à la pire.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
@@ -207,9 +209,9 @@ fn frames(c: &mut Causes, frames: Option<FrameInputs>) {
         c.add(Light::Green, "images", "mesure en cours");
         return;
     };
-    let light = if f.fps < 30.0 || f.p99_ms > 100.0 {
+    let light = if f.fps < 30.0 || f.p99_ms > SLOW_FRAME_MS {
         Light::Red
-    } else if f.fps < 50.0 || f.p99_ms > 50.0 {
+    } else if f.fps < 50.0 || f.p99_ms > HITCH_FRAME_MS {
         Light::Orange
     } else {
         return;

@@ -154,8 +154,9 @@ pub struct Cli {
     #[arg(long, conflicts_with = "soak")]
     pub self_check: bool,
 
-    /// Répétition filmée (développement) : joue seule attente, démarrage, show et arrêt à pas de temps fixe, écrit
-    /// des captures du projecteur dans ce dossier, puis ferme l'application.
+    /// Répétition filmée (développement) : joue seule la vraie séquence à pas de temps fixe (attente, démarrage, show,
+    /// arrêt avec la fenêtre opérateur ; départ direct puis show sans elle), écrit des captures du projecteur et
+    /// `luma.csv` dans ce dossier, puis ferme l'application (code 0 ; 3 si une étape reste bloquée).
     #[arg(long, value_name = "DOSSIER", conflicts_with = "soak", hide = true)]
     pub rehearse: Option<PathBuf>,
 

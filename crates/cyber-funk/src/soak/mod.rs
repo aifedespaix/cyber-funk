@@ -1,7 +1,7 @@
 //! Mode `--soak <heures>` (J9-01) : la démo tourne en boucle avec des actions d'opérateur aléatoires, et une ligne
 //! de mesures est écrite dans un CSV toutes les `SAMPLE_EVERY_S` secondes. Le programme se ferme à l'heure dite.
 //!
-//! Colonnes : temps, mémoire du processus (Mo), entités, images, images > 50 ms (`slow_frames`), dont hors passation et
+//! Colonnes : temps, mémoire du processus (Mo), entités, images, images > `HITCH_FRAME_MS` = 50 ms (`slow_frames`), dont hors passation et
 //! hors chargement (`slow_steady`), pire image de la fenêtre (ms), créneau, cue, numéro de passation, passation en
 //! cours, échantillons audio perdus (cumul) et pire latence d'analyse (ms). Le verdict des deux critères de la fiche (mémoire plate après
 //! 15 min, aucune image lente hors passation) se calcule avec `--soak-report` ([`verdict`]).
@@ -18,8 +18,8 @@ use cf_control::{Action, Switch, TimedAction};
 use cf_render::{AppState, AudioStatus, CfSet, ControlAction, CurrentShow};
 use sysinfo::{Pid, ProcessesToUpdate, System};
 
-/// Seuil d'une image jugée trop longue (critère de la fiche J9-01).
-const SLOW_FRAME_S: f32 = 0.050;
+/// Seuil d'une image jugée trop longue (critère de la fiche J9-01) : la saccade visible, partagée avec le voyant.
+const SLOW_FRAME_S: f32 = cf_debuglog::HITCH_FRAME_MS / 1000.0;
 /// Période des lignes du CSV.
 const SAMPLE_EVERY_S: f64 = 10.0;
 /// Période moyenne entre deux actions d'opérateur.

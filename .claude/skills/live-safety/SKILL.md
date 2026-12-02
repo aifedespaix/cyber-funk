@@ -58,8 +58,8 @@ WCAG compte l'amplitude, pas la vitesse : une zone d'au moins 3 cases d'un champ
 luminance moyenne varie de 10 % (relative, linéaire, après tonemapping) fait une transition, quelle que soit la pente.
 Un kick à 128 BPM qui fait monter **et** redescendre une telle zone, c'est 2,1 flashs/s. Il en va de même pour tout ce
 qui passe vite devant la caméra : une tour aux fenêtres vives qui traverse trois cases voisines fait une montée et une
-descente ; c'est aujourd'hui (étape 6) la première cause des flashs mesurés, devant les gouttes sur l'objectif, le kick
-ne venant qu'après (voir `docs/PANNES.md`, limites connues).
+descente (cause dominante des flashs mesurés à l'étape 6 : état et mesures dans `docs/ETAT.md`, analyse dans
+`docs/PANNES.md`, limites connues).
 
 - **Une lumière qui bat sur le kick lit `FilteredSignals::kick_glow()`**, l'accent lumineux borné
   (`cf-render/src/audio/routing/glow.rs`) : sommet `GLOW_PEAK` = 0,35 (≈ 0,25 atteint à 128 BPM), montée en
@@ -136,3 +136,7 @@ progression. **Rien ne se charge pendant le show.** Un asset manquant est signal
 - Simulation accélérée de 6 h (logique seule) : mémoire stable, pas de dérive d'horloge, compteurs bornés.
 - Test réel de 6 h avec rendu : courbe mémoire CPU/GPU plate après le premier quart d'heure, aucune image > 50 ms
   hors changement de DJ.
+- **Deux seuils d'image lente, nommés dans `cf_debuglog::frame`** : `HITCH_FRAME_MS` = 50 ms (saccade visible :
+  critère d'endurance, orange du voyant de santé, compté) et `SLOW_FRAME_MS` = 100 ms (incident : `perf.slow_frame` au
+  journal, rouge du voyant). Le journal ne montre donc pas toutes les images qui font échouer l'endurance : le verdict
+  se lit dans le CSV de `--soak` (`--soak-report`), pas dans `events.jsonl`.
