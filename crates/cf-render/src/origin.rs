@@ -189,7 +189,7 @@ pub struct OriginPlugin;
 impl Plugin for OriginPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<FloatingOrigin>()
-            .configure_sets(Update, WorldSet::Origin.before(crate::CfSet::Input))
+            .configure_sets(Update, WorldSet::Origin.before(cf_runtime::CfSet::Input))
             .configure_sets(PostUpdate, WorldSet::Sync.before(TransformSystems::Propagate))
             .add_systems(Update, recenter_origin.in_set(WorldSet::Origin))
             .add_systems(PostUpdate, sync_absolute_positions.in_set(WorldSet::Sync));

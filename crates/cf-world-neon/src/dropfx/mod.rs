@@ -6,7 +6,7 @@
 //!
 //! - [`DropFx`] : les ondes, la gerbe et la voie de flashs ([`DropFlash`]). Écrit par le seul [`systems::step_dropfx`]
 //!   (`CfSet::Simulate`, [`DropFxSet`]), à partir de `CurrentShowFx::drop`, présent sur la seule image du `drop_now`
-//!   (`cf_render::show::publish_show_fx`, `CfSet::Show`, juste avant).
+//!   (`cf_runtime::show::publish_show_fx`, `CfSet::Show`, juste avant).
 //! - [`DropRig`] et les entités : créés au démarrage, réécrits par `sync::sync_dropfx` (`CfSet::Present`) dans la même image.
 //!
 //! # Pulsation de la ville (`cityPulse`)
@@ -38,7 +38,8 @@ pub mod systems;
 
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{CfSet, WarmupAppExt, WorldSet};
+use cf_render::{WarmupAppExt, WorldSet};
+use cf_runtime::CfSet;
 
 pub use logic::{DropFx, DropInput};
 pub use material::{DropRingMaterial, DropSparkMaterial, RingParams};

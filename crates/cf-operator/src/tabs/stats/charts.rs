@@ -3,8 +3,9 @@
 //! dit (« Pas de données ») au lieu d'afficher des chiffres inventés.
 
 use bevy_egui::egui::{self, Color32, Pos2, Rect, Stroke, StrokeKind, vec2};
-use cf_render::audio::AudioFeatures;
-use cf_render::{EventCategory, ShowSheet};
+use cf_render::EventCategory;
+use cf_runtime::ShowSheet;
+use cf_runtime::audio::AudioFeatures;
 
 use super::history::{Airtime, ENERGY_SAMPLES, EnergyHistory, EventTally};
 

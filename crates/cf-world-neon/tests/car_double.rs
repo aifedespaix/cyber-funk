@@ -7,7 +7,8 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
-use cf_render::{AbsolutePosition, AudioFeatures, CorePlugin, CurrentShowFx, Phase, ShowFxInput, StreamFocus};
+use cf_render::{AbsolutePosition, StreamFocus};
+use cf_runtime::{AudioFeatures, CorePlugin, CurrentShowFx, Phase, ShowFxInput};
 use cf_world_neon::car::double::{DoubleCar, DoubleRoot, PaletteOverride};
 use cf_world_neon::car::{Car, CarPlugin, CarRig, CarVariant, ModelQuality};
 use cf_world_neon::pilot::{Pilot, PilotBrain};
@@ -38,7 +39,7 @@ fn app() -> App {
             assets_dir: "../../assets".into(),
         },
     ))
-    .init_resource::<cf_render::HandoverFeed>()
+    .init_resource::<cf_runtime::HandoverFeed>()
     .init_asset::<Image>()
     .init_asset::<Mesh>()
     .init_asset::<StandardMaterial>()
@@ -181,7 +182,7 @@ fn the_director_gets_the_lone_car_to_film_and_the_pilot_gets_the_new_car_back_be
         let t = k as f32 / 60.0;
         set_handover(&mut app, t);
         app.update();
-        if t > 1.0 && app.world().resource::<cf_render::HandoverFeed>().0.is_some() {
+        if t > 1.0 && app.world().resource::<cf_runtime::HandoverFeed>().0.is_some() {
             seen_feed = true;
         }
         if t > m.release + 0.5 && released_z.is_none() {

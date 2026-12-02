@@ -6,7 +6,7 @@ use bevy::time::TimeUpdateStrategy;
 use cf_show::limiter::{Channel, FlashLimiter, FlashRequest, FlashSource};
 
 use super::*;
-use crate::postfx::ShowFxInput;
+use crate::show::ShowFxInput;
 use crate::{CorePlugin, CurrentShowFx};
 
 /// Trois effets du monde reliés au budget, qui demandent un flash à chaque image (pire cas : tous sur le même kick).

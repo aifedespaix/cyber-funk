@@ -31,8 +31,8 @@
 use bevy::math::{Affine3A, Quat, Vec3};
 use bevy::prelude::*;
 use cf_render::culling::fold::fold_view;
-use cf_render::culling::{FoldTuning, WorldFold};
 use cf_render::{Layer, LayerCamera};
+use cf_render::{culling::FoldTuning, culling::WorldFold};
 
 /// Le pivot d'un objet posé sur le monde plié : fils de la racine, père de tout ce qui doit suivre le pli.
 #[derive(Component, Debug, Default, Clone, Copy, PartialEq, Eq)]

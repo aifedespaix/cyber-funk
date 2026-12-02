@@ -19,17 +19,44 @@ Où vit chaque état :
 | # | Chantier | État | Où |
 | --- | --- | --- | --- |
 | 1 | Superviseur de processus (gel → code 75, relance) | ✅ 88f2e92 | `crates/cyber-funk/src/supervisor.rs` |
-| 2 | Sauvegarde continue + reprise directe | ✅ ffa18d4 | `cf-render/src/show/autosave.rs`, `cyber-funk/src/resume.rs` |
-| 3 | Limiteur photosensible global (budget unique) | ✅ f85f79f | `cf_show::limiter::budget`, `cf_render::FlashBudget` |
+| 2 | Sauvegarde continue + reprise directe | ✅ ffa18d4 | `cf-runtime/src/show/autosave.rs`, `cyber-funk/src/resume.rs` |
+| 3 | Limiteur photosensible global (budget unique) | ✅ f85f79f | `cf_show::limiter::budget`, `cf_runtime::FlashBudget` |
 | 4 | Verrou final mesuré | ✅ 566daed | `cf_show::limiter::{meter, ceiling}`, passes `cf_flash_*` |
-| 5 | Rejeu déterministe + voyant de santé | ✅ f79916d | `cf_show::replay`, `cf_render::health` |
+| 5 | Rejeu déterministe + voyant de santé | ✅ f79916d | `cf_show::replay`, `cf_runtime::health` |
 | 6 | Contenu sous le verrou (accent borné, sortie audio cadencée, bilan) | ✅ partiel 46e92b3, c811abc | `glow.rs`, `cf_audio::PacedOutput`, `flash.summary` |
 | 6b | Contenu en champ proche (façades proches, caméra, flou, gouttes) | ⬜ **décision du propriétaire** | banc : point 10 de `PANNES.md` |
-| 7 | Hygiène (répétition qui se ferme, seuils d'images lentes, une source d'état, racine, README, disque) | ✅ | ce commit |
-| 8 | Découpage de `cf-render` (runtime / rendu) et contrat monde ↔ signaux | ⬜ | — |
+| 7 | Hygiène (répétition qui se ferme, seuils d'images lentes, une source d'état, racine, README, disque) | ✅ a25be75, 572c18a | `cyber-funk/src/rehearse/script.rs`, `cf_debuglog::frame` |
+| 8 | Découpage de `cf-render` (runtime / rendu) et contrat monde ↔ signaux | ✅ ce commit | `crates/cf-runtime`, `cf_runtime::feedback`, `cf_runtime::audio::world`, `cf-world-neon/tests/world_signals_contract.rs` |
 
 Mesure de référence de l'étape 6 (répétition `demo.ron`, 1280 × 720) : plafond engagé 93 % du temps, 1,81 flash/s hors
 drop. Cible : < 5 % et ≤ 1 flash/s. Cause dominante : défilement des façades proches, puis gouttes sur l'objectif.
+Répétitions de l'étape 8 (départ direct, 25 s, 3 drops OSC envoyés à l'horloge murale, donc pas aux mêmes instants
+d'une répétition à l'autre) : avant le découpage 73,5 % plafonné, 1,62 flash/s hors drop ; après 83 %, 1,66 flash/s.
+L'écart vient des drops (entrées différentes). Sur la **même** entrée (`--replay-render` de la session d'avant, les deux
+binaires lancés ensemble) : ancien 95,7 % plafonné, 2,12 flash/s hors drop ; nouveau 96,0 %, 1,94 flash/s ; chef du
+spectacle identique dans les deux (`replay.result` : 502/502 images). Le reste de l'écart est le bruit du verrou d'une
+exécution à l'autre (la lecture des mesures GPU arrive avec 2 à 4 images de retard selon la charge de la machine), pas
+un changement de contenu : le monde lit les mêmes valeurs qu'avant. L'étape 6b reste la seule voie vers la cible.
+
+### Étape 8 : ce qui a été fait
+
+- **`cf-runtime`** (nouveau crate, Bevy sans rendu, tourne sous `MinimalPlugins`) : `CfSet`/`CorePlugin`, horloge de
+  simulation, pont audio et `FilteredSignals`, contrôles, chef du spectacle (`show` : séquence, sauvegarde, enregistrement,
+  rejeu rendu), `run`, journal (`DebugLog`), santé, budget de flashs, `AppState`/`show_may_run`, `CurrentShowFx`.
+  `cf-render` garde couches, post-process et verrou final, culling, streaming, qualité, palettes, préchauffe, titres,
+  diagnostics, et les ressources partagées du monde (événements, quartiers, réglages, réglages opérateur).
+- **Frontière** : le runtime ne dépend jamais du rendu. Retour du rendu : `cf_runtime::feedback::{FrameFeedback,
+  LockFeedback}` (écrits par les diagnostics et le verrou final, lus en `Option` par la santé et le battement de cœur).
+- **Contrat monde ↔ signaux** : `WorldAudio` (paramètre de système) / `WorldEnergy` (14 champs d'énergie) ; plus aucun
+  `AudioFeatures` dans le code de production de `cf-world-neon` (55 lectures dans 25 fichiers migrées ; cliquet
+  `world_signals_contract.rs`, liste vide). Effet de bord : 5 faux positifs retirés de `rhythm_allowlist.txt`.
+- **Rejeu** : la session enregistrée avant le découpage rejoue « trace identique » avec l'ancien et le nouveau binaire,
+  et celle d'après aussi (code 0 dans les quatre cas).
+- Au passage : l'`AssetPlugin` suit `--assets-dir` (police des titres trouvée quand on lance le binaire directement) ;
+  la répétition attend sa dernière capture avant de fermer (plus de « closed channel » au journal).
+- Dette connue, antérieure à l'étape : des fichiers de production de plus de 400 lignes subsistent hors des crates
+  découpés (`cf-world-neon` : `car/systems.rs`, `signs/systems.rs`, `traffic/systems.rs`, `traffic/director.rs`… ;
+  `cf-show/src/density.rs`). Aucun fichier créé ou découpé par l'étape ne dépasse 400 lignes de production.
 
 ## Tâches J ouvertes (état réel)
 

@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::Context as _;
-use cf_render::{ControllerLibrary, ControlsConfig, ControlsPlugin, MidiChoice, ShowPlugin};
+use cf_runtime::{ControllerLibrary, ControlsConfig, ControlsPlugin, MidiChoice, ShowPlugin};
 use cf_show::drop::DropTitles;
 use cf_show::load::{LoadedShow, LookLibrary};
 use cf_show::persist::OperatorPrefs;

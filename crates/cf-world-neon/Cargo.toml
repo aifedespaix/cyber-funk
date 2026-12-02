@@ -16,6 +16,7 @@ bevy.workspace = true
 cf-analysis.workspace = true
 cf-cinema.workspace = true
 cf-render.workspace = true
+cf-runtime.workspace = true
 cf-show.workspace = true
 cosmic-text.workspace = true
 meshopt.workspace = true

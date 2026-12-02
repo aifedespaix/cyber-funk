@@ -10,10 +10,8 @@ use bevy::camera::visibility::RenderLayers;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use cf_render::world::SubjectKind;
-use cf_render::{
-    AbsolutePosition, CorePlugin, CurrentShow, Layer, PalettePlugin, SheetSlot, ShowSheet, StreamFocus, Subjects,
-    WorldPlugin,
-};
+use cf_render::{AbsolutePosition, Layer, PalettePlugin, StreamFocus, Subjects, WorldPlugin};
+use cf_runtime::{CorePlugin, CurrentShow, SheetSlot, ShowSheet};
 use cf_show::director::ShowDirector;
 use cf_show::drop::DropTitles;
 use cf_show::load::{LoadedShow, LookLibrary};

@@ -14,10 +14,10 @@ use bevy::ecs::message::{MessageCursor, Messages};
 use bevy::prelude::*;
 use cf_control::{Action, TimedAction, TriggerId};
 
-use crate::CfSet;
 use crate::active_events::EventOrigin;
-use crate::controls::ControlAction;
-use crate::sim::{SimClock, SimControl};
+use cf_runtime::CfSet;
+use cf_runtime::controls::ControlAction;
+use cf_runtime::{SimClock, SimControl};
 
 /// Nombre d'entrées conservées ; les plus anciennes sont oubliées.
 pub const CAPACITY: usize = 64;

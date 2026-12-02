@@ -17,6 +17,7 @@ mod rhythm;
 mod routing;
 mod runtime;
 mod types;
+mod world;
 
 pub use bridge::AudioBridge;
 pub use cf_analysis::{AnalysisStatsSnapshot, Section, TempoSource};
@@ -35,6 +36,7 @@ pub use runtime::AudioRuntime;
 pub use types::{
     AudioCommand, AudioFeatures, AudioSequenceGain, AudioSource, AudioStatus, Kick, SectionChanged, VisualLatency,
 };
+pub use world::{WorldAudio, WorldEnergy};
 
 use bevy::prelude::*;
 use cf_analysis::AudioEventKind;

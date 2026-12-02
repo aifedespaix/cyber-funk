@@ -7,7 +7,7 @@
 use bevy::app::AppExit;
 use bevy::prelude::*;
 use bevy::window::{PrimaryWindow, WindowCloseRequested};
-use cf_render::CfSet;
+use cf_runtime::CfSet;
 
 /// Fenêtre de laquelle vient la demande de fermeture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -12,10 +12,9 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
-use cf_render::postfx::{CeilingStamp, CeilingUniforms, FinalLock};
-use cf_render::{
-    Compositor, CorePlugin, CurrentShowFx, FlashBudget, FloatingOrigin, LayersPlugin, PostFxPlugin, ShowFxInput,
-};
+use cf_render::{Compositor, FloatingOrigin, LayersPlugin, PostFxPlugin};
+use cf_render::{postfx::CeilingStamp, postfx::CeilingUniforms, postfx::FinalLock};
+use cf_runtime::{CorePlugin, CurrentShowFx, FlashBudget, ShowFxInput};
 use cf_show::limiter::ceiling::{ceiling_pixel, cell_hold};
 use cf_show::limiter::meter::{DARK_LIMIT, FLASH_DELTA, Zigzag};
 use cf_show::limiter::{FlashPriority, LumaFrame};

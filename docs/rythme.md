@@ -1,7 +1,7 @@
 # Le contrat rythmique : qui lit quoi
 
 > Lot R1. Chaque effet visuel lit le rythme par **une seule porte** : `FilteredSignals`
-> (`cf-render/src/audio/routing`). Il ne lit plus directement les champs de grille ou d'accent d'`AudioFeatures`.
+> (`cf-runtime/src/audio/routing`). Il ne lit plus directement les champs de grille ou d'accent d'`AudioFeatures`.
 > Le test `crates/cf-render/tests/rhythm_contract.rs` (liste `rhythm_allowlist.txt`) l'impose : la liste ne peut que rétrécir.
 
 ## Trois couches

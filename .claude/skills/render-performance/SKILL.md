@@ -51,7 +51,9 @@ profondeur changent. Chaque couche a une opacité pilotée par le look. Post-pro
 
 HDR → bloom (à résolution réduite, diviseur réglé par la qualité) → grade (portage de `postfx-grade.ts`) → effets du
 show (séparation RVB, flash **via le limiteur**) → tonemapping → sortie. Chaque passe custom = un nœud du render graph
-dans `cf-render`, avec ses réglages en `Resource` extraite vers le monde de rendu.
+dans `cf-render`, avec ses réglages en `Resource` extraite vers le monde de rendu. Ce que le spectacle demande aux
+effets arrive par `cf_runtime::CurrentShowFx` ; ce que le rendu doit renvoyer au runtime (cadence des images, état du
+verrou final) passe par `cf_runtime::feedback` (`FrameFeedback`, `LockFeedback`), jamais par un accès du runtime au rendu.
 
 ## Shaders
 

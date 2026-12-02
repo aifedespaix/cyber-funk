@@ -5,7 +5,7 @@
 use bevy::asset::{Assets, Handle, uuid_handle};
 use bevy::math::Vec4;
 use bevy::shader::Shader;
-use cf_render::culling::{FoldTuning, WorldFold};
+use cf_render::{culling::FoldTuning, culling::WorldFold};
 
 use super::light::ATMOSPHERE_WESL;
 

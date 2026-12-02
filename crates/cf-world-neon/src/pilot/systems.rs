@@ -3,9 +3,8 @@
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
-use cf_render::{
-    AbsolutePosition, AudioFeatures, CfSet, CurrentShow, FlightStatus, ManualDrive, ManualOrder, WorldSet,
-};
+use cf_render::{AbsolutePosition, FlightStatus, ManualDrive, ManualOrder, WorldSet};
+use cf_runtime::{CfSet, CurrentShow, WorldAudio};
 
 use super::animation::CarAnimation;
 use super::drive::{Pilot, PilotSettings, PilotTick};
@@ -41,8 +40,8 @@ pub(super) fn spawn_car(mut commands: Commands, settings: Res<PilotSettings>) {
 #[allow(clippy::too_many_arguments)] // Les paramètres d'un système Bevy : ressources et requêtes.
 pub(super) fn drive_pilot(
     time: Res<Time>,
-    features: Option<Res<AudioFeatures>>,
-    signals: Option<Res<cf_render::audio::FilteredSignals>>,
+    features: WorldAudio,
+    signals: Option<Res<cf_runtime::audio::FilteredSignals>>,
     show: Option<Res<CurrentShow>>,
     settings: Res<PilotSettings>,
     mut brain: ResMut<PilotBrain>,
@@ -57,7 +56,9 @@ pub(super) fn drive_pilot(
         relay_manual(&mut brain.0, manual);
     }
     let signals = signals.as_deref().copied().unwrap_or_default();
-    let beat = features.map_or_else(BeatInput::default, |f| BeatInput::from_signals(&signals, &f.0));
+    let beat = features
+        .energy()
+        .map_or_else(BeatInput::default, |f| BeatInput::from_signals(&signals, &f));
     // Un dépassement consommé par le pilote : ne pas marquer la ressource modifiée quand il n'y en a pas.
     let overtakes = if traffic.overtakes > 0 {
         std::mem::take(&mut traffic.overtakes)

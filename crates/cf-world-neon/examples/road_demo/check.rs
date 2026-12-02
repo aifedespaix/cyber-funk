@@ -10,7 +10,8 @@ use std::time::Instant;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
-use cf_render::{AbsolutePosition, AudioFeatures, CameraPose, FloatingOrigin};
+use cf_render::{AbsolutePosition, CameraPose, FloatingOrigin};
+use cf_runtime::AudioFeatures;
 use cf_world_neon::{RoadLook, Runner};
 
 use crate::SIZE;

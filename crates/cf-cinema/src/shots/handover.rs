@@ -9,7 +9,8 @@
 //! `ShotOrder::Hold("handover")` et le relâche à la fin.
 
 use bevy::math::{DVec3, Vec3};
-use cf_render::{CameraPose, Framing, HandoverView};
+use cf_render::CameraPose;
+use cf_runtime::{Framing, HandoverView};
 
 use crate::pose::aim;
 use crate::rng::CinemaRng;
@@ -122,7 +123,7 @@ impl Shot for HandoverShot {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cf_render::FRAMING_STYLES;
+    use cf_runtime::FRAMING_STYLES;
 
     const LEAD: DVec3 = DVec3::new(0.0, 0.0, -500.0);
 

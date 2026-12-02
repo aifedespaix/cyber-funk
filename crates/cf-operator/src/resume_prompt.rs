@@ -6,7 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use bevy::prelude::*;
 use bevy_egui::{EguiContext, PrimaryEguiContext, egui};
-use cf_render::{ResumeDecline, ResumeOffer, ResumeRequest, ShowSheet};
+use cf_runtime::{ResumeDecline, ResumeOffer, ResumeRequest, ShowSheet};
 
 use crate::run_state::{ShowRun, ShowRunState};
 
@@ -83,7 +83,7 @@ pub(crate) fn resume_prompt(
 
 #[cfg(test)]
 mod tests {
-    use cf_render::SheetSlot;
+    use cf_runtime::SheetSlot;
     use cf_show::persist::{SAVE_VERSION, ShowSave};
 
     use super::*;

@@ -51,7 +51,8 @@ use bevy::pbr::PbrPlugin;
 use bevy::prelude::*;
 use bevy::shader::Shader;
 
-use cf_render::{CfSet, ScenePalette, ThemeLibrary, WarmupAppExt, WorldSet};
+use cf_render::{ScenePalette, ThemeLibrary, WarmupAppExt, WorldSet};
+use cf_runtime::CfSet;
 
 pub use glb::{CarModelError, Gltf};
 pub use materials::{CarLightMaterial, CarPaintMaterial};

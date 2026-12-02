@@ -9,13 +9,14 @@ use bevy::prelude::*;
 
 use super::AudioFeatures;
 use super::routing::FilteredSignals;
+use super::world::WorldAudio;
 
 /// L'énergie et les signaux filtrés de l'image. Les deux sont optionnels : sans pont audio ou sans routage, on lit le
 /// repos (`FilteredSignals::default()`, grille sans confiance).
 #[derive(SystemParam, Debug)]
 pub struct RhythmInputs<'w> {
-    /// L'état d'analyse de l'image (énergie, section, tempo).
-    pub features: Option<Res<'w, AudioFeatures>>,
+    /// L'énergie de l'image (bandes, section, tempo) : l'extrait autorisé au monde (contrat de [`super::world`]).
+    pub features: WorldAudio<'w>,
     /// Les signaux filtrés de l'image (accents, grille, confiance).
     pub signals: Option<Res<'w, FilteredSignals>>,
 }

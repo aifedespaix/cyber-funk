@@ -21,9 +21,8 @@ pub(crate) mod update_badge;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy_egui::{EguiContext, PrimaryEguiContext, egui};
-use cf_render::{
-    ActiveEvents, DebugLog, DiagnosticsSnapshot, MeasurementSession, Settings, SimClock, SimControl, WorldAutomation,
-};
+use cf_render::{ActiveEvents, DiagnosticsSnapshot, MeasurementSession, Settings, WorldAutomation};
+use cf_runtime::{DebugLog, SimClock, SimControl};
 
 use cf_control::{Action, Switch};
 
@@ -216,7 +215,7 @@ pub(crate) struct ShellParams<'w, 's> {
     /// Le verrou final mesuré (voyant « image mesurée »).
     pub final_lock: Option<Res<'w, cf_render::postfx::FinalLock>>,
     /// Le voyant de santé.
-    pub health: Option<Res<'w, cf_render::health::HealthStatus>>,
+    pub health: Option<Res<'w, cf_runtime::health::HealthStatus>>,
 }
 
 /// Ce que l'en-tête a décidé pendant l'image.

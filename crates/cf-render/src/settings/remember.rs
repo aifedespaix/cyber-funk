@@ -7,8 +7,8 @@ use cf_audio::capture::DeviceSelector;
 use cf_show::persist::AppSettings;
 
 use super::Settings;
-use crate::audio::{AudioCommand, AudioConfig, AudioSource};
 use crate::quality::QualityMode;
+use cf_runtime::{audio::AudioCommand, audio::AudioConfig, audio::AudioSource};
 
 /// Le nom écrit dans le fichier pour une source audio.
 #[must_use]

@@ -5,17 +5,17 @@ use bevy::core_pipeline::tonemapping::{DebandDither, Tonemapping};
 use bevy::post_process::bloom::Bloom;
 use bevy::prelude::*;
 use cf_analysis::Section;
+use cf_runtime::CurrentShowFx;
 use cf_show::limiter::Rgb;
 
 use super::SlitUniforms;
 use super::bloom::{bloom_intensity, bloom_mip, bloom_settings, bloom_strength, bloom_tail};
 use super::finish::{grain_frame, grain_gain};
 use super::slit::SlitInput;
-use super::{
-    CurrentShowFx, GradeUniforms, GrainUniforms, LensWeather, PersistUniforms, PostFxSettings, PostFxState, ShotCuts,
-};
-use crate::audio::{CalibrationMute as Mute, FilteredSignals, RuptureOverride, Stage};
-use crate::{AudioFeatures, Compositor, LayerTargets};
+use super::{GradeUniforms, GrainUniforms, LensWeather, PersistUniforms, PostFxSettings, PostFxState, ShotCuts};
+use crate::{Compositor, LayerTargets};
+use cf_runtime::AudioFeatures;
+use cf_runtime::{audio::CalibrationMute as Mute, audio::FilteredSignals, audio::RuptureOverride, audio::Stage};
 
 /// Aberration chromatique au sommet d'un kick (`pulse × 0.006` de `PostFX.setPulse`).
 const KICK_ABERRATION: f32 = 0.006;
@@ -128,7 +128,7 @@ pub(super) fn update_postfx(
     audio: Option<Res<AudioFeatures>>,
     signals: Option<Res<FilteredSignals>>,
     targets: Option<Res<LayerTargets>>,
-    (cuts, flash): (Option<Res<ShotCuts>>, Option<Res<crate::FlashBudget>>),
+    (cuts, flash): (Option<Res<ShotCuts>>, Option<Res<cf_runtime::FlashBudget>>),
     (mut stage, forced, mute): (Option<ResMut<Stage>>, Option<Res<RuptureOverride>>, Option<Res<Mute>>),
     mut compositors: Query<
         (

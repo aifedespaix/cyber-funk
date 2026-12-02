@@ -10,7 +10,7 @@ use bevy::prelude::*;
 use bevy::render::view::screenshot::Screenshot;
 use bevy::time::TimeUpdateStrategy;
 use cf_probe_proto::{ProbeReply, ProbeRequest};
-use cf_render::audio::FilteredSignals;
+use cf_runtime::audio::FilteredSignals;
 
 use super::bridge::ProbeInbox;
 use super::capture::CaptureDir;
@@ -22,7 +22,7 @@ fn app_with_channel() -> (App, Sender<Pending>) {
     let (tx, rx) = mpsc::channel();
     let mut app = App::new();
     app.add_plugins(MinimalPlugins)
-        .add_message::<cf_render::ControlAction>()
+        .add_message::<cf_runtime::ControlAction>()
         .insert_resource(ProbeInbox::new(rx));
     super::install_systems(&mut app);
     (app, tx)

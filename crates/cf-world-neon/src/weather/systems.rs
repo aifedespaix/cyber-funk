@@ -8,12 +8,12 @@
 use bevy::math::Vec4;
 use bevy::prelude::*;
 use cf_render::RainMode;
-use cf_render::audio::FilteredSignals;
 use cf_render::postfx::LensWeather;
 use cf_render::{
-    AbsolutePosition, CameraPose, CurrentShow, CurrentShowFx, FloatingOrigin, QualityLevers, SceneMood, ScenePalette,
-    StreamFocus, WeatherControl,
+    AbsolutePosition, CameraPose, FloatingOrigin, QualityLevers, SceneMood, ScenePalette, StreamFocus, WeatherControl,
 };
+use cf_runtime::audio::FilteredSignals;
+use cf_runtime::{CurrentShow, CurrentShowFx};
 
 use super::haze::{Haze, HazeFrame, HazeMaterial, HazeRig, haze_params, haze_position};
 use super::logic::Weather;
@@ -138,7 +138,7 @@ pub(super) fn step_weather(
     mut road: ResMut<RoadLook>,
     mut lens: ResMut<LensWeather>,
     mut thunder: MessageWriter<Thunder>,
-    flash: Option<Res<cf_render::FlashBudget>>,
+    flash: Option<Res<cf_runtime::FlashBudget>>,
 ) {
     let dt = time.delta_secs();
     let state = &mut *state;
@@ -214,7 +214,7 @@ pub(super) fn update_haze(
     rig: Res<HazeRig>,
     mut materials: ResMut<Assets<HazeMaterial>>,
     mut hazes: Query<(&Haze, &mut Visibility)>,
-    idle: Option<Res<cf_render::SceneIdle>>,
+    idle: Option<Res<cf_runtime::SceneIdle>>,
 ) {
     let idle = idle.is_some_and(|i| i.0);
     let mood = mood.map_or_else(
@@ -260,7 +260,7 @@ pub(super) fn update_mist(
     rig: Res<MistRig>,
     mut materials: ResMut<Assets<MistMaterial>>,
     mut mists: Query<&mut Visibility, With<Mist>>,
-    idle: Option<Res<cf_render::SceneIdle>>,
+    idle: Option<Res<cf_runtime::SceneIdle>>,
 ) {
     // Décor au repos ou brume coupée par l'opérateur : la nappe est cachée (toujours dessinée, pipelines chauds).
     let wanted = if idle.is_some_and(|i| i.0) || !control.is_none_or(|c| c.mist) {

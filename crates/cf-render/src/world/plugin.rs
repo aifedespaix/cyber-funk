@@ -5,9 +5,9 @@ use bevy::ecs::world::World as EcsWorld;
 use bevy::prelude::*;
 
 use super::{CurrentGates, Replan, SubjectContext, Subjects, World, WorldError, WorldSet};
-use crate::CfSet;
 use crate::origin::OriginPlugin;
-use crate::streaming::{ChunkStream, PieceRegistry, StreamStats, stream_chunks};
+use crate::{streaming::ChunkStream, streaming::PieceRegistry, streaming::StreamStats, streaming::stream_chunks};
+use cf_runtime::CfSet;
 
 /// Sous-étapes de `WorldSet::Subjects` : vider la liste une fois, puis chaque monde y dépose ses sujets.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]

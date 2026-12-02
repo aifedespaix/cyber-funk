@@ -18,6 +18,7 @@ cf-cinema.workspace = true
 cf-control.workspace = true
 cf-debuglog.workspace = true
 cf-render.workspace = true
+cf-runtime.workspace = true
 cf-show.workspace = true
 image.workspace = true
 rfd.workspace = true

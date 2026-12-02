@@ -17,9 +17,10 @@ use bevy::render::occlusion_culling::OcclusionCulling;
 use bevy::time::TimeUpdateStrategy;
 use cf_render::streaming::StreamedPiece;
 use cf_render::{
-    AbsolutePosition, BoxWorld, Cadence, CorePlugin, CullingPlugin, CullingSettings, CullingView, FOG_FULL_M,
-    FloatingOrigin, Layer, LayerCamera, LayersPlugin, SimulationLod, StreamFocus, WorldPlugin,
+    AbsolutePosition, BoxWorld, Cadence, CullingPlugin, CullingSettings, CullingView, FOG_FULL_M, FloatingOrigin,
+    Layer, LayerCamera, LayersPlugin, SimulationLod, StreamFocus, WorldPlugin,
 };
+use cf_runtime::CorePlugin;
 
 const FRAME: Duration = Duration::from_micros(16_667);
 

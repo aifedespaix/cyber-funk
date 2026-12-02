@@ -1,7 +1,7 @@
 //! La colonne centrale : l'état du show, le grand bouton Démarrer / Arrêter, et les quatre chiffres utiles en direct.
 
 use bevy_egui::egui;
-use cf_render::audio::Section;
+use cf_runtime::audio::Section;
 
 use crate::format;
 use crate::run_state::{ShowRun, ShowRunState};

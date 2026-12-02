@@ -2,14 +2,15 @@
 //! enregistrement des entrées, agrégés en vert / orange / rouge (logique pure : [`logic`]).
 //!
 //! ```text
-//! Update (4 fois par seconde)  collect : DiagnosticsSnapshot, AudioStatus, ControlsStatus, DebugLog (gels),
-//!                                       AutosaveStatus, FinalLock, RecordStatus ─▶ HealthInputs
+//! Update (4 fois par seconde)  collect : FrameFeedback, AudioStatus, ControlsStatus, DebugLog (gels),
+//!                                       AutosaveStatus, LockFeedback, RecordStatus ─▶ HealthInputs
 //!                              assess ─▶ HealthTracker (hystérésis 2 s, rouge immédiat) ─▶ Res<HealthStatus>
 //!                              changement de couleur ─▶ journal `health` (couleur, précédente, causes)
 //! ```
 //!
 //! Lu par la barre d'onglets de l'opérateur (à côté de « Image mesurée ») ; sans opérateur, le journal le garde.
 
+mod inputs;
 pub mod logic;
 
 use bevy::ecs::system::SystemParam;
@@ -22,8 +23,7 @@ pub use logic::{Cause, Health, HealthInputs, HealthTracker, Light, assess};
 use crate::audio::{AudioFeatures, AudioStatus};
 use crate::controls::{ControlsStatus, MidiEnabled};
 use crate::debuglog::DebugLog;
-use crate::diagnostics::DiagnosticsSnapshot;
-use crate::postfx::FinalLock;
+use crate::feedback::{FrameFeedback, LockFeedback};
 use crate::run::RunPhase;
 use crate::show::{AutosaveStatus, RecordStatus};
 
@@ -95,14 +95,14 @@ fn delta(now: Counters, then: Counters) -> Counters {
 /// Les sources du voyant (toutes facultatives).
 #[derive(SystemParam)]
 struct Sources<'w> {
-    diagnostics: Option<Res<'w, DiagnosticsSnapshot>>,
+    diagnostics: Option<Res<'w, FrameFeedback>>,
     audio: Option<Res<'w, AudioStatus>>,
     features: Option<Res<'w, AudioFeatures>>,
     controls: Option<Res<'w, ControlsStatus>>,
     midi_enabled: Option<Res<'w, MidiEnabled>>,
     log: Option<Res<'w, DebugLog>>,
     autosave: Option<Res<'w, AutosaveStatus>>,
-    lock: Option<Res<'w, FinalLock>>,
+    lock: Option<Res<'w, LockFeedback>>,
     record: Option<Res<'w, RecordStatus>>,
     run_phase: Option<Res<'w, RunPhase>>,
 }
@@ -159,7 +159,7 @@ impl Sources<'_> {
                 write_errors: a.write_errors,
             }),
             lock: self.lock.as_deref().map(|l| {
-                let status = l.status();
+                let status = &l.0;
                 logic::LockInputs {
                     measuring: status.measuring,
                     engaged: status.level > 0.0,

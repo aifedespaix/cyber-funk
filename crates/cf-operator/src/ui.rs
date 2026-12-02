@@ -5,8 +5,9 @@ use bevy::prelude::*;
 use bevy_egui::{EguiContext, PrimaryEguiContext, egui};
 
 use cf_control::{Action, Switch};
-use cf_render::audio::{AudioCommand, AudioFeatures, AudioStatus};
-use cf_render::{ControlsStatus, CurrentShow, MidiEnabled, ScreenList, ScreenOrder, ShowSheet, ThemeLibrary};
+use cf_render::{ScreenList, ScreenOrder, ThemeLibrary};
+use cf_runtime::{ControlsStatus, CurrentShow, MidiEnabled, ShowSheet};
+use cf_runtime::{audio::AudioCommand, audio::AudioFeatures, audio::AudioStatus};
 
 use crate::OperatorMode;
 use crate::cockpit::center::LiveStats;
@@ -46,13 +47,13 @@ pub(crate) struct CockpitParams<'w> {
     logos: ResMut<'w, LogoCache>,
     picker: Res<'w, FilePicker>,
     orders: ResMut<'w, LiveOrders>,
-    run_orders: MessageWriter<'w, cf_render::RunOrder>,
+    run_orders: MessageWriter<'w, cf_runtime::RunOrder>,
     midi: Option<ResMut<'w, MidiEnabled>>,
     themes: Option<Res<'w, ThemeLibrary>>,
     config: Res<'w, PrepConfig>,
     show: Option<Res<'w, CurrentShow>>,
     sheet: Option<Res<'w, ShowSheet>>,
-    start_slot: Option<ResMut<'w, cf_render::StartSlot>>,
+    start_slot: Option<ResMut<'w, cf_runtime::StartSlot>>,
 }
 
 /// La carte « Écran de sortie » : la liste écrite par le projecteur (binaire), et ses ordres.

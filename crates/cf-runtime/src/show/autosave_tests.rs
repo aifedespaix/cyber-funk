@@ -1,7 +1,7 @@
 //! Sauvegarde continue et reprise dans une application Bevy minimale (60 i/s, temps manuel).
 
 use std::path::{Path, PathBuf};
-use std::sync::mpsc;
+use std::sync::mpsc::{self, Receiver};
 
 use cf_show::load::{LoadedShow, LookLibrary};
 use cf_show::persist::{SAVE_VERSION, read_save_file};

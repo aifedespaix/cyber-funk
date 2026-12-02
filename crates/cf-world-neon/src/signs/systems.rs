@@ -5,10 +5,10 @@
 
 use bevy::math::{Vec3, Vec4};
 use bevy::prelude::*;
-use cf_analysis::AudioFeatures as Features;
-use cf_render::audio::FilteredSignals;
 use cf_render::palette::LinearRgb;
-use cf_render::{AbsolutePosition, AudioFeatures, CurrentShow, CurrentShowFx, SceneColor, ScenePalette, StreamFocus};
+use cf_render::{AbsolutePosition, SceneColor, ScenePalette, StreamFocus};
+use cf_runtime::audio::FilteredSignals;
+use cf_runtime::{CurrentShow, CurrentShowFx, WorldAudio};
 
 use super::ads::AdKind;
 use super::atlas::{FLAG_VERDICT, Secondary};
@@ -60,7 +60,7 @@ fn linear(palette: &ScenePalette, color: SceneColor) -> Vec3 {
 #[allow(clippy::too_many_arguments)] // Les paramètres d'un système Bevy : ressources et requêtes.
 pub fn update_signs(
     time: Res<Time>,
-    features: Option<Res<AudioFeatures>>,
+    features: WorldAudio,
     signals: Option<Res<FilteredSignals>>,
     show: Option<Res<CurrentShow>>,
     fx: Option<Res<CurrentShowFx>>,
@@ -74,15 +74,15 @@ pub fn update_signs(
     mut sign_show: ResMut<SignShow>,
     mut obstructions: ResMut<SignObstructions>,
     mut resolved: ResMut<SignResolved>,
-    budget: Option<Res<cf_render::FlashBudget>>,
+    budget: Option<Res<cf_runtime::FlashBudget>>,
 ) {
     let Ok(car) = car.single() else { return };
     let (now, dt) = (time.elapsed_secs_f64(), time.delta_secs());
     sign_show.active = show.is_some();
     sign_show.slot = show.as_ref().map_or(0, |s| s.slot);
-    let calm = fx.as_ref().is_some_and(|f| f.0.breathing);
+    let calm = fx.as_ref().is_some_and(|f| f.breathing);
     let speed = brain.as_deref().map_or(0.0, |b| b.0.frame().speed);
-    let features = features.as_deref().map_or(Features::NEUTRAL, |f| f.0);
+    let features = features.energy_or_neutral();
     let signals = signals.as_deref().copied().unwrap_or_default();
     let drop = show.as_ref().is_some_and(|s| s.drop_now);
     let SignFrame { audio, flash, listener } = &mut *frame;
@@ -116,7 +116,7 @@ pub fn update_signs(
             event |= drop && unit.visible && state.ad.kind() == AdKind::Escape;
         }
     }
-    let policy = fx.as_ref().map(|f| (f.0.flashes, f.0.breathing));
+    let policy = fx.as_ref().map(|f| (f.flashes, f.breathing));
     if let Some(budget) = budget.as_deref() {
         flash.link(budget.gate());
     }
@@ -266,7 +266,7 @@ pub fn render_signs(
     mut demand: Option<ResMut<FeedDemand>>,
     feeds: Option<Res<FeedImages>>,
     ready: Option<Res<FeedReady>>,
-    idle: Option<Res<cf_render::SceneIdle>>,
+    idle: Option<Res<cf_runtime::SceneIdle>>,
     mut roots: Query<(&mut AbsolutePosition, &mut Transform, &mut Visibility), With<SignUnitIndex>>,
     mut parts: Query<(&mut Transform, &mut Visibility), Without<SignUnitIndex>>,
     cut: Option<Res<crate::hyper::cull::TubeCut>>,

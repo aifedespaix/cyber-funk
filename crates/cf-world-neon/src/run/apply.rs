@@ -14,7 +14,7 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use cf_cinema::{ShotOrder, TransitionKind};
-use cf_render::{
+use cf_runtime::{
     AudioCommand, AudioSequenceGain, CfSet, ControlAction, CurrentShow, Phase, RunHandover, RunOrder, RunPhase,
     SceneIdle, ShowSheet, SimControl, Staging, StagingFeed, StagingView,
 };
@@ -40,14 +40,14 @@ impl Plugin for RunPlugin {
     fn build(&self, app: &mut App) {
         let sequencer = RunSequencer::new();
         let first = RunSequencer::new().update(None, 0.0, false);
-        app.add_plugins(cf_render::RunPlugin)
+        app.add_plugins(cf_runtime::RunPlugin)
             .add_message::<ShotOrder>()
             .add_message::<AudioCommand>()
             .add_message::<ControlAction>()
             .init_resource::<AudioSequenceGain>()
             .init_resource::<StagingFeed>()
             .insert_resource(RunDriven)
-            .insert_resource(cf_render::RunSequenced)
+            .insert_resource(cf_runtime::RunSequenced)
             .insert_resource(Sequencer(sequencer))
             .insert_resource(RunPhase {
                 phase: Phase::Waiting,
@@ -86,7 +86,7 @@ struct ShowLinks<'w> {
 fn drive_run(
     time: Res<Time>,
     mut orders: MessageReader<RunOrder>,
-    signals: Option<Res<cf_render::audio::FilteredSignals>>,
+    signals: Option<Res<cf_runtime::audio::FilteredSignals>>,
     sim: Option<ResMut<SimControl>>,
     mut shots: MessageWriter<ShotOrder>,
     mut audio: MessageWriter<AudioCommand>,

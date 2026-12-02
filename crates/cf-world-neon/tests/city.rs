@@ -11,9 +11,9 @@ use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use cf_render::streaming::StreamedPiece;
 use cf_render::{
-    AbsolutePosition, AudioFeatures, ChunkStream, CorePlugin, Layer, SceneColor, ScenePalette, StreamStats,
-    aabb_encloses_mesh, mesh_aabb,
+    AbsolutePosition, ChunkStream, Layer, SceneColor, ScenePalette, StreamStats, aabb_encloses_mesh, mesh_aabb,
 };
+use cf_runtime::{AudioFeatures, CorePlugin};
 use cf_world_neon::route::{BridgeWindow, bridge_z};
 use cf_world_neon::scenery::arches::ArchPool;
 use cf_world_neon::scenery::city::CITY_POOL;
@@ -260,7 +260,7 @@ fn le_materiau_de_facade_suit_la_musique_la_meteo_et_la_palette() {
         features.0.mid = 0.4;
         features.0.high = 0.6;
     }
-    let mut signals = cf_render::audio::FilteredSignals::at_pulse(0.8);
+    let mut signals = cf_runtime::audio::FilteredSignals::at_pulse(0.8);
     signals.kick_beat = 17.25;
     app.insert_resource(signals);
     app.world_mut()
@@ -286,7 +286,7 @@ fn le_materiau_de_facade_suit_la_musique_la_meteo_et_la_palette() {
         params.frame.x
     );
     // La lumière suit l'accent lumineux du kick (borné), pas l'impulsion brute.
-    assert!((params.frame.y - 0.8 * cf_render::audio::GLOW_PEAK).abs() < 1e-6 && (params.frame.z - 0.3).abs() < 1e-6);
+    assert!((params.frame.y - 0.8 * cf_runtime::audio::GLOW_PEAK).abs() < 1e-6 && (params.frame.z - 0.3).abs() < 1e-6);
     assert!((params.frame.w - 0.4).abs() < 1e-6 && (params.audio.x - 0.6).abs() < 1e-6);
     assert!((params.audio.y - 17.25).abs() < 1e-6 && (params.audio.z - 0.4).abs() < 1e-6);
     assert!((params.weather.x - 0.5).abs() < 1e-6 && (params.weather.y - 0.25).abs() < 1e-6);

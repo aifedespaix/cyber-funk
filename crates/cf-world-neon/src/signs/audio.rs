@@ -1,8 +1,8 @@
 //! La musique telle que la voit une enseigne (`SignAudio` de `types.ts`, `listen` de `sign-manager.ts`), recalculée une
 //! fois par image.
 
-use cf_analysis::AudioFeatures;
-use cf_render::audio::FilteredSignals;
+use cf_runtime::WorldEnergy;
+use cf_runtime::audio::FilteredSignals;
 
 /// Front montant des aigus qui compte pour un coup de charleston ou de caisse claire.
 const SNARE_RISE: f32 = 0.1;
@@ -80,7 +80,7 @@ impl SignListener {
         &mut self,
         time: f64,
         dt: f32,
-        features: &AudioFeatures,
+        features: &WorldEnergy,
         signals: &FilteredSignals,
         drop: bool,
         calm: bool,
@@ -116,8 +116,8 @@ mod tests {
     #[test]
     fn le_charleston_est_un_front_montant_avec_une_periode_refractaire() {
         let mut l = SignListener::default();
-        let mut f = AudioFeatures::NEUTRAL;
-        let at = |l: &mut SignListener, f: &AudioFeatures, t: f64| {
+        let mut f = WorldEnergy::NEUTRAL;
+        let at = |l: &mut SignListener, f: &WorldEnergy, t: f64| {
             l.listen(t, 0.016, f, &FilteredSignals::default(), false, false, 0.0)
                 .snare
         };

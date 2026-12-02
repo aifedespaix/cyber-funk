@@ -15,7 +15,7 @@
 //! Calibration du contenu sous le verrou final : `luma.csv` dans le dossier reçoit chaque grille 16 × 9 mesurée
 //! (`L,image,t,` puis 144 luminances) et, par image, l'accent du kick (`K,image,t,impulsion,accent lumineux,kick,drop`),
 //! de quoi relier ce qui pulse à l'écran au kick qui l'a causé (`tools/flashcal/analyze.py`). La musique y avance au pas
-//! de l'image (sortie audio cadencée, voir `audio_config`).
+//! de l'image (sortie audio cadencée, voir `audio_setup::audio_config`).
 
 use std::fs::File;
 use std::io::{BufWriter, Write};
@@ -25,9 +25,9 @@ use std::time::Duration;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use bevy::time::TimeUpdateStrategy;
-use cf_render::audio::FilteredSignals;
 use cf_render::postfx::FinalLock;
-use cf_render::{AppState, CurrentShowFx, RunOrder, RunPhase, RunSequenced};
+use cf_runtime::audio::FilteredSignals;
+use cf_runtime::{AppState, CurrentShowFx, RunOrder, RunPhase, RunSequenced};
 
 mod script;
 
@@ -35,6 +35,9 @@ use script::{Command, Exit, Script, Step};
 
 /// Code de sortie d'une répétition dont une étape n'a jamais avancé (séquence bloquée).
 const EXIT_STUCK: u8 = 3;
+/// Images d'attente au plus, à la fermeture, pour recevoir la dernière capture (sa lecture GPU a quelques images de
+/// retard).
+const MAX_EXIT_WAIT_FRAMES: u32 = 30;
 
 /// Branche la répétition filmée.
 #[derive(Debug, Clone)]
@@ -66,6 +69,7 @@ impl Plugin for RehearsePlugin {
                 clock_s: 0.0,
                 next_shot_s: 0.0,
                 shots: 0,
+                pending_exit: None,
             })
             .add_systems(Update, rehearse.run_if(in_state(AppState::Ready)));
         match File::create(self.dir.join("luma.csv")) {
@@ -127,11 +131,15 @@ struct Rehearsal {
     clock_s: f32,
     next_shot_s: f32,
     shots: u32,
+    /// Fermeture demandée, différée tant qu'une capture est en vol (sa lecture GPU prend quelques images), et le nombre
+    /// d'images attendues.
+    pending_exit: Option<(AppExit, u32)>,
 }
 
 /// Déroule la répétition : suit la phase publiée par le monde, envoie les ordres, écrit les captures, ferme
 /// l'application à la fin (toujours par `AppExit` : l'enregistrement des entrées et le bilan du verrou se ferment en
-/// `Last` de la même image).
+/// `Last` de la même image), une fois la dernière capture reçue (au plus [`MAX_EXIT_WAIT_FRAMES`] images d'attente).
+#[allow(clippy::too_many_arguments)] // Paramètres de système Bevy : chacun est une ressource distincte.
 fn rehearse(
     time: Res<Time>,
     phase: Res<RunPhase>,
@@ -140,6 +148,7 @@ fn rehearse(
     mut orders: MessageWriter<RunOrder>,
     mut exit: MessageWriter<AppExit>,
     mut commands: Commands,
+    in_flight: Query<(), With<Screenshot>>,
 ) {
     let dt = time.delta_secs();
     state.clock_s += dt;
@@ -157,11 +166,11 @@ fn rehearse(
                 direct = state.script.direct(),
                 "répétition filmée terminée"
             );
-            exit.write(AppExit::Success);
+            state.pending_exit = Some((AppExit::Success, 0));
         }
         Some(Command::Exit(Exit::Stuck(step))) => {
             tracing::error!(?step, phase = ?phase.phase, "répétition filmée bloquée : fermeture en erreur");
-            exit.write(AppExit::from_code(EXIT_STUCK));
+            state.pending_exit = Some((AppExit::from_code(EXIT_STUCK), 0));
         }
         None => {}
     }
@@ -176,7 +185,16 @@ fn rehearse(
             }
         );
     }
-    // Pas de capture dans l'image de fermeture : l'application sort avant de la recevoir (« closed channel » au journal).
+    // Une capture encore en vol à la sortie serait perdue (« closed channel » au journal) : on attend qu'elle arrive.
+    let release = state.pending_exit.as_mut().and_then(|(code, waited)| {
+        *waited += 1;
+        (in_flight.is_empty() || *waited > MAX_EXIT_WAIT_FRAMES).then(|| code.clone())
+    });
+    if let Some(code) = release {
+        exit.write(code);
+        state.pending_exit = None;
+    }
+    // Pas de nouvelle capture une fois la répétition finie.
     if state.script.step() != Step::Done && state.clock_s >= state.next_shot_s {
         state.next_shot_s += state.every_s;
         let path = state.dir.join(format!(

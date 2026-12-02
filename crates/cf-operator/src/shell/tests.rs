@@ -55,7 +55,7 @@ fn la_vue_debug_commence_par_le_monde() {
 
 #[test]
 fn le_voyant_image_mesuree_dit_l_etat_du_verrou() {
-    use cf_render::postfx::MeasuredStatus;
+    use cf_runtime::MeasuredStatus;
     let free = MeasuredStatus {
         measuring: true,
         flashes: 1,

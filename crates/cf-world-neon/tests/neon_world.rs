@@ -10,9 +10,10 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use cf_render::{
-    AbsolutePosition, AudioFeatures, CameraPose, ChunkStream, CorePlugin, FloatingOrigin, Layer, StreamFocus,
-    StreamStats, aabb_encloses_mesh, mesh_aabb,
+    AbsolutePosition, CameraPose, ChunkStream, FloatingOrigin, Layer, StreamFocus, StreamStats, aabb_encloses_mesh,
+    mesh_aabb,
 };
+use cf_runtime::{AudioFeatures, CorePlugin};
 use cf_world_neon::meteors::{MeteorPart, Piece};
 use cf_world_neon::road::{AHEAD_M, LENGTH_M};
 use cf_world_neon::route::{BridgeWindow, bridge_z};
@@ -212,7 +213,7 @@ fn le_materiau_suit_le_pouls_les_basses_et_la_teinte() {
         features.0.bass = 0.3;
         features.0.intensity = 1.0;
     }
-    app.insert_resource(cf_render::audio::FilteredSignals::at_pulse(0.8));
+    app.insert_resource(cf_runtime::audio::FilteredSignals::at_pulse(0.8));
     for _ in 0..3 {
         app.update();
     }
@@ -226,7 +227,7 @@ fn le_materiau_suit_le_pouls_les_basses_et_la_teinte() {
     let materials = app.world().resource::<Assets<RoadMaterial>>();
     let params = materials.get(&handle).expect("matériau chargé").params;
     // La lumière suit l'accent lumineux du kick (borné), pas l'impulsion brute.
-    assert!((params.frame.y - 0.8 * cf_render::audio::GLOW_PEAK).abs() < 1e-6 && (params.frame.z - 0.3).abs() < 1e-6);
+    assert!((params.frame.y - 0.8 * cf_runtime::audio::GLOW_PEAK).abs() < 1e-6 && (params.frame.z - 0.3).abs() < 1e-6);
     assert!((params.look.y - 0.5).abs() < 1e-6);
     // Intensité 1 : la teinte d'ambiance est le corail du sommet.
     let rose = RoadLook::default().palette.rose;

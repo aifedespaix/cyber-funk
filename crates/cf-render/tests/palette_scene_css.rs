@@ -8,7 +8,7 @@
 
 use std::collections::BTreeMap;
 
-use cf_render::palette::{PRESETS, SceneColor, ThemeLibrary, preset_name};
+use cf_render::{palette::PRESETS, palette::SceneColor, palette::ThemeLibrary, palette::preset_name};
 use cf_show::model::{CustomTheme, HexColor, PresetTheme, Theme};
 
 const SCENE_CSS: &str = include_str!("../../../docs/sillage/scene.css");

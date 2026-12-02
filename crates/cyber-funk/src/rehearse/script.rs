@@ -13,7 +13,7 @@
 //! attendait `Waiting` pour toujours et ne finissait que tuée par `timeout`, sans marque de fin d'enregistrement
 //! (`inputs.cfrec` « NON FERMÉ ») ni bilan final du verrou (`flash.summary`).
 
-use cf_render::Phase;
+use cf_runtime::Phase;
 
 /// Attente filmée avant `Démarrer` (s).
 pub(crate) const LEAD_IN_S: f32 = 9.0;

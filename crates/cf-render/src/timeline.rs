@@ -17,10 +17,12 @@ use bevy::ecs::message::Messages;
 use bevy::prelude::*;
 use cf_control::{Action, TimedAction, TriggerId};
 
-use crate::CfSet;
-use crate::active_events::{ActiveEvents, ActiveId, EventCategory, EventOrigin};
-use crate::controls::ControlAction;
-use crate::sim::SimClock;
+use crate::{
+    active_events::ActiveEvents, active_events::ActiveId, active_events::EventCategory, active_events::EventOrigin,
+};
+use cf_runtime::CfSet;
+use cf_runtime::SimClock;
+use cf_runtime::controls::ControlAction;
 
 /// Nombre de tronçons conservés ; les plus anciens sont oubliés.
 pub const MAX_SPANS: usize = 256;

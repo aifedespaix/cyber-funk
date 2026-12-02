@@ -10,7 +10,8 @@ use std::time::Duration;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
-use cf_render::{AbsolutePosition, CorePlugin, CullingPlugin, CullingView, StreamFocus};
+use cf_render::{AbsolutePosition, CullingPlugin, CullingView, StreamFocus};
+use cf_runtime::CorePlugin;
 use cf_world_neon::PilotTraffic;
 use cf_world_neon::traffic::{
     TrafficBody, TrafficDirector, TrafficEntities, TrafficPlugin, TrafficStats, TrafficTrail,

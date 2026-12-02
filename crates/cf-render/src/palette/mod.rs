@@ -41,9 +41,9 @@ pub use mood::{NEUTRAL_INTENSITY, SceneMood, mood_color};
 pub use morph::{CHANGE_INTERVAL, MorphEvent, PaletteMorph};
 pub use scene::{PRESETS, PaletteError, SceneColor, ScenePalette, ThemeLibrary, preset_name};
 
-use crate::CfSet;
-use crate::audio::AudioFeatures;
-use crate::show::CurrentShow;
+use cf_runtime::CfSet;
+use cf_runtime::audio::AudioFeatures;
+use cf_runtime::show::CurrentShow;
 
 /// Quand un changement de thème demandé par l'opérateur démarre.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

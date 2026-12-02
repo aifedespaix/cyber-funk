@@ -12,9 +12,10 @@ use bevy::time::TimeUpdateStrategy;
 use super::logic::{MAX_LEVEL, PIXEL_SCALE, Quality};
 use super::{QualityChanged, QualityLevers, QualityMode, QualityPlugin, levers_for};
 use crate::{
-    Compositor, CorePlugin, DiagnosticsSnapshot, FloatingOrigin, Layer, LayerTargets, LayersPlugin, PostFxPlugin,
-    PostFxSettings, RenderScale,
+    Compositor, DiagnosticsSnapshot, FloatingOrigin, Layer, LayerTargets, LayersPlugin, PostFxPlugin, PostFxSettings,
+    RenderScale,
 };
+use cf_runtime::CorePlugin;
 
 /// Une machine simulée : coût GPU `base_ms` à pleine résolution, proportionnel au nombre de pixels, avec la
 /// durée d'image collée à 16,7 ms (vsync) tant que le GPU suit.

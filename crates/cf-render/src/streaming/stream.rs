@@ -14,8 +14,8 @@ use bevy::prelude::*;
 use super::plan::{ArchetypeId, ChunkPlan, PieceRegistry};
 use super::shared::SharedFamily;
 use super::window::{ChunkInfo, ChunkWindow, StreamLayout};
-use crate::origin::{AbsolutePosition, StreamFocus};
-use crate::world::{LiveChunks, World};
+use crate::{origin::AbsolutePosition, origin::StreamFocus};
+use crate::{world::LiveChunks, world::World};
 
 #[path = "apply.rs"]
 mod apply;

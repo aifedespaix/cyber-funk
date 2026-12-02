@@ -19,6 +19,7 @@ use super::pipelines::{PipelineWatch, install};
 use super::registry::{WarmupAppExt, WarmupRegistry};
 use super::tracker::LoadTracker;
 use crate::layers::LayerWarmup;
+use cf_runtime::AppState;
 
 /// Image minimale passée en chargement avant de lancer la préchauffe : les `Startup` et les premiers systèmes des
 /// mondes (pools, fenêtre de tronçons) ont tourné, les entités à copier existent.
@@ -31,16 +32,6 @@ const MIN_COMPILE_FRAMES: u32 = 12;
 pub const STABLE_FRAMES: u32 = 12;
 /// Délai (s) au-delà duquel on ouvre sans attendre plus (un pipeline qui ne finit pas ne doit pas bloquer le show).
 pub const COMPILE_TIMEOUT_S: f32 = 90.0;
-
-/// État de l'application : chargement, puis spectacle.
-#[derive(States, Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum AppState {
-    /// Chargement et préchauffe : le projecteur reste noir, l'opérateur voit la progression.
-    #[default]
-    Loading,
-    /// Tout est chargé et compilé : le spectacle tourne.
-    Ready,
-}
 
 /// Où en est le chargement.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -84,13 +75,6 @@ pub struct LatePipelines(pub usize);
 /// Les copies de préchauffe vivantes (pour les détruire d'un coup).
 #[derive(Resource, Debug, Default)]
 struct WarmEntities(Vec<Entity>);
-
-/// Condition d'exécution : le spectacle peut avancer. Vraie sans `WarmupPlugin` (tests, exemples), sinon seulement à
-/// `Ready` : l'horloge d'un show ne doit pas courir pendant le chargement.
-#[must_use]
-pub fn show_may_run(state: Option<Res<State<AppState>>>) -> bool {
-    state.is_none_or(|state| *state.get() == AppState::Ready)
-}
 
 /// Chargement, préchauffe des pipelines et détecteur de compilations tardives.
 ///

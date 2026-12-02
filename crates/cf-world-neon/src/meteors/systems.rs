@@ -3,8 +3,9 @@
 use bevy::math::DVec3;
 use bevy::prelude::*;
 use cf_cinema::world::LaunchMeteor;
-use cf_render::world::{Subject, SubjectKind};
-use cf_render::{AbsolutePosition, CurrentShow, CurrentShowFx, StreamFocus};
+use cf_render::{AbsolutePosition, StreamFocus};
+use cf_render::{world::Subject, world::SubjectKind};
+use cf_runtime::{CurrentShow, CurrentShowFx};
 
 use super::PlanetTextures;
 use super::blast::Blasts;
@@ -51,7 +52,7 @@ impl Meteors {
         &self.blasts
     }
 
-    /// Relie le limiteur au budget de flashs unique de l'écran (`cf_render::FlashBudget`).
+    /// Relie le limiteur au budget de flashs unique de l'écran (`cf_runtime::FlashBudget`).
     pub fn link_flashes(&mut self, gate: &std::sync::Arc<cf_show::limiter::FlashGate>) {
         self.flash.link(gate);
     }
@@ -161,11 +162,11 @@ pub(super) fn step_meteors(
     show_fx: Option<Res<CurrentShowFx>>,
     textures: Option<Res<PlanetTextures>>,
     world: Option<Res<NeonWorld>>,
-    phase: Option<Res<cf_render::RunPhase>>,
+    phase: Option<Res<cf_runtime::RunPhase>>,
     car: Query<&AbsolutePosition, With<StreamFocus>>,
     mut launches: MessageReader<LaunchMeteor>,
     mut meteors: ResMut<Meteors>,
-    flash: Option<Res<cf_render::FlashBudget>>,
+    flash: Option<Res<cf_runtime::FlashBudget>>,
 ) {
     let Ok(car) = car.single() else { return };
     let calm = look.is_some_and(|l| l.calm);
@@ -184,7 +185,7 @@ pub(super) fn step_meteors(
         breathing: true,
         drop_now: false,
     };
-    let settled = cf_render::scene_settled(phase.as_deref());
+    let settled = cf_runtime::scene_settled(phase.as_deref());
     let input = FieldInput {
         dt_s: time.delta_secs(),
         now_s: now,

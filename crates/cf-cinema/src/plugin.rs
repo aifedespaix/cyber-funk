@@ -11,8 +11,9 @@
 use std::marker::PhantomData;
 
 use bevy::prelude::*;
-use cf_render::audio::{FilteredSignals, Target};
-use cf_render::{CameraPose, CfSet, DebugTimeline, ShowRuntime, SimClock, Subjects};
+use cf_render::{CameraPose, DebugTimeline, Subjects};
+use cf_runtime::{CfSet, ShowRuntime, SimClock};
+use cf_runtime::{audio::FilteredSignals, audio::Target};
 
 use crate::camera::{CameraAccents, CameraFinish, FinishInput};
 
@@ -139,7 +140,7 @@ fn direct<W: Obstacles + Resource>(
     cuts: Option<ResMut<cf_render::ShotCuts>>,
     (mut finish, signals, accents, mut seen): FinishParams,
     (flash, palette): (
-        Option<Res<cf_render::FlashBudget>>,
+        Option<Res<cf_runtime::FlashBudget>>,
         Option<Res<cf_render::ScenePalette>>,
     ),
 ) {
@@ -160,7 +161,7 @@ fn direct<W: Obstacles + Resource>(
     // Les coupes sombre ↔ clair comptent au budget de flashs de l'écran (luminances de la palette : onze couleurs,
     // calcul négligeable, sans allocation).
     let lumas = palette.as_deref().map_or((0.0, 0.0), crate::director::palette_lumas);
-    director.link_flashes(flash.as_deref().map(cf_render::FlashBudget::gate), lumas);
+    director.link_flashes(flash.as_deref().map(cf_runtime::FlashBudget::gate), lumas);
     let list = subjects.as_deref().map_or(&[][..], Subjects::as_slice);
     let frame = CinemaFrame::new(&world, &*obstacles, list);
     // Le vrai chef du spectacle quand un show est chargé (portes de rang, ordres, drop préparé, `strobe` selon les
@@ -231,7 +232,7 @@ mod tests {
     fn le_reealisateur_ecrit_la_pose_lue_par_le_rig() {
         let mut app = App::new();
         app.add_plugins((
-            cf_render::CorePlugin,
+            cf_runtime::CorePlugin,
             CinemaPlugin::default(),
             CinemaWorldPlugin::<Empty>::default(),
         ))
@@ -255,7 +256,7 @@ mod tests {
     fn la_chevauchee_d_un_astre_emet_l_ordre_lance_un_astre() {
         let mut app = App::new();
         app.add_plugins((
-            cf_render::CorePlugin,
+            cf_runtime::CorePlugin,
             CinemaPlugin::default(),
             CinemaWorldPlugin::<Empty>::default(),
         ))

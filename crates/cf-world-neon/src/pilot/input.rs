@@ -1,8 +1,9 @@
 //! Ce que le pilote lit chaque image : l'audio, le spectacle, la circulation. Des copies légères (`Copy`), extraites des
 //! ressources Bevy par le système : toute la logique du pilote reste testable sans `App`.
 
-use cf_analysis::{AudioFeatures, Section};
-use cf_render::audio::FilteredSignals;
+use cf_analysis::Section;
+use cf_runtime::WorldEnergy;
+use cf_runtime::audio::FilteredSignals;
 use cf_show::director::ShowState;
 
 use super::flight::{Band, Obstruction};
@@ -31,15 +32,15 @@ pub struct BeatInput {
 
 impl Default for BeatInput {
     fn default() -> Self {
-        Self::from_signals(&FilteredSignals::default(), &AudioFeatures::NEUTRAL)
+        Self::from_signals(&FilteredSignals::default(), &WorldEnergy::NEUTRAL)
     }
 }
 
 impl BeatInput {
     /// Le rythme vu par le pilote (contrat rythmique, `docs/rythme.md`) : le kick et le compteur de kicks viennent des
-    /// signaux filtrés ; l'énergie, la section et le tempo restent lus dans les `AudioFeatures`.
+    /// signaux filtrés ; l'énergie, la section et le tempo restent lus dans les `WorldEnergy`.
     #[must_use]
-    pub fn from_signals(signals: &FilteredSignals, f: &AudioFeatures) -> Self {
+    pub fn from_signals(signals: &FilteredSignals, f: &WorldEnergy) -> Self {
         Self {
             live: f.live,
             kick: signals.kick_now,

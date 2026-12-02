@@ -9,7 +9,8 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
-use cf_render::{AbsolutePosition, AudioFeatures, CorePlugin, CullingPlugin};
+use cf_render::{AbsolutePosition, CullingPlugin};
+use cf_runtime::{AudioFeatures, CorePlugin};
 use cf_world_neon::pilot::PilotCar;
 use cf_world_neon::stunts::{
     StuntAlign, StuntAppExt, StuntCtx, StuntEnv, StuntKind, StuntOrders, StuntPose, StuntRegistry, StuntRun,

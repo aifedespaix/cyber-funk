@@ -18,9 +18,10 @@ use bevy::time::TimeUpdateStrategy;
 use bevy::window::WindowFocused;
 use cf_analysis::Section;
 use cf_control::{Action, Switch, TimedAction, TriggerId};
-use cf_render::{
-    AbsolutePosition, AudioFeatures, ControlAction, ControllerLibrary, ControlsConfig, ControlsPlugin, CorePlugin,
-    CullingPlugin, MidiChoice, ShowPlugin, ShowRuntime, StreamFocus,
+use cf_render::{AbsolutePosition, CullingPlugin, StreamFocus};
+use cf_runtime::{
+    AudioFeatures, ControlAction, ControllerLibrary, ControlsConfig, ControlsPlugin, CorePlugin, MidiChoice,
+    ShowPlugin, ShowRuntime,
 };
 use cf_show::limiter::{MAX_FLASH_PEAK, MAX_FLASHES_PER_SECOND, MIN_FADE};
 use cf_show::load::{LoadedShow, LookLibrary};
@@ -104,7 +105,7 @@ fn frame(app: &mut App, i: usize, hostile: bool) {
         audio.0.bass = 0.7;
         audio.0.mid = 0.5;
     }
-    let mut signals = cf_render::audio::FilteredSignals::at_pulse(pulse);
+    let mut signals = cf_runtime::audio::FilteredSignals::at_pulse(pulse);
     signals.kick_now = i.is_multiple_of(period);
     signals.kick_count = (i / period) as u32;
     signals.kick_beat = i as f64 / period as f64;

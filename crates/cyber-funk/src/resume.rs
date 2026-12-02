@@ -1,5 +1,5 @@
 //! Au lancement : y a-t-il un set à reprendre ? Lecture (au démarrage, avant la boucle d'images) de la sauvegarde
-//! d'état écrite toutes les 5 s par `cf_render::show::autosave`, et décision.
+//! d'état écrite toutes les 5 s par `cf_runtime::show::autosave`, et décision.
 //!
 //! - Relance par le superviseur (plantage, gel) et sauvegarde valide : reprise **d'office**, au créneau et au cue
 //!   sauvegardés, sans séquence d'ouverture (le public l'a déjà vue).
@@ -11,8 +11,8 @@ use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use cf_debuglog::{Level, Recorder};
-use cf_render::show::autosave::refusal;
-use cf_render::{AutosavePlugin, ResumeOffer};
+use cf_runtime::show::autosave::refusal;
+use cf_runtime::{AutosavePlugin, ResumeOffer};
 use cf_show::load::LoadedShow;
 use cf_show::persist::{ShowSave, read_save_file};
 

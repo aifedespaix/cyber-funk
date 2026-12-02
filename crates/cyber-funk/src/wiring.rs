@@ -5,7 +5,8 @@
 //! `NeonWorld` dans `NeonWorldPlugin`, le chef du spectacle et `drop_planned` du côté du réalisateur.
 
 use bevy::prelude::*;
-use cf_render::{AppState, CfSet, QualityIdle, ShowAdsPolicy};
+use cf_render::QualityIdle;
+use cf_runtime::{AppState, CfSet, ShowAdsPolicy};
 use cf_world_neon::signs::SignShow;
 
 /// Installe les raccords du binaire.
@@ -51,7 +52,7 @@ mod tests {
 
     fn app() -> App {
         let mut app = App::new();
-        app.add_plugins((MinimalPlugins, StatesPlugin, cf_render::CorePlugin))
+        app.add_plugins((MinimalPlugins, StatesPlugin, cf_runtime::CorePlugin))
             .init_state::<AppState>()
             .init_resource::<QualityIdle>()
             .add_plugins(WiringPlugin);

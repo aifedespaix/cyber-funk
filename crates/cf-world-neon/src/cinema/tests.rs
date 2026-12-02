@@ -2,10 +2,12 @@
 //! les immeubles de Neon City. Aucune pose dans un mur ni hors des bornes, coupes sur la grille de la section.
 
 use bevy::math::DVec3;
-use cf_analysis::{AudioFeatures as Features, Section};
+use cf_analysis::AudioFeatures as Features;
+use cf_analysis::Section;
 use cf_cinema::{CAMERA_RADIUS, CinemaDirector, CinemaFrame, CinemaWorld, MAX_AHEAD, MAX_BEHIND, MAX_HEIGHT, shots};
 use cf_render::CameraPose;
-use cf_render::audio::{FilteredSignals, KICK_PULSE_TAU_S};
+use cf_runtime::WorldEnergy;
+use cf_runtime::{audio::FilteredSignals, audio::KICK_PULSE_TAU_S};
 use cf_show::model::CutGrid;
 
 use super::*;
@@ -72,7 +74,7 @@ fn dix_minutes_dans_neon_city_sans_pose_dans_un_mur() {
         let sig = signals(time);
         let frame = pilot.update(&PilotTick {
             dt: DT,
-            beat: BeatInput::from_signals(&sig, &f),
+            beat: BeatInput::from_signals(&sig, &WorldEnergy::from_features(&f)),
             show: None,
             settings: &settings,
             traffic: &traffic,
@@ -87,7 +89,7 @@ fn dix_minutes_dans_neon_city_sans_pose_dans_un_mur() {
                 car,
                 speed: frame.speed,
                 animation: &frame.animation,
-                features: &f,
+                features: &WorldEnergy::from_features(&f),
                 signals: &sig,
                 show: None,
                 ring: None,
@@ -188,7 +190,7 @@ fn le_monde_du_realisateur_suit_la_voiture() {
         car: DVec3::new(0.0, 12.0, -100.0),
         speed: 40.0,
         animation: &animation,
-        features: &f,
+        features: &WorldEnergy::from_features(&f),
         signals: &sig,
         show: None,
         ring: None,
@@ -206,6 +208,7 @@ fn le_monde_du_realisateur_suit_la_voiture() {
         section: Section::Groove,
         ..f
     };
+    let groove = WorldEnergy::from_features(&groove);
     input.features = &groove;
     fill_cinema_world(&mut world, &input);
     assert_eq!(world.section_changed, Some(Section::Groove));
@@ -236,7 +239,7 @@ fn the_beat_view_takes_its_accents_from_the_signals_not_the_features() {
         car: DVec3::ZERO,
         speed: 10.0,
         animation: &animation,
-        features: &f,
+        features: &WorldEnergy::from_features(&f),
         signals: &sig,
         show: None,
         ring: None,

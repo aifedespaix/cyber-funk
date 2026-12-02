@@ -7,12 +7,13 @@ use bevy::ecs::system::SystemParamItem;
 use bevy::ecs::world::World as EcsWorld;
 use bevy::math::DVec3;
 use bevy::prelude::*;
-use cf_render::streaming::{ArchetypeId, ChunkRoot, StreamedPiece};
-use cf_render::world::{SubjectContext, SubjectSink};
 use cf_render::{
-    AbsolutePosition, ChunkInfo, ChunkPlan, ChunkStream, CorePlugin, PieceRegistry, Replan, StreamFocus, StreamLayout,
-    StreamStats, World, WorldError, WorldPlugin,
+    AbsolutePosition, ChunkInfo, ChunkPlan, ChunkStream, PieceRegistry, Replan, StreamFocus, StreamLayout, StreamStats,
+    World, WorldError, WorldPlugin,
 };
+use cf_render::{streaming::ArchetypeId, streaming::ChunkRoot, streaming::StreamedPiece};
+use cf_render::{world::SubjectContext, world::SubjectSink};
+use cf_runtime::CorePlugin;
 use cf_show::model::ShowGates;
 
 /// Un tronçon sur `EVERY` place `PER_CHUNK` pièces partagées, et chaque tronçon une pièce ordinaire.

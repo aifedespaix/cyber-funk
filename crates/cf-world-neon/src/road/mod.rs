@@ -22,7 +22,8 @@ mod systems;
 
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{CfSet, WarmupAppExt, WorldLayer, WorldSet};
+use cf_render::{WarmupAppExt, WorldLayer, WorldSet};
+use cf_runtime::CfSet;
 
 pub use lamps::{CAR_LAMPS, LampInputs, MAX_LAMPS, RoadLamps, build_lamps};
 pub use look::{RoadLook, RoadPalette};

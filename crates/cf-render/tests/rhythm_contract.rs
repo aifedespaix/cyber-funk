@@ -1,7 +1,7 @@
 //! Cliquet du contrat rythmique (`docs/rythme.md`, lot R1).
 //!
 //! Les effets lisent le rythme par `FilteredSignals` (phase, onde de kick, `grid_trust`), pas dans `AudioFeatures`. Le
-//! test balaie les sources de `cf-world-neon`, `cf-cinema` et `cf-render` (hors `audio/`, hors tests et exemples) et
+//! test balaie les sources de `cf-world-neon`, `cf-cinema`, `cf-render` et `cf-runtime` (hors `audio/` du runtime,, hors tests et exemples) et
 //! repère les fichiers qui nomment `AudioFeatures` **et** lisent un de ses champs de grille ou d'accent (`kick`,
 //! `pulse`, `count`, `phase`, `bar`, `phrase`, `beat`, `onset`, `hat`, `transient`). Il échoue :
 //!
@@ -96,7 +96,7 @@ fn excluded(rel: &str) -> bool {
     let name = rel.rsplit('/').next().unwrap_or(rel);
     rel.contains("/examples/")
         || rel.contains("/tests/")
-        || rel.starts_with("cf-render/src/audio/")
+        || rel.starts_with("cf-runtime/src/audio/")
         || name.starts_with("tests")
         || name.ends_with("_tests.rs")
         || name.ends_with("_test.rs")
@@ -116,7 +116,7 @@ fn rhythm_reads_only_through_the_contract() {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let crates = manifest.join("..");
     let mut files = Vec::new();
-    for member in ["cf-world-neon", "cf-cinema", "cf-render"] {
+    for member in ["cf-world-neon", "cf-cinema", "cf-render", "cf-runtime"] {
         rust_files(&crates.join(member).join("src"), &mut files);
     }
     let found: BTreeSet<String> = files

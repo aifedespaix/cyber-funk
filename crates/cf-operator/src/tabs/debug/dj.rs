@@ -6,7 +6,7 @@
 //! cockpit.
 
 use bevy_egui::egui;
-use cf_render::{Phase, RunPhase, ShowSheet};
+use cf_runtime::{Phase, RunPhase, ShowSheet};
 
 use super::Gesture;
 
@@ -103,7 +103,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, view: &DjView<'_>, gestures: &mut Vec<Gest
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cf_render::SheetSlot;
+    use cf_runtime::SheetSlot;
 
     fn sheet(names: &[&str]) -> ShowSheet {
         ShowSheet {

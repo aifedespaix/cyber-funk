@@ -5,7 +5,7 @@ use std::time::Duration;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use cf_cinema::{ShotOrder, TransitionKind};
-use cf_render::{
+use cf_runtime::{
     AudioCommand, AudioSequenceGain, ControlAction, CurrentShow, Phase, RunHandover, RunOrder, RunPhase, SheetSlot,
     ShowSheet,
 };
@@ -23,11 +23,11 @@ fn collect(mut orders: MessageReader<ShotOrder>, mut seen: ResMut<Seen>) {
 fn app() -> App {
     let mut app = App::new();
     app.add_plugins(MinimalPlugins)
-        .configure_sets(Update, cf_render::CfSet::Simulate)
+        .configure_sets(Update, cf_runtime::CfSet::Simulate)
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(100)))
         .init_resource::<Seen>()
         .add_plugins((IntroPlugin, RunPlugin))
-        .add_systems(Update, collect.after(cf_render::CfSet::Simulate));
+        .add_systems(Update, collect.after(cf_runtime::CfSet::Simulate));
     app.update();
     app
 }
@@ -119,7 +119,7 @@ fn collect_audio(mut orders: MessageReader<AudioCommand>, mut seen: ResMut<Comma
 fn music_follows_the_sequence_and_pauses_at_the_end_of_stopping() {
     let mut app = app();
     app.init_resource::<Commands>()
-        .add_systems(Update, collect_audio.after(cf_render::CfSet::Simulate));
+        .add_systems(Update, collect_audio.after(cf_runtime::CfSet::Simulate));
     let gain = |app: &App| app.world().resource::<AudioSequenceGain>().0;
     assert_eq!(gain(&app), 0.0, "silence en attente");
     app.world_mut().write_message(RunOrder::Start);
@@ -178,7 +178,7 @@ fn running_app(count: usize, current: usize) -> App {
     .expect("chef");
     let mut app = app();
     app.init_resource::<Controls>()
-        .add_systems(Update, collect_controls.after(cf_render::CfSet::Simulate))
+        .add_systems(Update, collect_controls.after(cf_runtime::CfSet::Simulate))
         .insert_resource(dj_sheet(count))
         .insert_resource(CurrentShow(director.state().clone()));
     app.world_mut().write_message(RunOrder::Start);

@@ -33,7 +33,8 @@ mod wall_tests;
 
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{CfSet, ScenePalette, ThemeLibrary, WarmupAppExt};
+use cf_render::{ScenePalette, ThemeLibrary, WarmupAppExt};
+use cf_runtime::CfSet;
 
 pub use collapse::{collapse_scale, collapse_t, scaled_y, tower_offset};
 pub use material::{FacadeMaterial, FacadeParams, TINT_COUNT};

@@ -14,6 +14,7 @@ workspace = true
 bevy.workspace = true
 cf-analysis.workspace = true
 cf-render.workspace = true
+cf-runtime.workspace = true
 cf-show.workspace = true
 rand_core.workspace = true
 tracing.workspace = true

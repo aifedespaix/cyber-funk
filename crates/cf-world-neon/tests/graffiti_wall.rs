@@ -6,8 +6,8 @@
 use std::time::{Duration, Instant};
 
 use bevy::prelude::*;
-use cf_render::CorePlugin;
 use cf_render::warmup::LoadTracker;
+use cf_runtime::CorePlugin;
 use cf_world_neon::FacadeMaterial;
 use cf_world_neon::facade::{WALL_SLOTS, WallCells};
 use cf_world_neon::graffiti::{GraffitiAtlas, GraffitiPlugin, GraffitiQuality};

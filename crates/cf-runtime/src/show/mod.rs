@@ -13,11 +13,14 @@
 
 pub mod autosave;
 mod frame;
+mod fx_input;
 pub mod record;
 pub mod replay_drive;
+mod save_writer;
 mod sheet;
 
 pub use autosave::{AutosavePlugin, AutosaveStatus, ResumeDecline, ResumeOffer, ResumeRequest};
+pub use fx_input::{CurrentShowFx, ShowFxInput};
 pub use record::{InputRecordPlugin, RecordStatus};
 pub use replay_drive::{ReplayDrive, ReplayDrivePlugin};
 pub use sheet::{SheetCue, SheetSlot, ShowSheet};
@@ -37,7 +40,6 @@ use cf_show::replay::SegmentStart;
 use rand_pcg::Pcg32;
 
 use crate::CfSet;
-use crate::postfx::{CurrentShowFx, ShowFxInput};
 use crate::sim::SimReset;
 
 /// L'état du spectacle de l'image, écrit par le seul `run_show`. Absent tant qu'aucun show n'est chargé.
@@ -245,7 +247,7 @@ impl Plugin for ShowPlugin {
                     (
                         (run_show, publish_show_fx)
                             .chain()
-                            .run_if(crate::warmup::show_may_run)
+                            .run_if(crate::state::show_may_run)
                             .run_if(crate::run::show_armed),
                         crate::controls::apply_slot_profiles,
                     )

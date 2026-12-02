@@ -36,7 +36,8 @@ pub mod systems;
 
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{CfSet, WarmupAppExt};
+use cf_render::WarmupAppExt;
+use cf_runtime::CfSet;
 
 pub use dust::{Dust, DustMaterial, DustParams};
 pub use light::{ATMOSPHERE_WESL, FogReach, LightTuning, SceneLight, SceneLightParams, SceneLightUniform};

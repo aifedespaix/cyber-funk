@@ -10,7 +10,8 @@
 use bevy::math::Vec4;
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{CfSet, SceneColor, ScenePalette, WarmupAppExt};
+use cf_render::{SceneColor, ScenePalette, WarmupAppExt};
+use cf_runtime::CfSet;
 
 use super::bake::GraffitiAtlas;
 use super::holo_material::{HoloMaterial, HoloParams, embed_shader};

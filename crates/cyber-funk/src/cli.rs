@@ -4,7 +4,7 @@ use std::convert::Infallible;
 use std::path::PathBuf;
 use std::str::FromStr;
 
-use cf_render::AudioSource;
+use cf_runtime::AudioSource;
 use clap::{Parser, ValueEnum};
 
 /// Écran choisi pour le projecteur (`--projector-monitor`).

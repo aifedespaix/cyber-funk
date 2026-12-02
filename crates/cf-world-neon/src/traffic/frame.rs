@@ -6,9 +6,10 @@
 
 use bevy::color::LinearRgba;
 use bevy::math::DVec3;
-use cf_analysis::{AudioFeatures, Section};
+use cf_analysis::Section;
 use cf_render::SceneColor;
-use cf_render::audio::{FilteredSignals, KICK_PULSE_TAU_S};
+use cf_runtime::WorldEnergy;
+use cf_runtime::{audio::FilteredSignals, audio::KICK_PULSE_TAU_S};
 use cf_show::director::ShowState;
 use cf_show::model::EventName as ShowEventName;
 
@@ -60,9 +61,9 @@ impl TrafficBeat {
 impl TrafficBeat {
     /// Le rythme vu par le trafic, d'après le contrat rythmique (`docs/rythme.md`) : les accents (kick, pouls, compteur de
     /// kicks, temps continu des kicks) viennent de [`FilteredSignals`], toujours justes sans grille ; l'énergie (basses,
-    /// médiums, aigus, volume, tempo) reste lue dans les `AudioFeatures`.
+    /// médiums, aigus, volume, tempo) reste lue dans les `WorldEnergy`.
     #[must_use]
-    pub fn from_signals(signals: &FilteredSignals, f: &AudioFeatures) -> Self {
+    pub fn from_signals(signals: &FilteredSignals, f: &WorldEnergy) -> Self {
         Self {
             kick: signals.kick_now,
             bass: f.bass,
@@ -324,7 +325,7 @@ mod tests {
 #[cfg(test)]
 mod signal_tests {
     use cf_analysis::AudioFeatures;
-    use cf_render::audio::{FilteredSignals, KICK_PULSE_TAU_S};
+    use cf_runtime::{audio::FilteredSignals, audio::KICK_PULSE_TAU_S};
 
     use super::TrafficBeat;
 
@@ -345,7 +346,7 @@ mod signal_tests {
             count: 99,
             ..AudioFeatures::NEUTRAL
         };
-        let beat = TrafficBeat::from_signals(&signals, &features);
+        let beat = TrafficBeat::from_signals(&signals, &cf_runtime::WorldEnergy::from_features(&features));
         assert!(beat.kick, "l'accent vient de l'image où le kick est vu");
         assert_eq!(beat.pulse, signals.kick_wave.pulse(KICK_PULSE_TAU_S));
         assert_eq!(beat.count, 1, "le compteur de kicks vient des signaux");
@@ -359,7 +360,7 @@ mod signal_tests {
         let mut signals = FilteredSignals::default();
         signals.grid_trust = 0.0;
         signals.register_kick();
-        let beat = TrafficBeat::from_signals(&signals, &AudioFeatures::NEUTRAL);
+        let beat = TrafficBeat::from_signals(&signals, &cf_runtime::WorldEnergy::NEUTRAL);
         assert!(
             beat.kick && beat.pulse > 0.99,
             "sans confiance, le kick reste un accent"

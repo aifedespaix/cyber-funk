@@ -17,7 +17,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use bevy::asset::Assets;
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{CfSet, SceneMood, ScenePalette, ShowRuntime, WarmupAppExt, WorldEventAppExt};
+use cf_render::{SceneMood, ScenePalette, WarmupAppExt, WorldEventAppExt};
+use cf_runtime::{CfSet, ShowRuntime};
 
 use super::adapter::StageLandmark;
 use super::field::CityField;
@@ -135,7 +136,7 @@ fn sync_inputs(
     mood: Option<Res<SceneMood>>,
     time: Res<Time>,
     runtime: Option<Res<ShowRuntime>>,
-    flash: Option<Res<cf_render::FlashBudget>>,
+    flash: Option<Res<cf_runtime::FlashBudget>>,
 ) {
     let mut stage = handle.lock();
     if let Some(flash) = flash.as_deref()

@@ -15,9 +15,9 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::window::{PrimaryWindow, WindowResolution};
 use cf_render::{
-    CameraPose, CfSet, Compositor, CorePlugin, FloatingOrigin, Layer, LayerCamera, LayerOpacity, LayerTargets,
-    LayersPlugin, OFF_BELOW,
+    CameraPose, Compositor, FloatingOrigin, Layer, LayerCamera, LayerOpacity, LayerTargets, LayersPlugin, OFF_BELOW,
 };
+use cf_runtime::{CfSet, CorePlugin};
 
 const SIZE: UVec2 = UVec2::new(64, 36);
 

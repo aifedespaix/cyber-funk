@@ -11,8 +11,9 @@ use bevy::math::Vec4;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::tasks::{AsyncComputeTaskPool, Task, TaskPool, futures_lite::future};
+use cf_render::LoadTracker;
 use cf_render::warmup::StepId;
-use cf_render::{LoadTracker, ShowSheet};
+use cf_runtime::ShowSheet;
 
 use super::atlas::{BakedAtlas, CellInfo, CellKey, PageFormat, StripInfo, StripKey};
 use super::show_signs::SignShow;

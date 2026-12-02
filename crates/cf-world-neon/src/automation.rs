@@ -18,9 +18,9 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use cf_render::{
-    ActiveEvent, ActiveEvents, ActiveId, EventCategory, EventJournal, EventOrigin, RefusalReason, SimClock,
-    WorldAutomation,
+    ActiveEvent, ActiveEvents, ActiveId, EventCategory, EventJournal, EventOrigin, RefusalReason, WorldAutomation,
 };
+use cf_runtime::SimClock;
 
 /// Les directeurs qui lancent des événements d'eux-mêmes et lisent [`WorldAutomation`]. Un directeur ajouté ici doit
 /// avoir ses trois tests dans `automation_tests.rs` (`every_known_director_is_covered` compare les deux listes).
@@ -70,7 +70,7 @@ pub struct Tracked {
 #[derive(SystemParam)]
 pub struct Automation<'w, 's> {
     switch: Option<Res<'w, WorldAutomation>>,
-    phase: Option<Res<'w, cf_render::RunPhase>>,
+    phase: Option<Res<'w, cf_runtime::RunPhase>>,
     events: Option<ResMut<'w, ActiveEvents>>,
     clock: Option<Res<'w, SimClock>>,
     journal: Option<ResMut<'w, EventJournal>>,
@@ -100,7 +100,7 @@ impl Automation<'_, '_> {
     /// qui n'a de sens qu'avec une ville autour (trafic aérien) attend qu'il le soit.
     #[must_use]
     pub fn settled(&self) -> bool {
-        cf_render::scene_settled(self.phase.as_deref())
+        cf_runtime::scene_settled(self.phase.as_deref())
     }
 
     /// Le monde peut-il lancer un événement de lui-même ?
@@ -108,7 +108,7 @@ impl Automation<'_, '_> {
     pub fn may_spawn(&self) -> bool {
         // Pendant une séquence (ouverture, clôture, passation) le quartier apparaît ou disparaît : aucun événement
         // spontané tant qu'il n'est pas établi.
-        may_spawn(self.switch.as_deref()) && cf_render::scene_settled(self.phase.as_deref())
+        may_spawn(self.switch.as_deref()) && cf_runtime::scene_settled(self.phase.as_deref())
     }
 
     /// Le registre est là : les directeurs n'ont à suivre leurs événements que dans ce cas.

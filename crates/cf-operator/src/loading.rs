@@ -6,8 +6,11 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use bevy_egui::egui;
-use cf_render::warmup::{LoadStep, PipelineWatch, STABLE_FRAMES, StepStatus, WarmupPhase};
-use cf_render::{AppState, LatePipelines, LoadTracker, WarmupProgress};
+use cf_render::{LatePipelines, LoadTracker, WarmupProgress};
+use cf_render::{
+    warmup::LoadStep, warmup::PipelineWatch, warmup::STABLE_FRAMES, warmup::StepStatus, warmup::WarmupPhase,
+};
+use cf_runtime::AppState;
 
 /// Tout ce que l'écran lit. Chaque ressource est optionnelle : sans `WarmupPlugin`, l'application est « prête ».
 #[derive(SystemParam)]

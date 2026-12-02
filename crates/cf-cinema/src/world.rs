@@ -61,9 +61,9 @@ pub struct CinemaWorld {
     /// Dernier astre écrasé contre un immeuble.
     pub last_blast: Option<MeteorBlast>,
     /// La passation de DJ en cours : la voiture qui roule seule et le cadrage voulu (plan `handover`).
-    pub handover: Option<cf_render::HandoverView>,
+    pub handover: Option<cf_runtime::HandoverView>,
     /// La séquence scénarisée en cours (ouverture, clôture) : plans `opening` et `closing`.
-    pub staging: Option<cf_render::StagingView>,
+    pub staging: Option<cf_runtime::StagingView>,
 }
 
 impl Default for CinemaWorld {

@@ -5,8 +5,9 @@
 
 use bevy::math::{DVec3, Vec4};
 use bevy::prelude::*;
-use cf_render::audio::FilteredSignals;
-use cf_render::{CameraPose, CurrentShowFx, FloatingOrigin, SceneColor, ScenePalette, ShowRuntime};
+use cf_render::{CameraPose, FloatingOrigin, SceneColor, ScenePalette};
+use cf_runtime::audio::FilteredSignals;
+use cf_runtime::{CurrentShowFx, ShowRuntime};
 
 use super::events::{HyperEvents, HyperFx, HyperInput};
 use super::layout::nearest_mouth_m;
@@ -87,7 +88,7 @@ fn camera(pose: Option<&CameraPose>, focus: DVec3) -> DVec3 {
 type StageParams<'w> = (
     Option<Res<'w, FogReach>>,
     Option<ResMut<'w, cf_cinema::camera::CameraAccents>>,
-    Option<ResMut<'w, cf_render::audio::Stage>>,
+    Option<ResMut<'w, cf_runtime::audio::Stage>>,
 );
 
 /// Les familles d'effets d'une idée du quartier (DA §4.2).

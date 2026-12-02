@@ -2,9 +2,10 @@
 
 use bevy::math::Vec4;
 use bevy::prelude::*;
-use cf_render::audio::FilteredSignals;
 use cf_render::palette::LinearRgb;
-use cf_render::{AudioFeatures, CurrentShowFx, FloatingOrigin, QualityLevers, SceneColor, ScenePalette};
+use cf_render::{FloatingOrigin, QualityLevers, SceneColor, ScenePalette};
+use cf_runtime::audio::FilteredSignals;
+use cf_runtime::{CurrentShowFx, WorldAudio};
 
 use super::material::{FacadeParams, TINT_COUNT};
 use super::temperament::{TEMPER_COUNT, TEMPERAMENTS};
@@ -295,7 +296,7 @@ impl MotionFlash {
 #[allow(clippy::too_many_arguments)] // Les paramètres d'un système Bevy : ressources et requêtes.
 pub(super) fn update_material(
     time: Res<Time<Real>>,
-    features: Option<Res<AudioFeatures>>,
+    features: WorldAudio,
     signals: Option<Res<FilteredSignals>>,
     palette: Res<ScenePalette>,
     look: Res<FacadeLook>,
@@ -305,10 +306,10 @@ pub(super) fn update_material(
     origin: Option<Res<FloatingOrigin>>,
     field: Option<Res<CityField>>,
     trail: Option<Res<CarTrail>>,
-    (show_fx, flash_budget): (Option<Res<CurrentShowFx>>, Option<Res<cf_render::FlashBudget>>),
+    (show_fx, flash_budget): (Option<Res<CurrentShowFx>>, Option<Res<cf_runtime::FlashBudget>>),
     (quality, mute): (
         Option<Res<QualityLevers>>,
-        Option<Res<cf_render::audio::CalibrationMute>>,
+        Option<Res<cf_runtime::audio::CalibrationMute>>,
     ),
     mut flash: Local<TextureFlash>,
     mut motion: Local<MotionFlash>,
@@ -318,23 +319,23 @@ pub(super) fn update_material(
         return;
     };
     let signals = signals.as_deref().copied().unwrap_or_default();
-    let frame = features.as_deref().map_or_else(FrameInputs::default, |f| FrameInputs {
+    let frame = features.energy().map_or_else(FrameInputs::default, |f| FrameInputs {
         time_s: 0.0,
         pulse: signals.kick_pulse(),
-        bass: f.0.bass,
-        mid: f.0.mid,
-        high: f.0.high,
+        bass: f.bass,
+        mid: f.mid,
+        high: f.high,
         beat: signals.kick_beat,
         onset: signals.onset_accent,
         hat: signals.hat_accent,
-        brightness: f.0.brightness,
-        noisiness: f.0.noisiness,
+        brightness: f.brightness,
+        noisiness: f.noisiness,
         ..FrameInputs::default()
     });
     let now_s = look.clock_s.unwrap_or_else(|| time.elapsed_secs_f64());
     let policy = show_fx.map(|s| (s.0.flashes, s.0.breathing));
     let dt_s = time.delta_secs();
-    if let Some(budget) = flash_budget.as_deref().map(cf_render::FlashBudget::gate) {
+    if let Some(budget) = flash_budget.as_deref().map(cf_runtime::FlashBudget::gate) {
         flash.onset.link(budget, cf_show::limiter::FlashSource::Facade);
         flash.hat.link(budget, cf_show::limiter::FlashSource::Facade);
         flash.signs.link(budget);

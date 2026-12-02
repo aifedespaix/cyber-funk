@@ -29,7 +29,7 @@ Documents de référence :
    Voir skill `realtime-audio`.
 4. **Pas d'allocation par image en régime établi** dans les systèmes Bevy chauds (réutiliser les buffers, pools
    d'entités). Voir skill `render-performance`.
-5. **Les crates `cf-audio`, `cf-analysis`, `cf-control`, `cf-show` ne dépendent pas de Bevy.** Elles restent
+5. **Les crates `cf-audio`, `cf-analysis`, `cf-control`, `cf-show`, `cf-debuglog` ne dépendent pas de Bevy.** Elles restent
    testables seules et insensibles aux montées de Bevy.
 6. **Pas de `NoFrustumCulling`** sans commentaire qui explique pourquoi et quel `Aabb` aurait été impossible.
 7. **Tout flash, stroboscope ou forte variation de luminance passe par le limiteur photosensible** (`cf-show`,
@@ -57,7 +57,11 @@ cyber-funk/
 │   ├── cf-show/                Événement/Créneau/Cue/Look, chef du spectacle,      (sans Bevy)
 │   │                           portes, drop, fraîcheur, limiteur, sauvegarde
 │   ├── cf-debuglog/            journal de session JSONL, battement de cœur, watchdog   (sans Bevy)
-│   ├── cf-render/              plugin Bevy : couches, post-process, streaming, culling, qualité, palettes
+│   ├── cf-runtime/             plugin Bevy sans rendu : ordre de l'image (CfSet), chef du spectacle, séquence,
+│   │                           sauvegarde, enregistrement/rejeu, journal, santé, budget de flashs, audio et
+│   │                           signaux filtrés (FilteredSignals, contrat monde ↔ signaux WorldAudio), contrôles
+│   ├── cf-render/              plugin Bevy : couches, post-process et verrou final, streaming, culling, qualité,
+│   │                           palettes, préchauffe, titres
 │   ├── cf-cinema/              plugin Bevy : réalisateur, plans, transitions
 │   ├── cf-world-neon/          plugin Bevy : le monde de Sillage
 │   ├── cf-operator/            plugin Bevy + egui : fenêtre opérateur
@@ -72,11 +76,14 @@ Sens des dépendances (jamais l'inverse) :
 
 ```
 cf-audio ─▶ cf-analysis ─┐
-cf-control ──────────────┼─▶ cf-show ─▶ cf-render ─▶ cf-cinema ─▶ cf-world-neon ─▶ cyber-funk
-                         └──────────────────────────▶ cf-operator ───────────────────▶
+cf-control ──────────────┴─▶ cf-show ─▶ cf-runtime ─▶ cf-render ─▶ cf-cinema ─▶ cf-world-neon ─▶ cyber-funk
+cf-debuglog ───────────────────────────────▲                  └─────────────────▶ cf-operator ──────▶
 ```
 
-Le type `Action` est défini dans `cf-control` ; `cf-show` le consomme.
+Le type `Action` est défini dans `cf-control` ; `cf-show` le consomme. `cf-runtime` ne voit jamais le rendu : ce que le
+rendu lui renvoie (cadence des images, état du verrou final) passe par `cf_runtime::feedback`. Le monde lit l'audio
+par `WorldAudio` / `WorldEnergy` (énergie) et `FilteredSignals` (rythme, accents), jamais `AudioFeatures` (cliquet
+`cf-world-neon/tests/world_signals_contract.rs`).
 
 ---
 

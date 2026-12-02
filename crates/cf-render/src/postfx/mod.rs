@@ -59,19 +59,18 @@ pub use bloom::{
     BLOOM_PULSE, BLOOM_STRENGTH, BLOOM_THRESHOLD, DEFAULT_BLOOM_DIVISOR, bloom_intensity, bloom_mip, bloom_settings,
     bloom_strength, bloom_tail,
 };
-pub use ceiling::{
-    CeilingInbox, CeilingStamp, CeilingUniforms, FinalLock, MeasuredStatus, measured_data, summary_data,
-};
+pub use ceiling::{CeilingInbox, CeilingStamp, CeilingUniforms, FinalLock, measured_data, summary_data};
 pub use ceiling_node::{CEILING_PASS_LABEL, MEASURE_IN_PASS_LABEL, MEASURE_PASS_LABEL};
 pub use grade::GradeUniforms;
 pub use grain::GrainUniforms;
 pub use lens::Lens;
 pub use node::{GRADE_PASS_LABEL, GRAIN_PASS_LABEL};
 pub use persist_node::{PERSIST_PASS_LABEL, PersistUniforms};
-pub use show_fx::{FlashPalette, ShowFx, ShowFxInput};
+pub use show_fx::{FlashPalette, ShowFx};
 pub use slit_node::{SLIT_PASS_LABEL, SlitUniforms};
 
-use crate::CfSet;
+use cf_runtime::CfSet;
+use cf_runtime::feedback::LockFeedback;
 
 /// Réglages du post-process, écrits par la qualité adaptative (J4-06) ou l'opérateur.
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
@@ -113,10 +112,6 @@ pub struct LensWeather {
     /// Vitesse rapportée à la vitesse de croisière, 0 → 1 : les gouttes glissent plus vite.
     pub speed_ratio: f32,
 }
-
-/// L'extrait du spectacle de l'image pour les effets. Écrite par un seul système, le pont du spectacle.
-#[derive(Resource, Debug, Clone, Copy, PartialEq, Deref)]
-pub struct CurrentShowFx(pub ShowFxInput);
 
 /// État du post-process : effets du spectacle (et leur limiteur), gouttes. Écrit par le seul système du post-process.
 #[derive(Resource, Debug, Clone)]
@@ -226,7 +221,7 @@ impl Plugin for PostFxPlugin {
         node::build_render(app);
         persist_node::build_render(app);
         slit_node::build_render(app);
-        app.init_resource::<FinalLock>();
+        app.init_resource::<FinalLock>().init_resource::<LockFeedback>();
         let inbox = app.world().resource::<FinalLock>().inbox().clone();
         ceiling_node::build_render(app, inbox);
         app.init_resource::<PostFxSettings>()
@@ -239,7 +234,7 @@ impl Plugin for PostFxPlugin {
                     .chain()
                     .in_set(CfSet::Present)
                     // Le budget de flashs est servi en dernier avant le post-process (`FlashServe`).
-                    .after(crate::FlashServe),
+                    .after(cf_runtime::FlashServe),
             )
             .add_systems(
                 Update,
@@ -247,12 +242,12 @@ impl Plugin for PostFxPlugin {
                     .chain()
                     .in_set(CfSet::Present)
                     // Le verrou décide avant le service du budget : un plafond engagé retient les départs de l'image.
-                    .before(crate::FlashServe),
+                    .before(cf_runtime::FlashServe),
             )
             .add_systems(
                 Last,
                 // Après le verdict du rejeu rendu, qui demande la sortie dans la même image.
-                ceiling::final_lock_summary.after(crate::show::replay_drive::conclude),
+                ceiling::final_lock_summary.after(cf_runtime::show::replay_drive::conclude),
             );
     }
 }

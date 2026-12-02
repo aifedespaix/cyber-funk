@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
-use cf_render::{AudioFeatures, CorePlugin, CurrentShowFx, ShowFxInput};
+use cf_runtime::{AudioFeatures, CorePlugin, CurrentShowFx, ShowFxInput};
 use cf_world_neon::car::{ActiveCar, Car, CarChoiceRequest, CarPlugin, CarRig, CarVariant, ModelQuality};
 use cf_world_neon::rider::driver::{
     Driver, DriverRig, GRIP_SETBACK_M, Gearshift, LEVER_PIVOT, WHEEL_AXIS, WHEEL_CENTRE, knob_position, lever_rotation,

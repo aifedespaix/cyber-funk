@@ -6,8 +6,9 @@
 //! fixe, tampons réutilisés ; le tableau des créneaux ne change de taille qu'avec la feuille de conduite).
 
 use bevy::prelude::*;
-use cf_render::audio::AudioFeatures;
-use cf_render::{ActiveEvents, ActiveId, CurrentShow, EventCategory, ShowSheet};
+use cf_render::{ActiveEvents, ActiveId, EventCategory};
+use cf_runtime::audio::AudioFeatures;
+use cf_runtime::{CurrentShow, ShowSheet};
 
 /// Période d'échantillonnage de l'énergie, en secondes : 4 points par seconde suffisent à une courbe de 60 s.
 const ENERGY_PERIOD_S: f64 = 0.25;
@@ -108,7 +109,7 @@ pub(crate) fn build(app: &mut App) {
         .init_resource::<Airtime>()
         .add_systems(
             Update,
-            (tally_events, sample_energy, count_airtime).in_set(cf_render::CfSet::Present),
+            (tally_events, sample_energy, count_airtime).in_set(cf_runtime::CfSet::Present),
         );
 }
 

@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
-use cf_render::{CorePlugin, CurrentShow};
+use cf_runtime::{CorePlugin, CurrentShow};
 use cf_show::director::ShowDirector;
 use cf_show::drop::DropTitles;
 use cf_show::load::{LoadedShow, LookLibrary};

@@ -1,0 +1,36 @@
+[package]
+name = "cf-runtime"
+description = "Plugin Bevy : ordre de l'image, chef du spectacle, séquence, sauvegarde, enregistrement, journal, santé, budget de flashs, signaux filtrés"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# Pas de feature de rendu : le runtime tourne sous `MinimalPlugins` (tests, rejeu) comme dans l'application complète.
+bevy.workspace = true
+cf-analysis.workspace = true
+cf-audio.workspace = true
+cf-control.workspace = true
+cf-debuglog.workspace = true
+cf-show.workspace = true
+rand_pcg.workspace = true
+ron.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+crossbeam-channel.workspace = true
+insta.workspace = true
+proptest.workspace = true
+tempfile.workspace = true
+
+[features]
+# Entrée OSC (J3-05) : le pont des contrôles lit le serveur UDP de `cf-control` (voir docs/osc.md).
+osc = ["cf-control/osc"]

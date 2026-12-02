@@ -11,7 +11,7 @@ use bevy::reflect::TypePath;
 use bevy::render::render_resource::{AsBindGroup, RenderPipelineDescriptor, ShaderType, SpecializedMeshPipelineError};
 use bevy::shader::{Shader, ShaderRef};
 use cf_render::ScenePalette;
-use cf_render::palette::{LinearRgb, SceneColor};
+use cf_render::{palette::LinearRgb, palette::SceneColor};
 
 const VEHICLE_SHADER: Handle<Shader> = uuid_handle!("5c9a1e47-3b82-4d06-a7f1-8e2d6b04c391");
 const VEHICLE_SOURCE: &str = concat!(

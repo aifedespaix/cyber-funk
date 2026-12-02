@@ -3,8 +3,9 @@
 
 use bevy::math::Vec4;
 use bevy::prelude::*;
-use cf_render::audio::{BeatClock, FilteredSignals, Stage, VisualDensity};
-use cf_render::{CameraPose, CurrentShowFx, FloatingOrigin};
+use cf_render::{CameraPose, FloatingOrigin};
+use cf_runtime::CurrentShowFx;
+use cf_runtime::{audio::BeatClock, audio::FilteredSignals, audio::Stage, audio::VisualDensity};
 use cf_show::stage::FxFamily;
 
 use super::colossus::{BONES, ColossusDriver, DISTANCE_M, IDEA_COLOSSUS, SIDE, pose};
@@ -21,7 +22,7 @@ pub struct ColossusRig {
 type ColossusParams<'w> = (
     Option<Res<'w, ColossusRig>>,
     Option<ResMut<'w, Stage>>,
-    Option<Res<'w, cf_render::audio::RuptureOverride>>,
+    Option<Res<'w, cf_runtime::audio::RuptureOverride>>,
 );
 
 /// Familles d'effets du colosse (DA §4.2) : de la lumière, qui éclaire la brume.

@@ -6,9 +6,8 @@
 //! pas lisible (ressource absente, plan caméra que personne n'expose) s'écrit « inconnu » : une clé manquante ferait
 //! croire que l'information n'existe pas.
 
-use cf_render::{
-    ActiveEvents, DistrictState, EventCategory, EventOrigin, ShowSheet, SimClock, SimControl, WorldAutomation,
-};
+use cf_render::{ActiveEvents, DistrictState, EventCategory, EventOrigin, WorldAutomation};
+use cf_runtime::{ShowSheet, SimClock, SimControl};
 use cf_show::director::ShowState;
 
 use crate::OperatorMode;

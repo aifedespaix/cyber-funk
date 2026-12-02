@@ -1,7 +1,8 @@
 //! Les projecteurs dans une application Bevy sans rendu : points d'attache de la ville, pool d'entités, sécurité du pouls.
 
 use bevy::math::DVec3;
-use cf_render::{AbsolutePosition, CfSet, CurrentShowFx, ShowFxInput, StreamFocus};
+use cf_render::{AbsolutePosition, StreamFocus};
+use cf_runtime::{CfSet, CurrentShowFx, ShowFxInput};
 
 use super::*;
 use crate::NeonWorld;

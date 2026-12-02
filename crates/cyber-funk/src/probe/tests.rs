@@ -8,7 +8,7 @@ use std::time::Duration;
 use bevy::prelude::*;
 use cf_control::{Action, Level};
 use cf_probe_proto::{ProbeReply, ProbeRequest, decode_line, encode_line};
-use cf_render::{CfSet, ControlAction, ControlBridge, ControlsStatus};
+use cf_runtime::{CfSet, ControlAction, ControlBridge, ControlsStatus};
 
 use super::bridge::{ProbeInbox, ProbeStats};
 use super::{STATE_FILE, server, write_state_file};
@@ -145,9 +145,9 @@ fn une_requete_expiree_est_jetee_sans_effet() {
 fn avec_un_pont_de_controles_l_action_est_horodatee_et_routee_comme_le_clavier() {
     // Le vrai `ControlBridge` : construit par `ControlsPlugin` dans une application à part, puis prélevé.
     let mut donor = App::new();
-    donor.add_plugins(cf_render::ControlsPlugin::new(cf_render::ControlsConfig {
-        midi: cf_render::MidiChoice::Off, // aucun matériel dans un test
-        ..cf_render::ControlsConfig::default()
+    donor.add_plugins(cf_runtime::ControlsPlugin::new(cf_runtime::ControlsConfig {
+        midi: cf_runtime::MidiChoice::Off, // aucun matériel dans un test
+        ..cf_runtime::ControlsConfig::default()
     }));
     let bridge = donor.world_mut().remove_resource::<ControlBridge>().unwrap();
     let status = donor.world_mut().remove_resource::<ControlsStatus>().unwrap();

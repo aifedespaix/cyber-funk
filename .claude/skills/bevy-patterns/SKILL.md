@@ -12,7 +12,7 @@ son API à chaque version, et la mémoire des modèles a souvent une ou deux ver
 ## Organisation
 
 - Un crate Bevy = un ou plusieurs `Plugin`. Le binaire `cyber-funk` ne fait qu'assembler les plugins et lire la config.
-- Ordre de l'image en `SystemSet` explicites, déclarés dans `cf-render` et réutilisés partout :
+- Ordre de l'image en `SystemSet` explicites, déclarés dans `cf-runtime` (`CfSet`, `CorePlugin`) et réutilisés partout :
 
 ```
 Update:
@@ -26,6 +26,12 @@ Update:
   `.chain()` entre ensembles, parallélisme libre à l'intérieur.
 - La logique métier reste dans les crates sans Bevy ; le système Bevy appelle `logic.update(&inputs)` et applique le
   résultat aux composants. Un système fait une chose.
+- **Runtime ou rendu ?** `cf-runtime` porte ce qui tourne sous `MinimalPlugins` (ordre de l'image, horloge de
+  simulation, audio et `FilteredSignals`, contrôles, chef du spectacle, séquence `run`, sauvegarde, enregistrement et
+  rejeu, journal, santé, budget de flashs, `AppState`). `cf-render` porte ce qui touche la scène ou le GPU (couches,
+  post-process et verrou final, culling, streaming, qualité, palettes, préchauffe, titres). Le runtime ne dépend jamais
+  du rendu : un retour du rendu vers le runtime (cadence, état du verrou) est une ressource de `cf_runtime::feedback`
+  écrite par le rendu et lue en `Option` (absente en rejeu logique).
 
 ## Ressources et état
 

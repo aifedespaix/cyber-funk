@@ -3,7 +3,7 @@
 
 #![allow(clippy::expect_used, clippy::panic)]
 
-use cf_render::{Phase, RunOrder};
+use cf_runtime::{Phase, RunOrder};
 use cf_world_neon::run::{RunOutput, RunSequencer};
 
 const DT: f32 = 1.0 / 30.0;

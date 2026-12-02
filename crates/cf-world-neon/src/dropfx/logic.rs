@@ -196,7 +196,7 @@ impl DropFx {
         self.flash.permitted()
     }
 
-    /// Relie le limiteur au budget de flashs unique de l'écran (`cf_render::FlashBudget`).
+    /// Relie le limiteur au budget de flashs unique de l'écran (`cf_runtime::FlashBudget`).
     pub fn link_flashes(&mut self, gate: &std::sync::Arc<cf_show::limiter::FlashGate>) {
         self.flash.link(gate);
     }

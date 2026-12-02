@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context as _, bail};
-use cf_render::ShowPlugin;
-use cf_render::show::InputRecordPlugin;
+use cf_runtime::ShowPlugin;
+use cf_runtime::show::InputRecordPlugin;
 use cf_show::replay::{FILE_NAME, FORMAT_VERSION, Outcome, Recording, RecordingHeader, ReplayReport, fnv64};
 use cf_show::sim::format_time;
 use rand_pcg::Pcg32;

@@ -46,7 +46,8 @@ mod golden;
 
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{CfSet, ScenePalette, ThemeLibrary, WarmupAppExt, WorldSet};
+use cf_render::{ScenePalette, ThemeLibrary, WarmupAppExt, WorldSet};
+use cf_runtime::CfSet;
 
 pub use ads::{Ad, AdId, AdKind, CATALOGUE};
 pub use atlas::{BakedAtlas, CellKey};

@@ -32,9 +32,9 @@ use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use bevy::window::{PresentMode, WindowResolution};
 use cf_render::{
-    AbsolutePosition, AudioFeatures, CameraPose, CfSet, CorePlugin, CullingPlugin, CurrentShowFx, DiagnosticsPlugin,
-    LayersPlugin, ShowFxInput, StreamFocus, WarmupPlugin,
+    AbsolutePosition, CameraPose, CullingPlugin, DiagnosticsPlugin, LayersPlugin, StreamFocus, WarmupPlugin,
 };
+use cf_runtime::{AudioFeatures, CfSet, CorePlugin, CurrentShowFx, ShowFxInput};
 use cf_show::drop::DropFxPackage;
 use cf_world_neon::NeonWorldPlugin;
 
@@ -101,7 +101,7 @@ fn main() {
     }))
     .add_plugins((
         CorePlugin,
-        cf_render::audio::DemoRhythmPlugin,
+        cf_runtime::audio::DemoRhythmPlugin,
         WarmupPlugin,
         LayersPlugin::default(),
         CullingPlugin::default(),

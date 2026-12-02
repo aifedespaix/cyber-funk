@@ -1,6 +1,6 @@
 //! Le séquenceur : la machine à états pure qui transforme les ordres de l'opérateur en étapes continues.
 
-use cf_render::{Phase, RunOrder};
+use cf_runtime::{Phase, RunOrder};
 
 use super::handover::{ArrivalStages, DoubleStages, HandoverFrame, handover_stages};
 use super::timeline::{

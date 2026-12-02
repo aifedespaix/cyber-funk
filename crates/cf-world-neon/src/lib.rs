@@ -175,19 +175,19 @@ impl Plugin for NeonWorldPlugin {
         .add_systems(
             Update,
             apply_quality
-                .in_set(cf_render::CfSet::Simulate)
+                .in_set(cf_runtime::CfSet::Simulate)
                 .before(cf_render::WorldSet::Chunks),
         )
         .add_systems(
             Update,
             route::update_route_plan
-                .in_set(cf_render::CfSet::Simulate)
+                .in_set(cf_runtime::CfSet::Simulate)
                 .after(cf_render::WorldSet::Chunks),
         )
         .add_systems(
             Update,
             scenery::arches::update_arches
-                .in_set(cf_render::CfSet::Simulate)
+                .in_set(cf_runtime::CfSet::Simulate)
                 .after(route::update_route_plan)
                 .run_if(resource_exists::<scenery::arches::ArchPool>),
         )
@@ -195,7 +195,7 @@ impl Plugin for NeonWorldPlugin {
             Update,
             // Les pièces procédurales sous 2 px sortent (C5, LOD par taille projetée).
             scenery::city::lod::thin_city
-                .in_set(cf_render::CfSet::Simulate)
+                .in_set(cf_runtime::CfSet::Simulate)
                 .after(cf_render::WorldSet::Chunks)
                 .run_if(resource_exists::<scenery::SceneryAssets>)
                 .run_if(resource_exists::<cf_render::ChunkStream<NeonWorld>>),
@@ -203,7 +203,7 @@ impl Plugin for NeonWorldPlugin {
         .add_systems(
             Update,
             apply_graffiti_tuning
-                .in_set(cf_render::CfSet::Simulate)
+                .in_set(cf_runtime::CfSet::Simulate)
                 .before(cf_render::WorldSet::Chunks)
                 .run_if(resource_changed::<cf_render::GraffitiTuning>),
         )
@@ -218,19 +218,19 @@ impl Plugin for NeonWorldPlugin {
                 // lancé dans la même image pouvait être aussitôt nettoyé (test `replaying_…` instable, vu en C9).
                 sandbox::apply_clear.before(traffic::TrafficSet::Step),
             )
-                .in_set(cf_render::CfSet::Simulate)
+                .in_set(cf_runtime::CfSet::Simulate)
                 .run_if(resource_exists::<cf_render::DebugSandbox>),
         )
         .add_systems(
             Update,
             sandbox::apply_idle
-                .in_set(cf_render::CfSet::Simulate)
+                .in_set(cf_runtime::CfSet::Simulate)
                 .before(traffic::TrafficSet::Step),
         )
         .add_systems(
             Update,
             graffiti::projector::place_projectors
-                .in_set(cf_render::CfSet::Simulate)
+                .in_set(cf_runtime::CfSet::Simulate)
                 .after(cf_render::WorldSet::Chunks)
                 .run_if(resource_exists::<graffiti::projector::ProjectorPool>),
         );

@@ -45,7 +45,8 @@ pub mod types;
 
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{CfSet, WarmupAppExt, WorldSet};
+use cf_render::{WarmupAppExt, WorldSet};
+use cf_runtime::CfSet;
 
 pub use blast::{BLASTS, Blast, Blasts, DEBRIS};
 pub use field::{MeteorField, SHOWER_MAX, SHOWER_MIN};

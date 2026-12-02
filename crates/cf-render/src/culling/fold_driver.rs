@@ -10,7 +10,7 @@ use cf_show::density::DensityBand;
 use cf_show::stage::FxFamily;
 
 use super::fold::{FoldTuning, WorldFold};
-use crate::audio::{BeatClock, FilteredSignals, Stage, VisualDensity};
+use cf_runtime::{audio::BeatClock, audio::FilteredSignals, audio::Stage, audio::VisualDensity};
 
 /// Identifiant d'idée du pli.
 pub const IDEA_FOLD: &str = "rupture:fold";
@@ -133,8 +133,8 @@ pub fn drive_fold(
     time: Res<Time<Real>>,
     density: Option<Res<VisualDensity>>,
     signals: Option<Res<FilteredSignals>>,
-    show: Option<Res<crate::CurrentShowFx>>,
-    (mut stage, forced): (Option<ResMut<Stage>>, Option<Res<crate::audio::RuptureOverride>>),
+    show: Option<Res<cf_runtime::CurrentShowFx>>,
+    (mut stage, forced): (Option<ResMut<Stage>>, Option<Res<cf_runtime::audio::RuptureOverride>>),
     (mut driver, mut clock): (Local<FoldDriver>, Local<BeatClock>),
     mut fold: ResMut<WorldFold>,
 ) {

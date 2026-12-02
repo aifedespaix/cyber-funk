@@ -9,8 +9,8 @@ use std::time::Instant;
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
-use cf_render::AudioFeatures;
-use cf_render::audio::FilteredSignals;
+use cf_runtime::AudioFeatures;
+use cf_runtime::audio::FilteredSignals;
 use cf_world_neon::car::CarRig;
 use cf_world_neon::pilot::{BeatInput, PilotBrain, PilotSettings, PilotTick, PilotTraffic};
 use cf_world_neon::{CarAnimation, RoadLook};
@@ -82,7 +82,7 @@ pub(crate) fn fast_forward(
         return;
     }
     let signals = signals.as_deref().copied().unwrap_or_default();
-    let mut beat = BeatInput::from_signals(&signals, &features.0);
+    let mut beat = BeatInput::from_signals(&signals, &cf_runtime::WorldEnergy::from_features(&features.0));
     beat.kick = false;
     for _ in 0..STEPS_PER_FRAME {
         let out = brain.0.update(&PilotTick {

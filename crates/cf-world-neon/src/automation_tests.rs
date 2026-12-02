@@ -34,9 +34,12 @@ use bevy::window::WindowFocused;
 use cf_analysis::Section;
 use cf_control::{Action, TimedAction, TriggerId};
 use cf_render::{
-    AbsolutePosition, ActiveEvents, ActiveEventsPlugin, AudioFeatures, ControlAction, ControllerLibrary,
-    ControlsConfig, ControlsPlugin, CorePlugin, CullingPlugin, CurrentShow, DistrictState, EventCategory, EventOrigin,
-    MidiChoice, PalettePlugin, SheetSlot, ShowPlugin, ShowSheet, StreamFocus, WorldAutomation, WorldPlugin,
+    AbsolutePosition, ActiveEvents, ActiveEventsPlugin, CullingPlugin, DistrictState, EventCategory, EventOrigin,
+    PalettePlugin, StreamFocus, WorldAutomation, WorldPlugin,
+};
+use cf_runtime::{
+    AudioFeatures, ControlAction, ControllerLibrary, ControlsConfig, ControlsPlugin, CorePlugin, CurrentShow,
+    MidiChoice, SheetSlot, ShowPlugin, ShowSheet,
 };
 use cf_show::director::ShowDirector;
 use cf_show::drop::DropTitles;
@@ -273,7 +276,7 @@ fn refused_trigger_is_not_listed_as_active() {
     assert_eq!(app.world().resource::<TrafficDirector>().active_count(), 0);
     let pending = app
         .world()
-        .resource::<cf_render::ShowRuntime>()
+        .resource::<cf_runtime::ShowRuntime>()
         .director()
         .state()
         .orders
@@ -390,7 +393,7 @@ fn clearing_ends_every_running_event_at_once() {
     app.add_systems(
         Update,
         crate::sandbox::apply_clear
-            .in_set(cf_render::CfSet::Simulate)
+            .in_set(cf_runtime::CfSet::Simulate)
             .before(crate::traffic::TrafficSet::Step),
     );
     for i in 0..5 {
@@ -415,7 +418,9 @@ fn requests_made_during_a_pause_are_armed_then_all_start_on_resume() {
     for i in 0..5 {
         frame(&mut app, i);
     }
-    app.world_mut().resource_mut::<cf_render::SimControl>().set_paused(true);
+    app.world_mut()
+        .resource_mut::<cf_runtime::SimControl>()
+        .set_paused(true);
     trigger(&mut app, "chase");
     trigger(&mut app, "storm");
     for i in 5..5 + frames(1.0) {
@@ -432,7 +437,7 @@ fn requests_made_during_a_pause_are_armed_then_all_start_on_resume() {
     );
 
     app.world_mut()
-        .resource_mut::<cf_render::SimControl>()
+        .resource_mut::<cf_runtime::SimControl>()
         .set_paused(false);
     until(&mut app, 5 + frames(1.0), 6.0, |app| listed(app).len() == 2).expect("les deux ne partent pas à la reprise");
     let lines = journal(&app);
@@ -541,7 +546,7 @@ fn replaying_the_recorded_requests_restarts_the_same_events() {
     app.add_systems(
         Update,
         crate::sandbox::apply_clear
-            .in_set(cf_render::CfSet::Simulate)
+            .in_set(cf_runtime::CfSet::Simulate)
             .before(crate::traffic::TrafficSet::Step),
     );
     for i in 0..5 {
@@ -553,7 +558,7 @@ fn replaying_the_recorded_requests_restarts_the_same_events() {
     assert_eq!(requests.len(), 1);
 
     // Ce que fait le geste « Rejouer » : nettoyer, remettre la timeline à zéro, lancer le rejeu.
-    let now = app.world().resource::<cf_render::SimClock>().sim_s();
+    let now = app.world().resource::<cf_runtime::SimClock>().sim_s();
     app.world_mut()
         .resource_mut::<cf_render::DebugSandbox>()
         .request_clear();

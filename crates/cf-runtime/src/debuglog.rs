@@ -26,7 +26,7 @@ use serde_json::{Value, json};
 use crate::CfSet;
 use crate::audio::AudioStatus;
 use crate::controls::ControlAction;
-use crate::diagnostics::DiagnosticsSnapshot;
+use crate::feedback::{FrameFeedback, PassCost};
 use crate::show::{CurrentShow, ShowEventMessage, ShowSheet};
 use crate::sim::{SimClock, SimControl, update_clock};
 
@@ -184,18 +184,13 @@ struct PulseState {
 }
 
 /// Coût des passes du verrou final (mesure de l'entrée, plafonnement, mesure de la sortie), CPU et GPU en ms, pour le battement de cœur.
-fn final_lock_timing(snapshot: &DiagnosticsSnapshot) -> Value {
-    let pass = |label: &str| {
-        snapshot
-            .passes
-            .iter()
-            .find(|p| p.name.rsplit('/').next() == Some(label))
-            .map(|p| json!({ "cpu_ms": p.cpu_ms, "gpu_ms": p.gpu_ms }))
-    };
+fn final_lock_timing(frames: &FrameFeedback) -> Value {
+    let pass = |cost: Option<PassCost>| cost.map(|p| json!({ "cpu_ms": p.cpu_ms, "gpu_ms": p.gpu_ms }));
+    let passes = &frames.lock_passes;
     json!({
-        "ceiling": pass(crate::postfx::CEILING_PASS_LABEL),
-        "measure_in": pass(crate::postfx::MEASURE_IN_PASS_LABEL),
-        "measure": pass(crate::postfx::MEASURE_PASS_LABEL),
+        "ceiling": pass(passes.ceiling),
+        "measure_in": pass(passes.measure_in),
+        "measure": pass(passes.measure),
     })
 }
 
@@ -209,7 +204,7 @@ fn pulse(
     show: Option<Res<CurrentShow>>,
     sheet: Option<Res<ShowSheet>>,
     audio: Option<Res<AudioStatus>>,
-    snapshot: Option<Res<DiagnosticsSnapshot>>,
+    snapshot: Option<Res<FrameFeedback>>,
     mut state: Local<PulseState>,
 ) {
     let rec = &log.0;

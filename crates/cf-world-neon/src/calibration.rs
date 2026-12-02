@@ -1,10 +1,10 @@
 //! Calibration du contenu sous le verrou final (développement) : cache un élément du monde pour mesurer sa part dans
-//! les flashs mesurés, par élimination (`CF_MUTE=facades,beams,signs`, voir `cf_render::audio::CalibrationMute`). Sans
+//! les flashs mesurés, par élimination (`CF_MUTE=facades,beams,signs`, voir `cf_runtime::audio::CalibrationMute`). Sans
 //! interrupteur, le système ne touche rien.
 
 use bevy::camera::visibility::VisibilitySystems;
 use bevy::prelude::*;
-use cf_render::audio::CalibrationMute;
+use cf_runtime::audio::CalibrationMute;
 
 use crate::beams::BeamPart;
 use crate::facade::FacadeMaterial;

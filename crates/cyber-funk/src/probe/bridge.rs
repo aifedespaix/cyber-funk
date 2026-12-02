@@ -9,8 +9,8 @@ use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use cf_control::{Action, Level, TimedAction};
 use cf_probe_proto::{ProbeReply, ProbeRequest};
-use cf_render::audio::{AudioCommand, AudioStatus};
-use cf_render::{ControlAction, ControlBridge, ControlsStatus, submit_action};
+use cf_runtime::{ControlAction, ControlBridge, ControlsStatus, submit_action};
+use cf_runtime::{audio::AudioCommand, audio::AudioStatus};
 
 use super::capture::{CaptureDir, StepState, begin_step, request_capture};
 use super::demo_track::select_track;

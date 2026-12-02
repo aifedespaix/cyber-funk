@@ -13,6 +13,7 @@
 //! - draw calls : Bevy 0.20 n'expose aucun compteur ; on publie le nombre de maillages distincts visibles, borne
 //!   basse du nombre de lots.
 
+mod feedback;
 mod frame_times;
 mod session;
 mod snapshot;
@@ -26,7 +27,9 @@ pub use frame_times::FrameWindow;
 pub use session::{CSV_HEADER, ExportError, MeasurementSession, SessionRow};
 pub use snapshot::{DiagnosticsSnapshot, FRAME_WINDOW, PassTiming, RenderScale};
 
-use crate::CfSet;
+use cf_runtime::CfSet;
+use cf_runtime::feedback::FrameFeedback;
+use feedback::publish_frame_feedback;
 use snapshot::{FrameTimes, collect_snapshot, record_session};
 
 /// Branche la surcouche de diagnostic : instantané des mesures et session de mesure.
@@ -58,9 +61,12 @@ impl Plugin for DiagnosticsPlugin {
             .init_resource::<RenderScale>()
             .init_resource::<FrameTimes>()
             .init_resource::<MeasurementSession>()
+            .init_resource::<FrameFeedback>()
             .add_systems(
                 Update,
-                (collect_snapshot, record_session).chain().in_set(CfSet::Present),
+                (collect_snapshot, (record_session, publish_frame_feedback))
+                    .chain()
+                    .in_set(CfSet::Present),
             );
     }
 }

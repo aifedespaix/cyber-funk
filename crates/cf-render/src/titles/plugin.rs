@@ -8,11 +8,11 @@ use bevy::window::PrimaryWindow;
 use cf_show::director::ShowEvent;
 
 use super::card::{Timing, TitleCard, TitleKind, font_sizes, look_at};
-use crate::audio::AudioFeatures;
 use crate::layers::OverlayLayer;
-use crate::palette::{SceneColor, ScenePalette};
-use crate::schedule::CfSet;
-use crate::show::{CurrentShow, ShowEventMessage};
+use crate::{palette::SceneColor, palette::ScenePalette};
+use cf_runtime::CfSet;
+use cf_runtime::audio::AudioFeatures;
+use cf_runtime::{show::CurrentShow, show::ShowEventMessage};
 
 /// Noms des niveaux 0 à 5 (`show.levels` de Sillage, en français).
 const LEVEL_NAMES: [&str; 6] = ["Avant-scène", "Contact", "La ville", "Envol", "Démesure", "Cosmos"];

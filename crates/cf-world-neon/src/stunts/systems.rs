@@ -5,8 +5,9 @@
 use bevy::color::LinearRgba;
 use bevy::math::DVec3;
 use bevy::prelude::*;
-use cf_render::audio::RhythmInputs;
-use cf_render::{AbsolutePosition, CurrentShow, ScenePalette, ShowRuntime};
+use cf_render::{AbsolutePosition, ScenePalette};
+use cf_runtime::audio::RhythmInputs;
+use cf_runtime::{CurrentShow, ShowRuntime};
 use cf_show::director::Order;
 
 use super::director::{StuntDirector, StuntFrame, StuntView};
@@ -125,7 +126,7 @@ pub(crate) fn drive_stunts(
     let Ok(mut position) = cars.single_mut() else { return };
 
     let signals = rhythm.signals();
-    let features = rhythm.features.as_deref().map(|f| f.0);
+    let features = rhythm.features.energy();
     let planned = runtime
         .as_deref()
         .and_then(|r| r.director().drop_plan())

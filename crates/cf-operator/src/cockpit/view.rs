@@ -3,7 +3,7 @@
 //! Trop étroite pour trois colonnes ([`NARROW_WIDTH`]), la colonne des DJ devient un bandeau au-dessus du reste.
 
 use bevy_egui::egui;
-use cf_render::audio::{AudioCommand, AudioSource, AudioStatus};
+use cf_runtime::{audio::AudioCommand, audio::AudioSource, audio::AudioStatus};
 
 use super::audio_column::{self, AudioHeaderOut};
 use super::center::{self, LiveStats};

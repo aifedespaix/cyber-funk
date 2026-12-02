@@ -7,7 +7,8 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
-use cf_render::{AbsolutePosition, CorePlugin, PalettePlugin, SheetSlot, ShowSheet, StreamFocus, WorldPlugin};
+use cf_render::{AbsolutePosition, PalettePlugin, StreamFocus, WorldPlugin};
+use cf_runtime::{CorePlugin, SheetSlot, ShowSheet};
 use cf_world_neon::NeonWorld;
 use cf_world_neon::djsign::{DjSignGlyphs, DjSignPlugin};
 use cf_world_neon::gantry::{GantryMarker, GantryPlugin, GantryState, pose};

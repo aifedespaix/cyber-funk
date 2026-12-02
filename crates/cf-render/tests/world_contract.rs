@@ -6,11 +6,12 @@ use bevy::ecs::world::World as EcsWorld;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 use cf_render::streaming::StreamedPiece;
-use cf_render::world::{SubjectContext, SubjectSink};
 use cf_render::{
-    AbsolutePosition, BoxWorld, ChunkInfo, ChunkPlan, ChunkStream, CorePlugin, CurrentGates, PieceRegistry, Replan,
-    StreamFocus, StreamLayout, StreamStats, SubjectKind, Subjects, World, WorldError, WorldPlugin,
+    AbsolutePosition, BoxWorld, ChunkInfo, ChunkPlan, ChunkStream, CurrentGates, PieceRegistry, Replan, StreamFocus,
+    StreamLayout, StreamStats, SubjectKind, Subjects, World, WorldError, WorldPlugin,
 };
+use cf_render::{world::SubjectContext, world::SubjectSink};
+use cf_runtime::CorePlugin;
 use cf_show::model::{CutGrid, FxGates, ShowGates};
 
 /// Rang de la famille « voiture » dans la ville de boîtes (déclarée après « box » et « landmark »).

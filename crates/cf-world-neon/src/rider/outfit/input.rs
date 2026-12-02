@@ -1,10 +1,10 @@
 //! Ce que les tenues lisent de l'analyse et du spectacle, à un seul endroit (comme `hyper/input.rs`) : le rythme passe
-//! par `FilteredSignals` (contrat rythmique, `docs/rythme.md`), `AudioFeatures` ne donne que les niveaux et le tempo.
+//! par `FilteredSignals` (contrat rythmique, `docs/rythme.md`), `WorldEnergy` ne donne que les niveaux et le tempo.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::{Res, Time};
-use cf_render::audio::FilteredSignals;
-use cf_render::{AudioFeatures, CurrentShowFx};
+use cf_runtime::audio::FilteredSignals;
+use cf_runtime::{CurrentShowFx, WorldAudio, WorldEnergy};
 
 use super::signals::OutfitInput;
 
@@ -12,10 +12,10 @@ use super::signals::OutfitInput;
 pub(crate) fn read_input<'a>(
     time: &Time,
     signals: Option<&'a FilteredSignals>,
-    features: Option<&AudioFeatures>,
+    features: Option<WorldEnergy>,
     show: Option<&CurrentShowFx>,
 ) -> OutfitInput<'a> {
-    let f = features.map(|f| f.0);
+    let f = features;
     OutfitInput {
         dt_s: time.delta_secs(),
         now: time.elapsed_secs_f64(),
@@ -39,7 +39,7 @@ pub(crate) fn read_input<'a>(
 #[derive(SystemParam)]
 pub struct Sources<'w> {
     signals: Option<Res<'w, FilteredSignals>>,
-    features: Option<Res<'w, AudioFeatures>>,
+    features: WorldAudio<'w>,
     show: Option<Res<'w, CurrentShowFx>>,
 }
 
@@ -50,7 +50,7 @@ impl Sources<'_> {
         read_input(
             time,
             self.signals.as_deref(),
-            self.features.as_deref(),
+            self.features.energy(),
             self.show.as_deref(),
         )
     }

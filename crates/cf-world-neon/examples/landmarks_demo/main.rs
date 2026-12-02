@@ -28,10 +28,8 @@ use std::time::Duration;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use bevy::window::{PresentMode, WindowResolution};
-use cf_render::{
-    AudioFeatures, CfSet, CorePlugin, CullingPlugin, CurrentShowFx, DiagnosticsPlugin, LayersPlugin, ShowFxInput,
-    WarmupPlugin,
-};
+use cf_render::{CullingPlugin, DiagnosticsPlugin, LayersPlugin, WarmupPlugin};
+use cf_runtime::{AudioFeatures, CfSet, CorePlugin, CurrentShowFx, ShowFxInput};
 use cf_world_neon::{ChasePlugin, NeonWorldPlugin, RunnerConfig};
 
 /// Taille de la fenêtre (et des captures).
@@ -68,7 +66,7 @@ fn main() {
     }))
     .add_plugins((
         CorePlugin,
-        cf_render::audio::DemoRhythmPlugin,
+        cf_runtime::audio::DemoRhythmPlugin,
         WarmupPlugin,
         LayersPlugin::default(),
         CullingPlugin::default(),

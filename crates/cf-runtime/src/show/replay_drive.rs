@@ -201,7 +201,7 @@ fn pace_replay(drive: Res<ReplayDrive>, strategy: Option<ResMut<TimeUpdateStrate
 }
 
 /// Fin de l'enregistrement : verdict au journal et à la console, puis sortie (code 1 sur un écart).
-pub(crate) fn conclude(mut drive: ResMut<ReplayDrive>, log: Option<Res<DebugLog>>, mut exits: MessageWriter<AppExit>) {
+pub fn conclude(mut drive: ResMut<ReplayDrive>, log: Option<Res<DebugLog>>, mut exits: MessageWriter<AppExit>) {
     if !drive.finished || drive.reported {
         return;
     }

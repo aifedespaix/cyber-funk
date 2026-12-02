@@ -1,6 +1,6 @@
 [package]
 name = "cf-render"
-description = "Plugin Bevy : ordre de l'image, couches, post-process, streaming, culling, qualité, palettes"
+description = "Plugin Bevy : couches, post-process, streaming, culling, qualité, palettes"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,6 +17,7 @@ cf-analysis.workspace = true
 cf-audio.workspace = true
 cf-control.workspace = true
 cf-debuglog.workspace = true
+cf-runtime.workspace = true
 cf-show.workspace = true
 rand_pcg.workspace = true
 ron.workspace = true
@@ -35,8 +36,6 @@ tempfile.workspace = true
 # Exemples fenêtrés (`box_city`, `layers_demo`, `culling_city`, `postfx_demo`, `quality_demo`), pour juger à l'œil : hors CI, ils lient
 # un binaire Bevy complet.
 demo = []
-# Entrée OSC (J3-05) : le pont des contrôles lit le serveur UDP de `cf-control` (voir docs/osc.md).
-osc = ["cf-control/osc"]
 
 [[example]]
 name = "box_city"

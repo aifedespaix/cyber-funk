@@ -22,7 +22,7 @@ Tout effet de luminance plein écran (flash, strobe, vague, blackout qui se rall
 quelle que soit la demande (look, macro, opérateur).
 
 **Un seul budget pour tout l'écran.** Chaque effet garde son `FlashLimiter` (enveloppe, plafond, pentes), mais le relie
-au budget unique (`FlashLimiter::link(gate, FlashSource::…)`, guichet `cf_render::FlashBudget::gate()`, idempotent, à
+au budget unique (`FlashLimiter::link(gate, FlashSource::…)`, guichet `cf_runtime::FlashBudget::gate()`, idempotent, à
 appeler dans le système de l'effet à chaque image). Un départ exige le jeton de l'écran : au plus un par image, 3 par
 seconde glissante, écart ≥ 0,25 s, rien en FlashKill/respiration. Priorités par réservation : drop > look/macro/coupe
 caméra > monde ; refusé, l'effet joue **sans flash** (pas de file d'attente). Le budget est servi en `CfSet::Present`
@@ -62,7 +62,7 @@ descente (cause dominante des flashs mesurés à l'étape 6 : état et mesures d
 `docs/PANNES.md`, limites connues).
 
 - **Une lumière qui bat sur le kick lit `FilteredSignals::kick_glow()`**, l'accent lumineux borné
-  (`cf-render/src/audio/routing/glow.rs`) : sommet `GLOW_PEAK` = 0,35 (≈ 0,25 atteint à 128 BPM), montée en
+  (`cf-runtime/src/audio/routing/glow.rs`) : sommet `GLOW_PEAK` = 0,35 (≈ 0,25 atteint à 128 BPM), montée en
   `GLOW_RISE_S` = 0,08 s au moins, descente exponentielle `GLOW_RELEASE_S` = 0,16 s. Les shaders gardent leurs gains
   `1 + a·pouls` ; c'est le pouls qui est doux. Route, ciel (dôme, anneau, aurores, planètes, étoiles), façades
   (antennes, vague des fenêtres), brume, pouls des enseignes, bloom : tous sur l'accent.
@@ -70,10 +70,15 @@ descente (cause dominante des flashs mesurés à l'étape 6 : état et mesures d
   danse du pilote), aux **seuils** (pas de changement de LOD pendant un kick) et aux **déclencheurs** d'effets reliés au
   budget de flashs. Liste fermée, raison par ligne : `cf-render/tests/glow_allowlist.txt` (cliquet `glow_contract.rs` :
   un fichier qui lit l'impulsion brute sans y figurer fait échouer les tests).
+- **Le monde ne lit jamais `AudioFeatures`** : l'énergie (bandes, volume, intensité, section, tempo, timbre, temps
+  audio) passe par `WorldAudio` / `WorldEnergy`, le rythme et les accents par `FilteredSignals` (contrat documenté dans
+  `cf-runtime/src/audio/world.rs`). Cliquet : `cf-world-neon/tests/world_signals_contract.rs` (liste
+  `world_signals_allowlist.txt`, vide, ne fait que rétrécir). Un champ d'analyse de plus pour le monde s'ajoute à
+  `WorldEnergy`, documenté.
 - **Un flash franc** (enseigne, faisceau, repère, trafic, flash du show) passe par un effet relié au budget
   (`FlashLimiter::link`) : compté, espacé, refusé au besoin.
 - **Budget d'amplitude d'un nouveau contenu** : à sommet d'accent (0,35), la variation de la luminance moyenne de toute
-  zone de 2,1 % de l'écran reste sous 10 % (viser 5 %). Le test `cf-render/tests/glow_grid.rs` le tient pour un contenu
+  zone de 2,1 % de l'écran reste sous 10 % (viser 5 %). Le test `cf-runtime/tests/glow_grid.rs` le tient pour un contenu
   qui varierait de 25 % sous l'impulsion brute sur tout l'écran.
 - **Mesurer** (répétition sous Xvfb, l'audio avance au pas de l'image : sortie cadencée) : `luma.csv` du dossier de
   `--rehearse` + `python3 tools/flashcal/analyze.py <dossier>/luma.csv` (variation par kick et par case, médiane et 90e
@@ -94,7 +99,7 @@ descente (cause dominante des flashs mesurés à l'étape 6 : état et mesures d
 
 - État courant (créneau, cue, temps écoulé, macros, graine RNG, DJ armé) écrit toutes les 5 s d'un show armé dans
   `<données>/cyber-funk/reprise.ron`, **écriture atomique** (fichier temporaire + `rename`). Branché dans
-  `cf-render/src/show/autosave.rs` : capture pure sur le fil d'image, I/O **uniquement** sur le fil `cf-autosave`
+  `cf-runtime/src/show/autosave.rs` : capture pure sur le fil d'image, I/O **uniquement** sur le fil `cf-autosave` (`save_writer.rs`)
   (canal borné, `try_send` : un disque lent saute une sauvegarde, jamais une image). Effacée à l'arrêt du show
   (`Stopping`) et à la fermeture propre (`AppExit::Success`) ; gardée sur une sortie en erreur.
 - Au démarrage (`cyber-funk/src/resume.rs`), si une sauvegarde du même événement a moins de 15 min (fenêtre de
@@ -104,7 +109,7 @@ descente (cause dominante des flashs mesurés à l'étape 6 : état et mesures d
 
 ## Rejeu déterministe et voyant de santé
 
-- **Enregistrement des entrées** (`cf_show::replay`, branché dans `cf-render/src/show/{frame,record}.rs`) : à chaque image
+- **Enregistrement des entrées** (`cf_show::replay`, branché dans `cf-runtime/src/show/{frame,record}.rs`) : à chaque image
   où le chef tourne, `run_show` écrit dt, horloge, heure locale (ms), audio **compacté** (`ShowAudio` : les 7 champs que
   lit le chef, intensité sur 16 bits — le chef reçoit cette valeur quantifiée, même sans enregistreur), actions, gestes
   du monde depuis l'image précédente (`ShowDirector::tape` : ordres et déclencheurs pris, ralentis, marques de
@@ -121,7 +126,8 @@ descente (cause dominante des flashs mesurés à l'étape 6 : état et mesures d
   (l'application complète pilotée par l'enregistrement, chef **scellé** : le monde voit les mêmes ordres, ses gestes ne
   changent rien). Premier écart : image, instant, groupe de champs et valeur du rejeu. Hors comparaison : rendu, GPU,
   audio réel, monde, heure murale.
-- **Voyant de santé** (`cf_render::health` : logique pure `logic.rs`, golden testé) : images/s et p99, audio, MIDI,
+- **Voyant de santé** (`cf_runtime::health` : logique pure `logic.rs` + `inputs.rs`, golden testé ; images/s et verrou lus par
+  `cf_runtime::feedback`, que le rendu écrit) : images/s et p99, audio, MIDI,
   watchdog, sauvegarde continue, verrou final, enregistrement → vert/orange/rouge, rouge immédiat, sinon 2 s de tenue ;
   journal `health` à chaque changement. Une nouvelle source de panne s'y ajoute (entrée + règle + golden).
 

@@ -15,7 +15,7 @@ use std::path::PathBuf;
 
 use bevy::prelude::*;
 use cf_control::{Action, Switch, TimedAction};
-use cf_render::{AppState, AudioStatus, CfSet, ControlAction, CurrentShow};
+use cf_runtime::{AppState, AudioStatus, CfSet, ControlAction, CurrentShow};
 use sysinfo::{Pid, ProcessesToUpdate, System};
 
 /// Seuil d'une image jugée trop longue (critère de la fiche J9-01) : la saccade visible, partagée avec le voyant.

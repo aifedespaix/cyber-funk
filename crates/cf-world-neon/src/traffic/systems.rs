@@ -6,11 +6,11 @@ use bevy::color::LinearRgba;
 use bevy::ecs::system::SystemParam;
 use bevy::math::{DVec3, Vec4};
 use bevy::prelude::*;
-use cf_render::audio::{FilteredSignals, KICK_PULSE_TAU_S, RhythmInputs};
 use cf_render::{
-    AbsolutePosition, ChunkStream, CurrentShow, CurrentShowFx, FloatingOrigin, QualityLevers, SceneColor, ScenePalette,
-    ShowRuntime, SimulationLod, StreamFocus,
+    AbsolutePosition, ChunkStream, FloatingOrigin, QualityLevers, SceneColor, ScenePalette, SimulationLod, StreamFocus,
 };
+use cf_runtime::{CurrentShow, CurrentShowFx, ShowRuntime};
+use cf_runtime::{audio::FilteredSignals, audio::KICK_PULSE_TAU_S, audio::RhythmInputs};
 use cf_show::director::Order;
 use cf_show::limiter::MAX_FLASH_PEAK;
 
@@ -139,7 +139,7 @@ pub(crate) struct SignAccess<'w> {
 pub(crate) fn take_triggers(
     runtime: Option<ResMut<ShowRuntime>>,
     automation: Automation,
-    idle: Option<Res<cf_render::SceneIdle>>,
+    idle: Option<Res<cf_runtime::SceneIdle>>,
     mut director: ResMut<TrafficDirector>,
 ) {
     let idle = idle.is_some_and(|i| i.0);
@@ -234,13 +234,13 @@ pub(crate) fn drive_traffic(
     state.last_z = Some(car.z);
 
     let signals = rhythm.signals();
-    let features = rhythm.features.as_deref();
-    let beat = features.map_or(TrafficBeat::SILENT, |f| TrafficBeat::from_signals(&signals, &f.0));
+    let features = rhythm.features.energy();
+    let beat = features.map_or(TrafficBeat::SILENT, |f| TrafficBeat::from_signals(&signals, &f));
     let drive = match (features, show.as_deref()) {
         (Some(f), s) => TrafficDrive {
             drop: s.is_some_and(|s| s.0.drop_now),
-            intensity: f.0.intensity,
-            section: f.0.section,
+            intensity: f.intensity,
+            section: f.section,
         },
         (None, _) => TrafficDrive::START,
     };
@@ -380,7 +380,7 @@ pub(crate) fn update_flash(
     show: Option<Res<CurrentShowFx>>,
     mut flash: ResMut<TrafficFlash>,
     mut director: ResMut<TrafficDirector>,
-    budget: Option<Res<cf_render::FlashBudget>>,
+    budget: Option<Res<cf_runtime::FlashBudget>>,
 ) {
     if let Some(budget) = budget.as_deref() {
         flash.link(budget.gate());

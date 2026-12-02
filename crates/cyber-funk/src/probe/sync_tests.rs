@@ -12,9 +12,10 @@ use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use cf_audio::playlist::Track;
 use cf_probe_proto::{ProbeReply, ProbeRequest, SyncTrace};
-use cf_render::audio::{AudioCommand, AudioStatus, FilteredSignals};
 use cf_render::postfx::GradeUniforms;
-use cf_render::{Compositor, CorePlugin, FloatingOrigin, LayersPlugin, PostFxPlugin};
+use cf_render::{Compositor, FloatingOrigin, LayersPlugin, PostFxPlugin};
+use cf_runtime::CorePlugin;
+use cf_runtime::{audio::AudioCommand, audio::AudioStatus, audio::FilteredSignals};
 
 use super::bridge::ProbeInbox;
 use super::server::Pending;
@@ -26,7 +27,7 @@ fn app_with_channel() -> (App, Sender<Pending>) {
     let (tx, rx) = mpsc::channel();
     let mut app = App::new();
     app.add_plugins(MinimalPlugins)
-        .add_message::<cf_render::ControlAction>()
+        .add_message::<cf_runtime::ControlAction>()
         .insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
         .insert_resource(ProbeInbox::new(rx));
     super::install_systems(&mut app);
@@ -42,7 +43,7 @@ fn app_with_postfx() -> (App, Sender<Pending>) {
         .init_asset::<Mesh>()
         .init_asset::<StandardMaterial>()
         .init_resource::<FloatingOrigin>()
-        .add_message::<cf_render::ControlAction>()
+        .add_message::<cf_runtime::ControlAction>()
         .insert_resource(TimeUpdateStrategy::ManualDuration(FRAME))
         .insert_resource(ProbeInbox::new(rx))
         .add_plugins((
@@ -259,7 +260,7 @@ fn collect_audio(mut reader: MessageReader<AudioCommand>, mut seen: ResMut<Heard
 fn app_with_playlist() -> (App, Sender<Pending>) {
     let (mut app, tx) = app_with_channel();
     app.init_resource::<Heard>()
-        .add_systems(Update, collect_audio.after(cf_render::CfSet::Input));
+        .add_systems(Update, collect_audio.after(cf_runtime::CfSet::Input));
     app.insert_resource(AudioStatus {
         tracks: tracks(&[
             ("Snabisch", "Night Prowler"),

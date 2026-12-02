@@ -7,8 +7,9 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
-use cf_render::show::{SheetSlot, ShowSheet};
-use cf_render::{ActiveTitle, CorePlugin, ShowEventMessage, TitleKind, TitlesPlugin};
+use cf_render::{ActiveTitle, TitleKind, TitlesPlugin};
+use cf_runtime::{CorePlugin, ShowEventMessage};
+use cf_runtime::{show::SheetSlot, show::ShowSheet};
 use cf_show::director::ShowEvent;
 
 const FRAME: Duration = Duration::from_millis(50);
@@ -112,7 +113,7 @@ fn un_nouveau_carton_remplace_l_ancien() {
 fn le_niveau_qui_monte_pose_un_carton_mais_pas_le_niveau_zero() {
     use std::path::Path;
 
-    use cf_render::CurrentShow;
+    use cf_runtime::CurrentShow;
     use cf_show::director::ShowDirector;
     use cf_show::drop::DropTitles;
     use cf_show::load::{LoadedShow, LookLibrary};

@@ -46,7 +46,8 @@ mod textures;
 
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{BackgroundLayer, CfSet, WarmupAppExt, WorldSet};
+use cf_render::{BackgroundLayer, WarmupAppExt, WorldSet};
+use cf_runtime::CfSet;
 
 pub use material::{
     AuroraMaterial, AuroraParams, DomeMaterial, DomeParams, PlanetMaterial, PlanetParams, RingMaterial, RingParams,

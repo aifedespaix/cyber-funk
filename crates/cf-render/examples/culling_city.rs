@@ -44,9 +44,10 @@ use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use bevy::window::{PresentMode, WindowResolution};
 use cf_render::streaming::StreamedPiece;
 use cf_render::{
-    AbsolutePosition, BoxWorld, CameraPose, CfSet, CorePlugin, CullingPlugin, CullingSettings, DiagnosticsPlugin,
-    DiagnosticsSnapshot, Layer, LayerOpacity, LayersPlugin, MeasurementSession, StreamFocus, WorldLayer, WorldPlugin,
+    AbsolutePosition, BoxWorld, CameraPose, CullingPlugin, CullingSettings, DiagnosticsPlugin, DiagnosticsSnapshot,
+    Layer, LayerOpacity, LayersPlugin, MeasurementSession, StreamFocus, WorldLayer, WorldPlugin,
 };
+use cf_runtime::{CfSet, CorePlugin};
 
 const SPEED_MPS: f64 = 40.0;
 const DT_S: f64 = 1.0 / 60.0;

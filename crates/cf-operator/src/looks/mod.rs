@@ -19,7 +19,7 @@ mod vocab;
 
 use bevy::prelude::*;
 use bevy_egui::egui;
-use cf_render::{RunPhase, RunSequenced, ShowReload, ShowRuntime, show_retouchable};
+use cf_runtime::{RunPhase, RunSequenced, ShowReload, ShowRuntime, show_retouchable};
 
 use crate::mode::OperatorMode;
 use crate::prepare::{PrepConfig, Status};
@@ -245,7 +245,7 @@ fn summary_of_issues(ui: &mut egui::Ui, editor: &LookEditor) {
 
 #[cfg(test)]
 mod tests {
-    use cf_render::Phase;
+    use cf_runtime::Phase;
 
     use super::*;
 

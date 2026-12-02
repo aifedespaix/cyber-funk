@@ -17,9 +17,10 @@ use bevy::time::TimeUpdateStrategy;
 use bevy::window::WindowFocused;
 use cf_analysis::Section;
 use cf_control::{Action, Switch, TimedAction};
-use cf_render::{
+use cf_render::{PostFxPlugin, PostFxState};
+use cf_runtime::{
     AudioFeatures, ControlAction, ControllerLibrary, ControlsConfig, ControlsPlugin, CorePlugin, CurrentShowFx,
-    MidiChoice, PostFxPlugin, PostFxState, ShowPlugin,
+    MidiChoice, ShowPlugin,
 };
 use cf_show::limiter::{MAX_FLASH_PEAK, MAX_FLASHES_PER_SECOND, MAX_SWEEP_PEAK, MIN_FADE};
 use cf_show::load::{LoadedShow, LookLibrary};
@@ -39,7 +40,7 @@ fn app() -> App {
     let show = LoadedShow::load(&assets().join("shows/demo.ron"), &looks).expect("show de démonstration");
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, CorePlugin))
-        .add_plugins(cf_render::audio::DemoRhythmPlugin)
+        .add_plugins(cf_runtime::audio::DemoRhythmPlugin)
         .init_resource::<ButtonInput<KeyCode>>()
         .add_message::<KeyboardInput>()
         .add_message::<WindowFocused>()

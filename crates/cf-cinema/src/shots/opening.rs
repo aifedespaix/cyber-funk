@@ -15,7 +15,8 @@
 //! automatique : le monde l'impose avec `ShotOrder::Hold("opening")` et le relâche quand le show commence.
 
 use bevy::math::{DVec3, Vec3};
-use cf_render::{CameraPose, Staging};
+use cf_render::CameraPose;
+use cf_runtime::Staging;
 
 use super::waiting;
 use crate::pose::aim;
@@ -284,7 +285,7 @@ impl Shot for OpeningShot {
 mod tests {
     use super::*;
     use crate::world::{CinemaWorld, NoObstacles};
-    use cf_render::StagingView;
+    use cf_runtime::StagingView;
 
     const DT: f32 = 1.0 / 60.0;
 

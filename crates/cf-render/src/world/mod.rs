@@ -29,7 +29,7 @@ use bevy::ecs::world::World as EcsWorld;
 use bevy::prelude::*;
 use cf_show::model::ShowGates;
 
-use crate::streaming::{ChunkInfo, ChunkPlan, PieceRegistry, StreamLayout};
+use crate::{streaming::ChunkInfo, streaming::ChunkPlan, streaming::PieceRegistry, streaming::StreamLayout};
 
 pub use boxes::BoxWorld;
 pub use plugin::{WorldCorePlugin, WorldPlugin};

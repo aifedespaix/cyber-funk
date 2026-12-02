@@ -4,7 +4,7 @@
 
 use bevy_egui::egui::{self, RichText};
 use cf_render::DiagnosticsSnapshot;
-use cf_render::audio::AudioFeatures;
+use cf_runtime::audio::AudioFeatures;
 
 /// Budget d'une image à 60 i/s, en ms : au-delà, le p99 est signalé.
 const FRAME_BUDGET_MS: f32 = 1000.0 / 60.0;
@@ -23,7 +23,7 @@ pub(crate) struct TileData<'a> {
     /// Flashs permis par le limiteur (`None` : post-process absent).
     pub flashes_permitted: Option<bool>,
     /// Ce que le verrou final mesure de l'image (`None` : post-process absent).
-    pub measured: Option<cf_render::postfx::MeasuredStatus>,
+    pub measured: Option<cf_runtime::MeasuredStatus>,
 }
 
 /// Les cinq tuiles, en colonnes égales.

@@ -67,7 +67,8 @@ use std::path::PathBuf;
 use bevy::pbr::PbrPlugin;
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{CfSet, CullingSet, ScenePalette, ThemeLibrary, WarmupAppExt, WorldEventAppExt, WorldSet};
+use cf_render::{CullingSet, ScenePalette, ThemeLibrary, WarmupAppExt, WorldEventAppExt, WorldSet};
+use cf_runtime::CfSet;
 
 pub use director::TrafficDirector;
 pub use event::{EventCtx, EventFactory, EventRegistry, Focus, PovView, SignLender, TrafficAppExt, TrafficEvent};

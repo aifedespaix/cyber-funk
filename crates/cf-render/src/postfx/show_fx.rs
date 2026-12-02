@@ -4,8 +4,7 @@
 //! bullet-time. **Tout flash ou variation de luminance passe par le [`FlashLimiter`] de `cf-show`** : les niveaux de
 //! flash et de vague publiés ici sont ceux du limiteur, jamais une demande brute. Aucune allocation par image.
 
-use cf_show::director::ShowState;
-use cf_show::drop::{DropFxPackage, DropPlan};
+use cf_runtime::show::ShowFxInput;
 use std::sync::Arc;
 
 use cf_show::limiter::{
@@ -27,46 +26,6 @@ const MAX_DT: f32 = 0.25;
 const GLITCH_MAX: f32 = 0.015;
 /// Niveau de qualité adaptative au-delà duquel le flou radial du bullet-time est coupé.
 const BLUR_MAX_QUALITY: u8 = 1;
-
-/// Ce que les effets lisent du spectacle à chaque image : un extrait du `ShowState` (et du drop préparé), copiable,
-/// pour que la logique se teste sans chef du spectacle.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct ShowFxInput {
-    /// Flashs permis (`FlashKill` les coupe).
-    pub flashes: bool,
-    /// Mode respiration : aucun flash, séparation RVB presque nulle.
-    pub breathing: bool,
-    /// Escalade lissée, 0 → 1.
-    pub heat: f32,
-    /// Facteur de temps du monde (1 normal) : en dessous de 0,6, rendu de bullet-time.
-    pub time_scale: f32,
-    /// Monte à chaque entrée de cue (`levelSeq` de Sillage) : déclenche la vague de lumière.
-    pub cue_seq: u32,
-    /// `gates.fx.rgb_split` du look : dosage de la séparation RVB du kick, 0 → 1.
-    pub fx_rgb_split: f32,
-    /// `gates.fx.flash` du look : dosage des flashs de kick, 0 → 1.
-    pub fx_flash: f32,
-    /// Effets du drop qui frappe **dans cette image** (`dropNow ? drop.fx`), sinon `None`.
-    pub drop: Option<DropFxPackage>,
-}
-
-impl ShowFxInput {
-    /// Extrait de l'état du spectacle de l'image ; `drop` est le drop préparé (`ShowDirector::drop_plan`).
-    #[must_use]
-    pub fn from_show(state: &ShowState, drop: Option<&DropPlan>) -> Self {
-        let gates = state.gates();
-        Self {
-            flashes: state.flashes,
-            breathing: state.breathing,
-            heat: state.heat,
-            time_scale: state.time_scale,
-            cue_seq: state.cue_seq,
-            fx_rgb_split: gates.fx.rgb_split,
-            fx_flash: gates.fx.flash,
-            drop: if state.drop_now { drop.map(|plan| plan.fx) } else { None },
-        }
-    }
-}
 
 /// Les couleurs de flash et de vague, tirées de la palette du thème (`ice`, `azure`, `mint`, `violet`). Toutes passent
 /// par [`SafeColor`] : aucun rouge saturé plein écran possible.

@@ -2494,6 +2494,7 @@ dependencies = [
  "cf-analysis",
  "cf-control",
  "cf-render",
+ "cf-runtime",
  "cf-show",
  "rand_core 0.10.1",
  "rand_pcg",
@@ -2537,6 +2538,7 @@ dependencies = [
  "cf-control",
  "cf-debuglog",
  "cf-render",
+ "cf-runtime",
  "cf-show",
  "cf-world-neon",
  "image",
@@ -2575,6 +2577,29 @@ dependencies = [
 
 [[package]]
 name = "cf-render"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "cf-analysis",
+ "cf-audio",
+ "cf-control",
+ "cf-debuglog",
+ "cf-runtime",
+ "cf-show",
+ "crossbeam-channel",
+ "insta",
+ "proptest",
+ "rand_pcg",
+ "ron",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "cf-runtime"
 version = "0.1.0"
 dependencies = [
  "bevy",
@@ -2625,6 +2650,7 @@ dependencies = [
  "cf-cinema",
  "cf-control",
  "cf-render",
+ "cf-runtime",
  "cf-show",
  "cosmic-text",
  "insta",
@@ -3221,6 +3247,7 @@ dependencies = [
  "cf-operator",
  "cf-probe-proto",
  "cf-render",
+ "cf-runtime",
  "cf-show",
  "cf-world-neon",
  "clap",

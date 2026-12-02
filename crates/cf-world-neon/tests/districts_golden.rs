@@ -8,7 +8,8 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
-use cf_render::{AudioFeatures, CorePlugin, DistrictState};
+use cf_render::DistrictState;
+use cf_runtime::{AudioFeatures, CorePlugin};
 use cf_show::district::{DistrictId, DistrictKind};
 use cf_world_neon::scenery::layout::{Row, SPACING_M};
 use cf_world_neon::{ChasePlugin, Clearing, NeonWorld, NeonWorldPlugin, RunnerConfig, SceneryConfig};

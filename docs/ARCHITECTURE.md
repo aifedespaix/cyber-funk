@@ -187,7 +187,12 @@ cyber-funk/
 │   ├── cf-control/               MIDI (midir), clock, Link, OSC, clavier abstrait, Actions, learn  │ testables seuls,
 │   ├── cf-show/                  modèle Événement/DJ/Cue/Look, chef du spectacle, portes, drop,    │ insensibles aux
 │   │                             fraîcheur, limiteur de flashs, sauvegarde (serde + RON)          ─┘ montées de Bevy
-│   ├── cf-render/                plugin Bevy : couches, post-process, qualité, diagnostics
+│   ├── cf-debuglog/              journal de session JSONL, battement de cœur, watchdog (sans Bevy)
+│   ├── cf-runtime/               plugin Bevy sans rendu : ordre de l'image, audio et signaux filtrés, contrôles,
+│   │                             chef du spectacle, séquence, sauvegarde, enregistrement, journal, santé,
+│   │                             budget de flashs (tourne sous MinimalPlugins : tests, rejeu)
+│   ├── cf-render/                plugin Bevy : couches, post-process et verrou final, culling, streaming,
+│   │                             qualité, palettes, préchauffe, titres, diagnostics
 │   ├── cf-cinema/                plugin Bevy : réalisateur, catalogue de plans, transitions
 │   ├── cf-world-neon/            plugin Bevy : le monde de Sillage (ville, route, ciel, voiture, trafic…)
 │   ├── cf-operator/              fenêtre opérateur (bevy_egui) : live + préparation
@@ -201,6 +206,21 @@ cyber-funk/
 ```
 
 Le type `Action` vit dans `cf-control` ; `cf-show` le consomme.
+
+**Runtime et rendu (étape 8 « prêt pour le live »).** `cf-runtime` dépend de `cf-show`, `cf-render` dépend de
+`cf-runtime`, jamais l'inverse. Deux contrats traversent la frontière :
+
+- *spectacle → rendu* : `CurrentShowFx` (extrait du `ShowState` pour les effets), `FlashBudget` (guichet unique des
+  flashs), `CfSet` (ordre de l'image), `AppState` (le rendu le fait passer à `Ready` après la préchauffe) ;
+- *rendu → runtime* : `cf_runtime::feedback` — `FrameFeedback` (images/s, p99, coût GPU, coût des passes du verrou ;
+  écrit par les diagnostics) et `LockFeedback` (état du verrou final ; écrit par le post-process). Le voyant de santé
+  et le battement de cœur ne lisent que ces ressources, en `Option` : absentes en rejeu logique.
+
+**Contrat monde ↔ signaux.** Le monde ne lit jamais `AudioFeatures`. L'énergie (bandes, volume, intensité, section,
+tempo, timbre, temps audio : brut, une fois par image) passe par le paramètre de système `WorldAudio` et la valeur
+`WorldEnergy` ; le rythme et les accents (phase, onde de kick, confiance de la grille, `kick_glow` pour la lumière,
+`kick_pulse` pour le mouvement, les seuils et les déclencheurs) par `FilteredSignals`. Table détaillée dans
+`cf-runtime/src/audio/world.rs` ; cliquet `cf-world-neon/tests/world_signals_contract.rs`.
 
 Le monde « Neon City » est **un plugin parmi d'autres** qui implémente un trait `World` (ce qu'il peut filmer,
 comment il réagit aux portes). Un deuxième univers pourra s'ajouter sans toucher au reste.
@@ -361,7 +381,7 @@ l'intensité ») au lieu de repartir de zéro.
 
 `Démarrer` / `Arrêter` (fenêtre opérateur) pilotent une vraie séquence du monde, pas seulement un libellé.
 
-- **Contrat** (`cf-render::run`) : `RunOrder::{Start, Stop}` (message de l'opérateur) et `RunPhase` (`Waiting | Starting |
+- **Contrat** (`cf-runtime::run`) : `RunOrder::{Start, Stop}` (message de l'opérateur) et `RunPhase` (`Waiting | Starting |
   Running | Stopping` + avancement), écrite par le monde seul. Sans séquenceur la phase reste `Running` : exemples, outils
   et tests ne changent pas. `RunSequenced` indique à l'opérateur qu'un monde pilote la séquence.
 - **Séquenceur** (`cf-world-neon::run`) : machine pure `RunSequencer` + frise `timeline.rs` (toutes les durées : 30 s
@@ -390,14 +410,14 @@ l'intensité ») au lieu de repartir de zéro.
 
 L'ouverture dure 30 s (voiture qui entre dans l'image, passage sous le portique du nom du DJ, quartier qui se lève : §2.8) ; un changement de DJ dure 40 à 52 s selon la variante tirée. Spécification de la refonte : `docs/superpowers/specs/2026-11-09-synchronisation-passation-design.md`. Spécification : `docs/superpowers/specs/2026-11-08-changement-dj-intro-portique-design.md`.
 
-- **Contrat** (`cf-render::run`) : `RunOrder::Handover { slot: Option<usize> }` (`None` = DJ suivant), `Phase::Handover`, `RunHandover` (DJ visé, publié par le monde), `StartSlot` (DJ par lequel repart `Démarrer`, consommé par le reset du show).
+- **Contrat** (`cf-runtime::run`) : `RunOrder::Handover { slot: Option<usize> }` (`None` = DJ suivant), `Phase::Handover`, `RunHandover` (DJ visé, publié par le monde), `StartSlot` (DJ par lequel repart `Démarrer`, consommé par le reset du show).
 - **Séquenceur** (`cf-world-neon::run`) : `handover_stages` (frise de la passation, pilotée par une `HandoverVariant` tirée à chaque passation : `variant.rs`) ; la passation n'est acceptée que depuis `Running`, avec au moins deux DJs et une cible différente de l'actuel.
 - **Deux voitures** (`car::double`) : la voiture réelle (pilotée, `StreamFocus`) devient la nouvelle ; l'ancienne est un double visuel sans pilote, qui garde les couleurs de l'ancien DJ (`PaletteOverride`). La frise mène la réelle (`Pilot::warp`) jusqu'au dépassement, puis la rend au pilote. Le double est créé une fois au chargement et reste dessiné à une échelle invisible (règle 8).
 - **Portique** (`gantry`) : portail métallique avec le nom du DJ en néon géant (machine à lettres de `djsign`), posé 160 m devant la voiture ; enterré et invisible hors séquence.
 - **Palettes** (`cf-show::model::palettes`) : dix palettes assorties attribuées automatiquement aux DJs sans thème (jamais la même deux fois de suite) ; l'opérateur peut en choisir une à la main.
 - **Opérateur** : un clic sur un DJ pendant le show lance la passation vers lui ; à l'arrêt il désigne le DJ de départ ; ignoré pendant une séquence. Le bouton « DJ suivant » est grisé au dernier DJ.
 - **Présence de la voiture** (`car::sync`) : plus de calque « squelette », de lignes de balayage ni de glitch. `CarControls.presence` 0 → 1 déroule : la voiture grandit depuis un point (échelle uniforme : vue de loin, elle approche), la carrosserie sort du noir en fondu, puis néons et phares montent. L'extinction est le film à l'envers. La mise en scène fait toujours changer la présence hors champ ou au loin (derrière la caméra à l'ouverture, au point de fuite à la clôture, loin derrière à la passation). Le double de l'ancienne voiture s'en va de la même façon.
-- **Décor au repos** (`cf_render::SceneIdle`) : tant que le quartier n'est pas là (attente, fin de l'arrêt, début du démarrage, passation une fois le quartier replié), plus de brouillard, de panneaux publicitaires, de projecteurs ni d'événements.
+- **Décor au repos** (`cf_runtime::SceneIdle`) : tant que le quartier n'est pas là (attente, fin de l'arrêt, début du démarrage, passation une fois le quartier replié), plus de brouillard, de panneaux publicitaires, de projecteurs ni d'événements.
 - **Lumières des tours** : les fenêtres s'allument avec leur tour (shader des façades), plus de front global.
 - **Passation** : la voiture ralentit, les tours buguent plus longtemps puis s'enfoncent ; elle roule seule ; la caméra (`handover`, 5 styles tirés) passe devant et voit arriver la nouvelle voiture de 110 à 170 m derrière ; elle se range au centre, l'ancienne se déporte sur son côté ; côte à côte avec des variations de vitesse organiques ; l'ancienne décroche et s'éteint ; le portique annonce le nouveau DJ, filmé par le plan d'ouverture (portique puis grue sur le quartier qui revient).
 - Garde-fous : aucun flash (le glitch est géométrique, règle 7) ; les bases des tours restent à `-BASE_DEPTH_M` pendant le repli ; endurance : `cf-world-neon/tests/handover_soak.rs`.

@@ -36,7 +36,7 @@ pub use window::OperatorWindow;
 use bevy::prelude::*;
 use bevy_egui::input::EguiWantsInput;
 use bevy_egui::{EguiGlobalSettings, EguiPlugin, EguiPrimaryContextPass};
-use cf_render::{CfSet, TextInputFocus};
+use cf_runtime::{CfSet, TextInputFocus};
 
 /// Plugin de la fenêtre opérateur : fenêtre, contexte egui, panneau principal et dialogue de sortie.
 ///
@@ -53,8 +53,8 @@ impl Plugin for OperatorPlugin {
             .resource_mut::<EguiGlobalSettings>()
             .auto_create_primary_context = false;
         // Le panneau audio écrit des commandes ; le plugin audio enregistre le même message (idempotent).
-        app.add_message::<cf_render::audio::AudioCommand>();
-        // Quand un champ texte d'egui a le focus, le clavier n'est plus une commande (voir `cf_render::controls`).
+        app.add_message::<cf_runtime::audio::AudioCommand>();
+        // Quand un champ texte d'egui a le focus, le clavier n'est plus une commande (voir `cf_runtime::controls`).
         app.init_resource::<TextInputFocus>()
             .add_systems(Update, sync_text_focus.before(CfSet::Input));
         // Où chercher les looks et quel événement ouvrir en Préparation (le binaire peut l'avoir posé avant).
@@ -72,8 +72,8 @@ impl Plugin for OperatorPlugin {
         app.init_resource::<cf_render::ScreenList>()
             .add_message::<cf_render::ScreenOrder>();
         // Les ordres de l'interface arrivent au spectacle par ces messages (idempotent avec le plugin des contrôles).
-        app.add_message::<cf_render::ControlAction>()
-            .add_message::<cf_render::RunOrder>()
+        app.add_message::<cf_runtime::ControlAction>()
+            .add_message::<cf_runtime::RunOrder>()
             .init_resource::<OperatorMode>()
             .init_resource::<ShowRunState>()
             .init_resource::<orders::LiveOrders>()
@@ -86,8 +86,8 @@ impl Plugin for OperatorPlugin {
         preview::build(app);
         freecam::build(app);
         // La proposition de reprise écrit ces messages même sans sauvegarde continue (mesures, pas de dossier de données).
-        app.add_message::<cf_render::ResumeRequest>()
-            .add_message::<cf_render::ResumeDecline>();
+        app.add_message::<cf_runtime::ResumeRequest>()
+            .add_message::<cf_runtime::ResumeDecline>();
         app.add_systems(Startup, window::spawn_operator_window).add_systems(
             EguiPrimaryContextPass,
             (

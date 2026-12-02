@@ -9,8 +9,11 @@ use bevy::prelude::*;
 use cf_show::model::ShowGates;
 
 use super::{Replan, Subject, SubjectContext, SubjectKind, SubjectSink, World, WorldError};
-use crate::culling::{FOG_FULL_M, until_fog};
-use crate::streaming::{ArchetypeId, ChunkInfo, ChunkPlan, PieceRegistry, StreamLayout, splitmix64};
+use crate::{culling::FOG_FULL_M, culling::until_fog};
+use crate::{
+    streaming::ArchetypeId, streaming::ChunkInfo, streaming::ChunkPlan, streaming::PieceRegistry,
+    streaming::StreamLayout, streaming::splitmix64,
+};
 
 /// Longueur d'un tronçon : l'écart entre deux rangées d'immeubles (`SPACING` de `scenery.ts`), en m.
 const CHUNK_LENGTH_M: f32 = 26.0;

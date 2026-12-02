@@ -275,7 +275,7 @@ pub(crate) fn update_outfits(
     mut ribbons: RibbonQuery,
     mut paints: ResMut<Assets<RiderPaintMaterial>>,
     mut cloths: ResMut<Assets<ClothMaterial>>,
-    flash_budget: Option<Res<cf_render::FlashBudget>>,
+    flash_budget: Option<Res<cf_runtime::FlashBudget>>,
 ) {
     let input = sources.read(&time);
     if let Some(flash) = flash_budget.as_deref() {

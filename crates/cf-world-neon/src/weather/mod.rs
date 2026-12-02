@@ -41,7 +41,8 @@ pub mod systems;
 
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{CfSet, WarmupAppExt, WorldSet};
+use cf_render::{WarmupAppExt, WorldSet};
+use cf_runtime::CfSet;
 
 pub use haze::{Haze, HazeMaterial};
 pub use logic::{RainPlan, Weather, show_rain_plan};

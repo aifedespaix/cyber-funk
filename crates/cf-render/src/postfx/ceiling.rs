@@ -26,13 +26,15 @@ use bevy::render::RenderApp;
 use bevy::render::extract_component::ExtractComponent;
 use bevy::render::render_resource::ShaderType;
 use cf_debuglog::Level;
+use cf_runtime::feedback::{LockFeedback, MeasuredStatus};
 use cf_show::limiter::ceiling::RED_SLEW_RATIO;
 use cf_show::limiter::{CeilingPolicy, DuckEvent, FlashCeiling, FlashTally, LumaFrame, MeasuredReport, TallySummary};
 use serde_json::json;
 
-use super::CurrentShowFx;
-use crate::debuglog::DebugLog;
-use crate::{Compositor, FlashBudget};
+use crate::Compositor;
+use cf_runtime::CurrentShowFx;
+use cf_runtime::DebugLog;
+use cf_runtime::FlashBudget;
 
 /// Période (s) du bilan `flash.summary` : une ligne par minute, cumulée depuis le lancement (une répétition coupée net
 /// garde son dernier bilan).
@@ -126,23 +128,6 @@ pub struct CeilingStamp {
     pub t: f64,
 }
 
-/// Ce que l'opérateur voit du verrou final (voyant « image mesurée »).
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct MeasuredStatus {
-    /// Des mesures arrivent (faux sans carte graphique, ou avant la première lecture).
-    pub measuring: bool,
-    /// Flashs mesurés sur la dernière seconde glissante.
-    pub flashes: u8,
-    /// Part de l'écran qui a flashé (0..1).
-    pub share: f32,
-    /// Niveau du plafond, 0 (libre) → 1.
-    pub level: f32,
-    /// Mesure en retard (plafond engagé par prudence).
-    pub blind: bool,
-    /// Retard de la dernière mesure, en images.
-    pub lag_frames: u64,
-}
-
 /// Le verrou final : logique, boîte aux lettres et état pour l'opérateur. Écrit par le seul système du verrou.
 #[derive(Resource, Debug)]
 pub struct FinalLock {
@@ -221,6 +206,7 @@ pub(super) fn update_final_lock(
     budget: Option<ResMut<FlashBudget>>,
     log: Option<Res<DebugLog>>,
     mut compositors: Query<(&mut CeilingUniforms, &mut CeilingStamp), With<Compositor>>,
+    feedback: Option<ResMut<LockFeedback>>,
 ) {
     let Some(time) = time else { return };
     let now = time.elapsed_secs_f64();
@@ -268,6 +254,12 @@ pub(super) fn update_final_lock(
         blind: out.blind,
         lag_frames: out.lag_frames,
     };
+    // Le runtime (voyant de santé) lit l'état du verrou par ce retour, sans dépendre du rendu.
+    if let Some(mut feedback) = feedback
+        && feedback.0 != lock.status
+    {
+        feedback.0 = lock.status;
+    }
     lock.tally.frame(now, f64::from(time.delta_secs()), out.level > 0.0);
     if let Some(report) = out.report {
         lock.last_report = Some(report);

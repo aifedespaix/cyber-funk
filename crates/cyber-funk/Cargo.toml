@@ -16,7 +16,7 @@ dev = ["bevy/dynamic_linking", "bevy/file_watcher"]
 # Sonde de test : canal de contrôle local (TCP, 127.0.0.1) pour le serveur MCP. Rien n'écoute sans `--probe`.
 probe = ["dep:cf-probe-proto"]
 # Entrée OSC (`--osc <adresse:port>`, voir docs/osc.md).
-osc = ["cf-render/osc", "cf-control/osc"]
+osc = ["cf-runtime/osc", "cf-control/osc"]
 # Ableton Link (`--link`). Désactivée par défaut : la bibliothèque est en GPL-2.0-or-later (voir docs/ableton-link.md).
 link = ["cf-control/link"]
 
@@ -31,6 +31,7 @@ cf-operator.workspace = true
 cf-probe-proto = { workspace = true, optional = true }
 serde_json.workspace = true
 cf-render.workspace = true
+cf-runtime.workspace = true
 cf-show.workspace = true
 rand_pcg.workspace = true
 cf-world-neon.workspace = true

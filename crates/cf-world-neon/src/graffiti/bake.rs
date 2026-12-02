@@ -17,7 +17,8 @@ use bevy::render::render_resource::{
 };
 use bevy::tasks::{AsyncComputeTaskPool, Task, TaskPool, futures_lite::future};
 use cf_render::warmup::StepId;
-use cf_render::{CfSet, ChunkStream, LoadTracker, WorldSet};
+use cf_render::{ChunkStream, LoadTracker, WorldSet};
+use cf_runtime::CfSet;
 
 use super::atlas::{AtlasCells, BakedGraffiti, CellRect, HoloCell, LayerFormat, Layers, bake_assets};
 use crate::NeonWorld;

@@ -38,7 +38,8 @@ pub mod trigger;
 
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{CfSet, EventCategory, WarmupAppExt, WorldEvent, WorldEventAppExt, WorldSet};
+use cf_render::{EventCategory, WarmupAppExt, WorldEvent, WorldEventAppExt, WorldSet};
+use cf_runtime::CfSet;
 
 pub use events::{EventTuning, HyperEvents, HyperFx, HyperInput};
 pub use layout::{TUBE_RADIUS_M, Zone, zone_at};

@@ -20,7 +20,8 @@ use std::time::Duration;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use bevy::window::{PresentMode, WindowResolution};
-use cf_render::{AudioFeatures, CfSet, CorePlugin, CullingPlugin, LayersPlugin, PostFxPlugin};
+use cf_render::{CullingPlugin, LayersPlugin, PostFxPlugin};
+use cf_runtime::{AudioFeatures, CfSet, CorePlugin};
 use cf_world_neon::car::{CarPlugin, ModelQuality};
 use cf_world_neon::pilot::{PilotGates, PilotSet, ShowInput};
 use cf_world_neon::{ChaseCameraPlugin, NeonWorldPlugin, PilotPlugin, PilotSettings};
@@ -91,7 +92,7 @@ fn main() {
     }))
     .add_plugins((
         CorePlugin,
-        cf_render::audio::DemoRhythmPlugin,
+        cf_runtime::audio::DemoRhythmPlugin,
         LayersPlugin::default(),
         CullingPlugin::default(),
         PostFxPlugin,

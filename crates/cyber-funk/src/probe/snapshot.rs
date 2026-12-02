@@ -7,8 +7,9 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use cf_cinema::CinemaDirector;
 use cf_probe_proto::StateSnapshot;
-use cf_render::audio::FilteredSignals;
-use cf_render::{CurrentShow, DiagnosticsSnapshot, RunPhase, ShowSheet};
+use cf_render::DiagnosticsSnapshot;
+use cf_runtime::audio::FilteredSignals;
+use cf_runtime::{CurrentShow, RunPhase, ShowSheet};
 
 /// Les ressources lues pour bâtir l'instantané (toutes en lecture seule).
 #[derive(SystemParam)]

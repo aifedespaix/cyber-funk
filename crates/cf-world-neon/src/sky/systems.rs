@@ -2,8 +2,9 @@
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
-use cf_render::audio::FilteredSignals;
-use cf_render::{CurrentShowFx, ScenePalette};
+use cf_render::ScenePalette;
+use cf_runtime::CurrentShowFx;
+use cf_runtime::audio::FilteredSignals;
 
 use super::material::{
     AuroraMaterial, DomeMaterial, PlanetMaterial, PlanetParams, RingMaterial, SkyParams, StarsMaterial, StreakMaterial,

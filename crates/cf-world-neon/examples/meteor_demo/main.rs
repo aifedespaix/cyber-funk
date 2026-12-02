@@ -29,10 +29,8 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use bevy::window::{PresentMode, WindowResolution};
-use cf_render::{
-    AbsolutePosition, AudioFeatures, CameraPose, CfSet, CorePlugin, CullingPlugin, CurrentShowFx, LayersPlugin,
-    ShowFxInput, StreamFocus,
-};
+use cf_render::{AbsolutePosition, CameraPose, CullingPlugin, LayersPlugin, StreamFocus};
+use cf_runtime::{AudioFeatures, CfSet, CorePlugin, CurrentShowFx, ShowFxInput};
 use cf_world_neon::{Meteors, NeonWorldPlugin};
 
 /// Taille de la fenêtre (et des captures).

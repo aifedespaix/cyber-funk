@@ -26,7 +26,8 @@ use bevy::window::PrimaryWindow;
 
 use super::compositor::{LayerQuad, OverlayCompositor, spawn_compositors};
 use super::{Layer, LayerOpacity, LayerWarmup};
-use crate::{CameraPose, CfSet, FloatingOrigin, RenderScale};
+use crate::{CameraPose, FloatingOrigin, RenderScale};
+use cf_runtime::CfSet;
 
 /// Format des textures de couche : HDR (le bloom garde les valeurs au-delà de 1) avec un canal alpha de couverture.
 const LAYER_FORMAT: TextureFormat = TextureFormat::Rgba16Float;

@@ -42,7 +42,8 @@ pub use levers::{QualityLevers, levers_for};
 pub use logic::{MAX_LEVEL, PIXEL_SCALE, Quality};
 pub use systems::{BLOOM_FADE_S, QualityChanged, QualityIdle, QualityMode};
 
-use crate::{CfSet, PostFxSettings, RenderScale};
+use crate::{PostFxSettings, RenderScale};
+use cf_runtime::CfSet;
 
 /// Branche la qualité adaptative : la logique, les leviers, et le système qui les applique.
 ///

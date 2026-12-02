@@ -21,6 +21,17 @@ pub fn default_assets_dir() -> PathBuf {
     locate(exe.as_deref(), dev_root.as_deref())
 }
 
+/// Le dossier des ressources tel que le lit l'`AssetPlugin` de Bevy (polices des titres, textures) : absolu, pour que
+/// Bevy ne le résolve pas contre son propre dossier de base (celui de l'exécutable, `target/debug/` en développement,
+/// où `assets/` n'existe pas). Un chemin qui ne se résout pas reste tel quel.
+#[must_use]
+pub fn bevy_asset_root(assets_dir: &Path) -> String {
+    std::path::absolute(assets_dir)
+        .unwrap_or_else(|_| assets_dir.to_path_buf())
+        .to_string_lossy()
+        .into_owned()
+}
+
 /// Dossier des musiques de démo quand `--music-dir` n'est pas donné.
 #[must_use]
 pub fn default_music_dir() -> PathBuf {
@@ -47,6 +58,13 @@ mod tests {
     use std::fs;
 
     use super::*;
+
+    #[test]
+    fn la_racine_de_bevy_est_absolue() {
+        let root = bevy_asset_root(Path::new("assets"));
+        assert!(Path::new(&root).is_absolute(), "{root}");
+        assert!(root.ends_with("assets"), "{root}");
+    }
 
     #[test]
     fn l_exe_trouve_ses_assets_a_cote_de_lui() {

@@ -18,7 +18,10 @@
 //! Distance : celle de la caméra à la tranche de la rangée le long de la route, sans l'écart latéral (minorée : une
 //! pièce n'est jamais cachée plus tôt qu'elle ne devrait).
 
-use cf_render::culling::projected::{HYSTERESIS, KICK_HOLD, THIN_OUT_PX, projected_px};
+use cf_render::{
+    culling::projected::HYSTERESIS, culling::projected::KICK_HOLD, culling::projected::THIN_OUT_PX,
+    culling::projected::projected_px,
+};
 
 /// Classes de taille : `r_k = BASE_RADIUS_M·2^k`, de 0,125 m à 16 m.
 pub const CLASSES: u8 = 8;
@@ -111,7 +114,7 @@ pub fn thin_city(
     stream: bevy::prelude::Res<cf_render::ChunkStream<crate::world::NeonWorld>>,
     assets: bevy::prelude::Res<crate::scenery::SceneryAssets>,
     pose: Option<bevy::prelude::Res<cf_render::CameraPose>>,
-    signals: Option<bevy::prelude::Res<cf_render::audio::FilteredSignals>>,
+    signals: Option<bevy::prelude::Res<cf_runtime::audio::FilteredSignals>>,
     mut lod: bevy::prelude::Local<CityLod>,
     mut pieces: bevy::prelude::Query<(&bevy::prelude::Transform, &mut bevy::prelude::Visibility)>,
 ) {
@@ -124,7 +127,7 @@ pub fn thin_city(
     let fov = pose.as_deref().map_or(50.0, |p| p.fov_deg).to_radians();
     let kick = signals
         .as_deref()
-        .map_or(0.0, cf_render::audio::FilteredSignals::kick_pulse);
+        .map_or(0.0, cf_runtime::audio::FilteredSignals::kick_pulse);
     let reach = super::city_reach_m(world.scenery()) as f32;
     let screen = crate::hyper::cull::SCREEN_H_PX;
     for chunk in stream.live().iter() {

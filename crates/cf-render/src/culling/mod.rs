@@ -46,8 +46,8 @@ pub use lod::{Cadence, LodBands, LodClock, SimulationLod};
 pub use projected::{LodState, THIN_OUT_PX, level_with_hysteresis, projected_px};
 pub use range::{FOG_FULL_M, lod_ranges, until_fog};
 
-use crate::schedule::CfSet;
 use crate::world::WorldSet;
+use cf_runtime::CfSet;
 
 /// Réglages du culling, modifiables en cours de show (panneau opérateur) : chaque changement est repris à l'image
 /// suivante.

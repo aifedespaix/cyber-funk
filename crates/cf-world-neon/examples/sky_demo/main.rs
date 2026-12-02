@@ -28,7 +28,8 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use bevy::window::{PresentMode, WindowResolution};
-use cf_render::{AudioFeatures, CameraPose, CfSet, CorePlugin, CullingPlugin, Layer, LayerOpacity, LayersPlugin};
+use cf_render::{CameraPose, CullingPlugin, Layer, LayerOpacity, LayersPlugin};
+use cf_runtime::{AudioFeatures, CfSet, CorePlugin};
 use cf_world_neon::{NeonWorldPlugin, RingPlanet, ShootingStarRequest, SkyLook};
 
 /// Taille de la fenêtre (et des captures).
@@ -85,7 +86,7 @@ fn main() {
     }))
     .add_plugins((
         CorePlugin,
-        cf_render::audio::DemoRhythmPlugin,
+        cf_runtime::audio::DemoRhythmPlugin,
         LayersPlugin::default(),
         CullingPlugin::default(),
         NeonWorldPlugin::embedded(),

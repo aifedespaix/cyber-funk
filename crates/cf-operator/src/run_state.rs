@@ -1,11 +1,11 @@
 //! L'état du show vu de l'opérateur : en attente, démarrage, en cours, arrêt.
 //!
-//! Avec un monde qui possède la séquence 3D (`cf_render::RunSequenced`), `press` n'émet qu'un ordre (`RunOrder`) et
+//! Avec un monde qui possède la séquence 3D (`cf_runtime::RunSequenced`), `press` n'émet qu'un ordre (`RunOrder`) et
 //! l'état suit la phase publiée par le monde, y compris les états transitoires. Sans monde (opérateur seul, tests),
 //! `Démarrer` et `Arrêter` basculent directement entre `Waiting` et `Running`.
 
 use bevy::prelude::*;
-use cf_render::{Phase, RunOrder, RunPhase, RunSequenced};
+use cf_runtime::{Phase, RunOrder, RunPhase, RunSequenced};
 
 /// Où en est le show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

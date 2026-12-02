@@ -9,13 +9,14 @@ use std::f32::consts::TAU;
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
-use cf_analysis::AudioFeatures as Features;
 use cf_cinema::{
     BeatView, Cabin, CinemaWorld, CinemaWorldPlugin, FlightPhase as CinemaPhase, MAX_DT, Obstacles,
     RingPlanet as CinemaRing, ShowView, Trick, TrickKind as CinemaTrick,
 };
-use cf_render::audio::{FilteredSignals, KICK_PULSE_TAU_S, RhythmInputs};
-use cf_render::{AbsolutePosition, CfSet, CurrentShow, ShowRuntime, StreamFocus, WorldSet};
+use cf_render::{AbsolutePosition, StreamFocus, WorldSet};
+use cf_runtime::WorldEnergy as Features;
+use cf_runtime::{CfSet, CurrentShow, ShowRuntime};
+use cf_runtime::{audio::FilteredSignals, audio::KICK_PULSE_TAU_S, audio::RhythmInputs};
 use cf_show::director::ShowState;
 
 use crate::meteors::{MeteorSet, Meteors};
@@ -171,11 +172,11 @@ fn build_cinema_world(
     ring: Option<Res<RingPlanet>>,
     stunts: Option<Res<StuntOrders>>,
     meteors: Option<Res<Meteors>>,
-    sheet: Option<Res<cf_render::ShowSheet>>,
+    sheet: Option<Res<cf_runtime::ShowSheet>>,
     driver: Option<Res<crate::rider::driver::DriverView>>,
     dj_sign: Option<Res<crate::djsign::DjSignSettings>>,
-    handover: Option<Res<cf_render::HandoverFeed>>,
-    staging: Option<Res<cf_render::StagingFeed>>,
+    handover: Option<Res<cf_runtime::HandoverFeed>>,
+    staging: Option<Res<cf_runtime::StagingFeed>>,
     car: Query<&AbsolutePosition, With<StreamFocus>>,
     mut world: ResMut<CinemaWorld>,
 ) {
@@ -183,7 +184,7 @@ fn build_cinema_world(
     let neutral = CarAnimation::default();
     let speed = brain.as_deref().map_or(0.0, |b| b.0.frame().speed);
     let signals = rhythm.signals();
-    let features = rhythm.features.as_deref().map_or(Features::NEUTRAL, |f| f.0);
+    let features = rhythm.features.energy_or_neutral();
     fill_cinema_world(
         &mut world,
         &CinemaInput {

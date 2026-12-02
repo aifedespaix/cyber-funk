@@ -7,7 +7,7 @@
 //! - gris : aucune mesure (rendu pas encore prêt, ou pas de carte graphique).
 
 use bevy_egui::egui::{self, Color32, RichText};
-use cf_render::postfx::MeasuredStatus;
+use cf_runtime::MeasuredStatus;
 
 const GREEN: Color32 = Color32::from_rgb(90, 200, 120);
 const RED: Color32 = Color32::from_rgb(235, 80, 80);

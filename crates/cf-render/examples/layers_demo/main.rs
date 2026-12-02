@@ -31,9 +31,9 @@ use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 use bevy::window::{PresentMode, WindowResolution};
 use cf_render::{
-    BackgroundLayer, CameraPose, CfSet, CorePlugin, ForegroundLayer, Layer, LayerOpacity, LayersPlugin, OverlayLayer,
-    WorldLayer,
+    BackgroundLayer, CameraPose, ForegroundLayer, Layer, LayerOpacity, LayersPlugin, OverlayLayer, WorldLayer,
 };
+use cf_runtime::{CfSet, CorePlugin};
 
 /// Le mur : sa face avant est à `WALL_Z + WALL_DEPTH / 2`.
 pub(crate) const WALL_Z: f32 = -10.0;

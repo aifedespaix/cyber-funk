@@ -7,9 +7,10 @@ use bevy::math::{DVec3, Quat, Vec3, Vec4};
 use bevy::pbr::StandardMaterial;
 use bevy::prelude::*;
 use bevy::tasks::{AsyncComputeTaskPool, Task, futures_lite::future};
-use cf_render::audio::FilteredSignals;
 use cf_render::warmup::StepId;
-use cf_render::{AbsolutePosition, CurrentShowFx, LoadTracker, SceneColor, ScenePalette};
+use cf_render::{AbsolutePosition, LoadTracker, SceneColor, ScenePalette};
+use cf_runtime::CurrentShowFx;
+use cf_runtime::audio::FilteredSignals;
 
 use super::effects;
 use super::glb::CarModelError;
@@ -493,7 +494,7 @@ pub(super) fn advance_look(
     controls: Res<CarControls>,
     mut look: ResMut<RoadLook>,
     mut cars: Query<(&mut CarState, Option<&super::double::PaletteOverride>)>,
-    flash: Option<Res<cf_render::FlashBudget>>,
+    flash: Option<Res<cf_runtime::FlashBudget>>,
 ) {
     let dt = time.delta_secs();
     let now = time.elapsed_secs_f64();

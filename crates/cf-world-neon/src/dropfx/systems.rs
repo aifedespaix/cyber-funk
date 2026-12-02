@@ -1,8 +1,9 @@
 //! Le système qui joue le paquet du drop : lit le spectacle de l'image, la voiture, le mode calme.
 
 use bevy::prelude::*;
-use cf_render::audio::FilteredSignals;
-use cf_render::{AbsolutePosition, CurrentShowFx, ScenePalette, StreamFocus};
+use cf_render::{AbsolutePosition, ScenePalette, StreamFocus};
+use cf_runtime::CurrentShowFx;
+use cf_runtime::audio::FilteredSignals;
 
 use super::DropFx;
 use super::logic::DropInput;
@@ -19,7 +20,7 @@ pub(super) fn step_dropfx(
     palette: Option<Res<ScenePalette>>,
     car: Query<&AbsolutePosition, With<StreamFocus>>,
     mut fx: ResMut<DropFx>,
-    flash: Option<Res<cf_render::FlashBudget>>,
+    flash: Option<Res<cf_runtime::FlashBudget>>,
 ) {
     let Ok(car) = car.single() else { return };
     if let Some(palette) = palette {

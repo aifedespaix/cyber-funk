@@ -1,8 +1,9 @@
 //! Le système qui place les projecteurs : lit l'audio, le spectacle, la ville et les projecteurs épinglés du trafic.
 
 use bevy::prelude::*;
-use cf_render::audio::FilteredSignals;
-use cf_render::{AbsolutePosition, AudioFeatures, CurrentShowFx, ScenePalette, StreamFocus};
+use cf_render::{AbsolutePosition, ScenePalette, StreamFocus};
+use cf_runtime::audio::FilteredSignals;
+use cf_runtime::{CurrentShowFx, WorldAudio};
 
 use super::Beams;
 use super::field::BeamInput;
@@ -13,20 +14,20 @@ use crate::world::NeonWorld;
 #[allow(clippy::too_many_arguments)] // Les paramètres d'un système Bevy : ressources et requêtes.
 pub(super) fn step_beams(
     time: Res<Time>,
-    features: Option<Res<AudioFeatures>>,
+    features: WorldAudio,
     signals: Option<Res<FilteredSignals>>,
     show_fx: Option<Res<CurrentShowFx>>,
     palette: Option<Res<ScenePalette>>,
     world: Option<Res<NeonWorld>>,
     traffic: Option<Res<TrafficDirector>>,
-    idle: Option<Res<cf_render::SceneIdle>>,
+    idle: Option<Res<cf_runtime::SceneIdle>>,
     run: Option<Res<crate::run::RunStatus>>,
     car: Query<&AbsolutePosition, With<StreamFocus>>,
     mut beams: ResMut<Beams>,
-    flash: Option<Res<cf_render::FlashBudget>>,
+    flash: Option<Res<cf_runtime::FlashBudget>>,
 ) {
     let Ok(car) = car.single() else { return };
-    let features = features.map_or(cf_analysis::AudioFeatures::NEUTRAL, |f| f.0);
+    let features = features.energy_or_neutral();
     let signals = signals.as_deref().copied().unwrap_or_default();
     let policy = show_fx.map(|s| (s.0.flashes, s.0.breathing));
     let (dt_s, now_s) = (time.delta_secs(), time.elapsed_secs_f64());
@@ -63,8 +64,8 @@ pub(super) fn step_beams(
 /// Les tours sont-elles debout ? Toujours pendant le show ; jamais en attente ni pendant l'ouverture ; pendant une
 /// clôture ou une passation, seulement tant qu'elles n'ont pas commencé à s'enfoncer.
 #[must_use]
-pub(crate) fn towers_stand(phase: cf_render::Phase, build: f32, collapse: f32) -> bool {
-    use cf_render::Phase;
+pub(crate) fn towers_stand(phase: cf_runtime::Phase, build: f32, collapse: f32) -> bool {
+    use cf_runtime::Phase;
     match phase {
         Phase::Running => true,
         Phase::Waiting | Phase::Starting => false,
@@ -75,7 +76,7 @@ pub(crate) fn towers_stand(phase: cf_render::Phase, build: f32, collapse: f32) -
 #[cfg(test)]
 mod tests {
     use super::towers_stand;
-    use cf_render::Phase;
+    use cf_runtime::Phase;
 
     #[test]
     fn no_beam_before_the_district_is_up_nor_once_it_sinks() {

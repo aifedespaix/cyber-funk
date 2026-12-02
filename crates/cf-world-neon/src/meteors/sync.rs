@@ -9,8 +9,8 @@ use bevy::camera::primitives::Aabb;
 use bevy::math::{Mat3, Vec3, Vec4};
 use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
-use cf_render::palette::{LinearRgb, SceneColor};
 use cf_render::{AbsolutePosition, CameraPose, ScenePalette};
+use cf_render::{palette::LinearRgb, palette::SceneColor};
 
 use super::PlanetTextures;
 use super::blast::{ATTACK_S as BLAST_ATTACK_S, DEBRIS};

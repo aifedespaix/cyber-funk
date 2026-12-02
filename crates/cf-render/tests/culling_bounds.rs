@@ -19,10 +19,9 @@ use bevy::math::{DVec3, Vec3A};
 use bevy::mesh::skinning::SkinnedMeshInverseBindposes;
 use bevy::mesh::{Indices, VertexAttributeValues};
 use bevy::prelude::*;
-use cf_render::streaming::{StreamedPiece, splitmix64};
-use cf_render::{
-    AbsolutePosition, BoxWorld, CorePlugin, StreamFocus, WorldPlugin, aabb_encloses_mesh, follow_camera_bounds,
-};
+use cf_render::{AbsolutePosition, BoxWorld, StreamFocus, WorldPlugin, aabb_encloses_mesh, follow_camera_bounds};
+use cf_render::{streaming::StreamedPiece, streaming::splitmix64};
+use cf_runtime::CorePlugin;
 
 /// Marge (m) dont un point doit être à l'intérieur du frustum pour compter : écarte les égalités à l'arrondi près.
 const INSIDE_MARGIN_M: f32 = 1e-3;

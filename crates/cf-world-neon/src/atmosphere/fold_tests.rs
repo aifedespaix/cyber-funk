@@ -7,7 +7,7 @@ use bevy::pbr::Material;
 use bevy::prelude::Plane3d;
 use bevy::shader::ShaderRef;
 use cf_render::culling::fold::fold_view;
-use cf_render::culling::{FoldTuning, WorldFold};
+use cf_render::{culling::FoldTuning, culling::WorldFold};
 
 use super::fold::{
     FOLD_PREPASS_SHADER, FOLD_PREPASS_SOURCE, FOLD_VERTEX_SHADER, FOLD_VERTEX_SOURCE, fold_subdivisions,

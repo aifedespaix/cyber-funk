@@ -1,11 +1,11 @@
 //! Le voyant de santé, dans la barre d'onglets à côté de « Image mesurée » : une vue d'ensemble (images/s, audio,
 //! MIDI, watchdog, sauvegarde, verrou final, enregistrement des entrées) en une couleur, et les causes en infobulle.
-//! L'agrégation est faite hors de l'interface (`cf_render::health`, logique pure et testée) : ici on dessine.
+//! L'agrégation est faite hors de l'interface (`cf_runtime::health`, logique pure et testée) : ici on dessine.
 
 use std::fmt::Write as _;
 
 use bevy_egui::egui::{self, Color32, RichText};
-use cf_render::health::{Health, Light};
+use cf_runtime::{health::Health, health::Light};
 
 const GREEN: Color32 = Color32::from_rgb(90, 200, 120);
 const RED: Color32 = Color32::from_rgb(235, 80, 80);
@@ -43,7 +43,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, health: Option<&Health>) {
 
 #[cfg(test)]
 mod tests {
-    use cf_render::health::Cause;
+    use cf_runtime::health::Cause;
 
     use super::*;
 

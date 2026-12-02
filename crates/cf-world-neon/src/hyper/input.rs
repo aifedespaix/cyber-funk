@@ -3,8 +3,7 @@
 //! (`docs/rythme.md`) : ce fichier est le seul du quartier à nommer l'analyse.
 
 use bevy::ecs::system::SystemParam;
-use bevy::prelude::*;
-use cf_render::AudioFeatures;
+use cf_runtime::WorldAudio;
 
 /// Les niveaux de l'image.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -31,22 +30,22 @@ pub struct Levels {
 #[allow(missing_debug_implementations)] // Paramètre système : un accès à une ressource, rien à afficher.
 #[derive(SystemParam)]
 pub struct Analysis<'w> {
-    features: Option<Res<'w, AudioFeatures>>,
+    features: WorldAudio<'w>,
 }
 
 impl Analysis<'_> {
     /// Les niveaux de l'image (au repos sans analyse).
     #[must_use]
     pub fn levels(&self) -> Levels {
-        self.features.as_deref().map_or_else(Levels::default, |f| Levels {
-            bpm: f.0.bpm,
-            bass: f.0.bass,
-            mid: f.0.mid,
-            high: f.0.high,
-            loud: f.0.loud,
-            brightness: f.0.brightness,
-            z_pb: f.0.z_pb,
-            z_tr: f.0.z_tr,
+        self.features.energy().map_or_else(Levels::default, |f| Levels {
+            bpm: f.bpm,
+            bass: f.bass,
+            mid: f.mid,
+            high: f.high,
+            loud: f.loud,
+            brightness: f.brightness,
+            z_pb: f.z_pb,
+            z_tr: f.z_tr,
         })
     }
 }

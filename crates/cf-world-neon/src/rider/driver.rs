@@ -12,8 +12,8 @@ use std::path::PathBuf;
 use bevy::ecs::system::{Local, Query, Res};
 use bevy::math::{EulerRot, Quat, Vec3};
 use bevy::prelude::{Commands, Component, Entity, ResMut, Resource, Time, Transform, With, Without};
-use cf_render::AudioFeatures;
-use cf_render::audio::FilteredSignals;
+use cf_runtime::audio::FilteredSignals;
+use cf_runtime::{WorldAudio, WorldEnergy};
 
 use super::arm_ik::turned_grip;
 use super::gearbox::{Gear, LEVER_LENGTH_M, Shift, lever_angles};
@@ -136,14 +136,14 @@ impl Gearshift {
 /// Hoche la tête du conducteur sur le tempo : fait pivoter son buste autour du bassin et publie ses yeux pour la vue au volant.
 fn nod_head(
     time: &Time,
-    features: Option<&AudioFeatures>,
+    features: Option<WorldEnergy>,
     signals: &FilteredSignals,
     view: &mut DriverView,
     rig: &CarRig,
     driver: &DriverRig,
     transforms: &mut Query<&mut Transform, Without<Car>>,
 ) {
-    let (phase, pulse, trust) = match features.map(|f| &f.0) {
+    let (phase, pulse, trust) = match features {
         Some(f) if f.bpm.is_some() => (signals.beat_phase, signals.kick_pulse(), signals.grid_trust),
         // Sans tempo détecté, la tête garde une cadence tranquille plutôt que de se figer.
         _ => (
@@ -281,7 +281,7 @@ pub fn body_nod(rest: Transform, hips_local: Vec3, nod_rad: f32) -> Transform {
 /// quitte la jante, pousse le levier dans sa grille et revient. Aucune allocation, aucune entité créée.
 pub(crate) fn animate_driver(
     time: Res<Time>,
-    features: Option<Res<AudioFeatures>>,
+    features: WorldAudio,
     signals: Option<Res<FilteredSignals>>,
     mut view: ResMut<DriverView>,
     cars: Query<(&CarRig, &CarState), With<Car>>,
@@ -296,7 +296,7 @@ pub(crate) fn animate_driver(
     };
     nod_head(
         &time,
-        features.as_deref(),
+        features.energy(),
         &signals.as_deref().copied().unwrap_or_default(),
         &mut view,
         rig,

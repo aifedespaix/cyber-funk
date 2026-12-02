@@ -4,6 +4,7 @@
 //! deux fenêtres (projecteur et opérateur).
 
 mod assets;
+mod audio_setup;
 mod cli;
 mod icon;
 mod logging;
@@ -32,10 +33,10 @@ use bevy::winit::WinitSettings;
 use cf_cinema::CinemaPlugin;
 use cf_operator::{OperatorPlugin, PrepConfig, QuitGuardPlugin};
 use cf_render::{
-    ActiveEventsPlugin, AudioConfig, AudioSource, CfAudioPlugin, ControlsPlugin, CorePlugin, CullingPlugin,
-    DiagnosticsPlugin, LayersPlugin, OutputChoice, PalettePlugin, PostFxPlugin, QualityPlugin, SettingsPlugin,
-    ShowPlugin, TitlesPlugin, WarmupPlugin, settings,
+    ActiveEventsPlugin, CullingPlugin, DiagnosticsPlugin, LayersPlugin, PalettePlugin, PostFxPlugin, QualityPlugin,
+    SettingsPlugin, TitlesPlugin, WarmupPlugin,
 };
+use cf_runtime::{CfAudioPlugin, ControlsPlugin, CorePlugin, ShowPlugin};
 use cf_show::persist::AppSettings;
 use cf_world_neon::{CarPlugin, NeonCinemaPlugin, NeonWorldPlugin, PilotPlugin, TrafficPlugin};
 use clap::Parser as _;
@@ -119,7 +120,7 @@ fn main() -> anyhow::Result<ExitCode> {
 
     let mut app = build_app(&cli, controls, show, preload, settings);
     if let Some((recorder, _)) = &session {
-        app.add_plugins(cf_render::DebugLogPlugin {
+        app.add_plugins(cf_runtime::DebugLogPlugin {
             recorder: recorder.clone(),
         })
         // Le journal en direct de l'onglet Statistiques : la même poignée que celle que remplit l'enregistreur. Sans
@@ -135,7 +136,7 @@ fn main() -> anyhow::Result<ExitCode> {
         app.add_plugins(record);
     }
     if let Some(recording) = replayed {
-        app.add_plugins(cf_render::show::ReplayDrivePlugin { recording });
+        app.add_plugins(cf_runtime::show::ReplayDrivePlugin { recording });
     }
     #[cfg(feature = "probe")]
     if cli.probe {
@@ -162,7 +163,7 @@ fn connect_network_controls(app: &mut App, cli: &Cli) {
         match cf_control::OscInput::bind(addr) {
             Ok(osc) => {
                 let local = osc.local_addr();
-                if let Some(mut bridge) = app.world_mut().get_resource_mut::<cf_render::ControlBridge>() {
+                if let Some(mut bridge) = app.world_mut().get_resource_mut::<cf_runtime::ControlBridge>() {
                     bridge.set_osc(osc);
                     tracing::info!(addr = %local, "entrée OSC ouverte");
                 } else {
@@ -175,7 +176,7 @@ fn connect_network_controls(app: &mut App, cli: &Cli) {
     }
     #[cfg(feature = "link")]
     if cli.link
-        && let Some(mut bridge) = app.world_mut().get_resource_mut::<cf_render::ControlBridge>()
+        && let Some(mut bridge) = app.world_mut().get_resource_mut::<cf_runtime::ControlBridge>()
     {
         // 120 BPM : le tempo que Link propose tant qu'aucun pair n'en impose un.
         bridge.set_link(Box::new(cf_control::AblLinkSource::new(120.0)));
@@ -242,7 +243,12 @@ fn build_app(
             .build()
             // Nos journaux sont installés dans `main` (voir `logging`), avant la création de l'application.
             .disable::<LogPlugin>()
-            .set(projector::window_plugin(&projector)),
+            .set(projector::window_plugin(&projector))
+            // Les assets chargés par Bevy (police des titres…) viennent du même dossier que le reste (`--assets-dir`).
+            .set(AssetPlugin {
+                file_path: assets::bevy_asset_root(&cli.assets_dir),
+                ..default()
+            }),
     )
     // Le projecteur doit continuer à tourner quand l'opérateur a le focus : pas de mode « économie d'énergie ».
     .insert_resource(WinitSettings::game())
@@ -266,11 +272,11 @@ fn build_app(
         // Registre des événements du monde en cours et mode manuel.
         ActiveEventsPlugin,
         // Le voyant de santé (images, audio, MIDI, watchdog, sauvegarde, verrou, enregistrement).
-        cf_render::health::HealthPlugin,
+        cf_runtime::health::HealthPlugin,
     ))
     .add_plugins((
         DiagnosticsPlugin::default(),
-        CfAudioPlugin::new(audio_config(cli, settings.as_ref().map(|plugin| &plugin.initial))),
+        CfAudioPlugin::new(audio_setup::audio_config(cli, settings.as_ref().map(|plugin| &plugin.initial))),
         // Après l'audio (`AudioPump`), avant le spectacle : les actions de l'image sont prêtes quand le chef les lit.
         controls,
         show,
@@ -338,36 +344,6 @@ fn build_app(
         }
     }
     app
-}
-
-/// Réglages audio tirés de la ligne de commande.
-fn audio_config(cli: &Cli, settings: Option<&AppSettings>) -> AudioConfig {
-    let mut config = AudioConfig {
-        initial_source: AudioSource::Demo,
-        music_dir: cli.music_dir.clone(),
-        latency_ms: cli.latency_ms,
-        // En répétition filmée et en rejeu rendu (pas imposé), la sortie nulle suit l'horloge de l'image : à l'horloge
-        // murale, la musique défilerait dix fois plus vite que la simulation sous rendu logiciel, et tout ce qui bat sur
-        // le kick avec.
-        output: if cli.null_audio_output && (cli.rehearse.is_some() || cli.replay_render) {
-            OutputChoice::Paced
-        } else if cli.null_audio_output {
-            OutputChoice::Null { speed: 1.0 }
-        } else {
-            OutputChoice::Default
-        },
-        // La musique démarre avec `Démarrer` (séquence de démarrage). Sans opérateur ou en `--soak`, rien ne la pilote :
-        // elle joue d'emblée.
-        autoplay: cli.soak.is_some() || cli.no_operator,
-        ..AudioConfig::default()
-    };
-    // Les réglages sauvegardés donnent la source et les périphériques ; la ligne de commande garde le dernier mot.
-    if let Some(settings) = settings {
-        settings::apply_audio(settings, &mut config, cli.audio_source.map(AudioSource::from));
-    } else if let Some(source) = cli.audio_source {
-        config.initial_source = source.into();
-    }
-    config
 }
 
 /// Relit les réglages sauvegardés. Sans dossier de configuration, ou en `--soak` (une mesure ne doit ni lire ni écrire

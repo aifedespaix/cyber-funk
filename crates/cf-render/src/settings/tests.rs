@@ -78,8 +78,8 @@ fn sans_changement_aucun_fichier_n_est_cree() {
 
 #[test]
 fn le_choix_de_source_et_de_peripherique_de_l_operateur_est_retenu() {
-    use crate::audio::{AudioCommand, AudioSource};
     use cf_audio::capture::DeviceSelector;
+    use cf_runtime::{audio::AudioCommand, audio::AudioSource};
 
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("settings.ron");

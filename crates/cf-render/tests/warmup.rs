@@ -10,9 +10,10 @@ use bevy::camera::{Camera, Projection};
 use bevy::prelude::*;
 use cf_render::warmup::WarmEntity;
 use cf_render::{
-    AppState, CorePlugin, FloatingOrigin, Layer, LayerCamera, LayerOpacity, LayerWarmup, LayersPlugin, LoadTracker,
-    WarmupAppExt, WarmupPlugin, WarmupProgress, show_may_run,
+    FloatingOrigin, Layer, LayerCamera, LayerOpacity, LayerWarmup, LayersPlugin, LoadTracker, WarmupAppExt,
+    WarmupPlugin, WarmupProgress,
 };
+use cf_runtime::{AppState, CorePlugin, show_may_run};
 
 fn app() -> App {
     let mut app = App::new();

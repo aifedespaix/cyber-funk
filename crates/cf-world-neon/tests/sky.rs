@@ -11,10 +11,8 @@ use bevy::camera::visibility::{NoFrustumCulling, RenderLayers};
 use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
-use cf_render::{
-    AbsolutePosition, AudioFeatures, CameraPose, CorePlugin, CurrentShowFx, Layer, SceneColor, ScenePalette,
-    ShowFxInput, aabb_encloses_mesh, mesh_aabb,
-};
+use cf_render::{AbsolutePosition, CameraPose, Layer, SceneColor, ScenePalette, aabb_encloses_mesh, mesh_aabb};
+use cf_runtime::{AudioFeatures, CorePlugin, CurrentShowFx, ShowFxInput};
 use cf_world_neon::sky::{
     DomeMaterial, ORBITERS, PLANETS, POOL, PlanetMaterial, PlanetTextures, RADIUS_M, RING_PLANET_TEXTURE, RingPlanet,
     SkyOrbiter, SkyPart, SkyPlanet, SkyState, SkyStreak, StarsMaterial, StreakMaterial, spin_direction,
@@ -291,7 +289,7 @@ fn un_ordre_lance_une_etoile_tout_de_suite_mais_la_cadence_le_borne() {
 #[test]
 fn un_kick_sur_vingt_quatre_lance_une_etoile_sauf_flashs_coupes() {
     let kick = |app: &mut App, count: u32| {
-        let mut signals = cf_render::audio::FilteredSignals::default();
+        let mut signals = cf_runtime::audio::FilteredSignals::default();
         signals.kick_count = count;
         app.insert_resource(signals);
         app.update();
@@ -329,7 +327,7 @@ fn les_materiaux_suivent_le_pouls_la_palette_et_le_fondu() {
     let mut app = app(0.0, 0.0);
     with_audio(&mut app);
     app.world_mut().resource_mut::<SkyLook>().reveal = 0.25;
-    app.insert_resource(cf_render::audio::FilteredSignals::at_pulse(0.8));
+    app.insert_resource(cf_runtime::audio::FilteredSignals::at_pulse(0.8));
     app.update();
     app.update();
     let palette = *app.world().resource::<ScenePalette>();
@@ -339,7 +337,7 @@ fn les_materiaux_suivent_le_pouls_la_palette_et_le_fondu() {
     let (_, dome) = dome.iter().next().expect("un dôme");
     // Le ciel suit l'accent lumineux du kick (borné), pas l'impulsion brute.
     assert!(
-        (dome.params.frame.y - 0.8 * cf_render::audio::GLOW_PEAK).abs() < 1e-6,
+        (dome.params.frame.y - 0.8 * cf_runtime::audio::GLOW_PEAK).abs() < 1e-6,
         "pouls"
     );
     assert!((dome.params.frame.z - 0.25).abs() < 1e-6, "fondu");
@@ -356,7 +354,7 @@ fn les_materiaux_suivent_le_pouls_la_palette_et_le_fondu() {
     assert_eq!(planets.iter().count(), PLANETS.len() + ORBITERS.len());
     for (_, planet) in planets.iter() {
         assert!(
-            (planet.params.frame.x - 0.8 * cf_render::audio::GLOW_PEAK).abs() < 1e-6
+            (planet.params.frame.x - 0.8 * cf_runtime::audio::GLOW_PEAK).abs() < 1e-6
                 && (planet.params.frame.y - 0.25).abs() < 1e-6
         );
         assert!(planet.map.is_some(), "texture posée");

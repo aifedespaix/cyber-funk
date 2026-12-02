@@ -12,9 +12,8 @@ use bevy::camera::visibility::RenderLayers;
 use bevy::color::LinearRgba;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
-use cf_render::{
-    AbsolutePosition, AudioFeatures, CorePlugin, CurrentShowFx, Layer, ShowFxInput, aabb_encloses_mesh, mesh_aabb,
-};
+use cf_render::{AbsolutePosition, Layer, aabb_encloses_mesh, mesh_aabb};
+use cf_runtime::{AudioFeatures, CorePlugin, CurrentShowFx, ShowFxInput};
 use cf_world_neon::car::effects::{CarSmoke, CarTrail};
 use cf_world_neon::car::{
     ActiveCar, Car, CarChoiceRequest, CarControls, CarModels, CarPaintMaterial, CarPlugin, CarRig, CarState,
@@ -266,7 +265,7 @@ fn play_kicks(app: &mut App, root: Entity, bpm: f64, seconds: f64) -> Vec<[f32; 
             features.0.live = true;
             features.0.bass = 0.5 * pulse;
         }
-        app.insert_resource(cf_render::audio::FilteredSignals::at_pulse(pulse));
+        app.insert_resource(cf_runtime::audio::FilteredSignals::at_pulse(pulse));
         app.update();
         series.push(glow_metrics(app, root));
     }
@@ -333,7 +332,7 @@ fn a_174_bpm_le_glow_des_materiaux_respecte_le_limiteur() {
     for i in [0, 1, 2, 4] {
         let values = column(&series, i);
         let found = rises(&values);
-        // La voiture partage le budget de flashs de l'écran avec tout le monde (`cf_render::FlashBudget`) : elle ne bat
+        // La voiture partage le budget de flashs de l'écran avec tout le monde (`cf_runtime::FlashBudget`) : elle ne bat
         // plus sur chaque kick, seulement à son tour (≈ 35 kicks en 12 s, une douzaine de sources).
         assert!(found.len() >= 4, "colonne {i} : il bat bien ({} montées)", found.len());
         for &(start, frames) in &found {

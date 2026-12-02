@@ -3,12 +3,12 @@
 
 use bevy::math::{DVec3, Vec3};
 use bevy::prelude::*;
-use cf_render::audio::{FilteredSignals, Target, VisualDensity};
-use cf_render::palette::{LinearRgb, NEUTRAL_INTENSITY, mood_color};
 use cf_render::{
-    AbsolutePosition, AudioFeatures, CameraPose, CurrentShowFx, FloatingOrigin, QualityLevers, SceneColor, SceneMood,
-    ScenePalette, StreamFocus,
+    AbsolutePosition, CameraPose, FloatingOrigin, QualityLevers, SceneColor, SceneMood, ScenePalette, StreamFocus,
 };
+use cf_render::{palette::LinearRgb, palette::NEUTRAL_INTENSITY, palette::mood_color};
+use cf_runtime::{CurrentShowFx, WorldAudio};
+use cf_runtime::{audio::FilteredSignals, audio::Target, audio::VisualDensity};
 
 use super::dust::{Dust, DustMaterial, DustRig, dust_params, shell_shares};
 use super::light::{
@@ -89,7 +89,7 @@ pub(super) fn update_scene_light(
     time: Res<Time<Real>>,
     tuning: Res<AtmosphereTuning>,
     look: Res<AtmosphereLook>,
-    features: Option<Res<AudioFeatures>>,
+    features: WorldAudio,
     signals: Option<Res<FilteredSignals>>,
     density: Option<Res<VisualDensity>>,
     show_fx: Option<Res<CurrentShowFx>>,
@@ -107,7 +107,7 @@ pub(super) fn update_scene_light(
     let (Some(palette), Some(origin)) = (palette, origin) else {
         return;
     };
-    let f = features.as_deref().map(|f| &f.0);
+    let f = features.energy();
     let fx = show_fx.as_deref().map(|s| &s.0);
     let fog = modulation.step(
         &tuning.fog,
@@ -208,7 +208,7 @@ pub(super) fn update_dust(
     pose: Option<Res<CameraPose>>,
     levers: Option<Res<QualityLevers>>,
     sky: Option<Res<SkyLook>>,
-    features: Option<Res<AudioFeatures>>,
+    features: WorldAudio,
     signals: Option<Res<FilteredSignals>>,
     show_fx: Option<Res<CurrentShowFx>>,
     focus: Query<Focus, With<StreamFocus>>,
@@ -236,7 +236,7 @@ pub(super) fn update_dust(
         .ok()
         .and_then(|(_, car)| car)
         .map_or(0.0, |c| c.speed_mps);
-    let f = features.as_deref().map(|f| &f.0);
+    let f = features.energy();
     let quiet = show_fx.is_some_and(|s| s.0.breathing || !s.0.flashes);
     let wind = tuning.fog.wind_mps * (1.0 + 2.0 * f.map_or(0.0, |f| f.mid.clamp(0.0, 1.0)));
     // En respiration, ni scintillement ni éclat sur les transitoires.

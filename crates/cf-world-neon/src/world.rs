@@ -8,8 +8,8 @@
 use bevy::ecs::world::World as EcsWorld;
 use bevy::prelude::*;
 use cf_render::streaming::ArchetypeId;
-use cf_render::world::{SubjectContext, SubjectSink};
 use cf_render::{ChunkInfo, ChunkPlan, PieceRegistry, Replan, StreamLayout, World, WorldError, WorldLayer};
+use cf_render::{world::SubjectContext, world::SubjectSink};
 use cf_show::district::DistrictId;
 use cf_show::model::ShowGates;
 

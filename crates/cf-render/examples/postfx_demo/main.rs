@@ -31,9 +31,10 @@ use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use bevy::window::{PresentMode, WindowResolution};
 use cf_render::{
-    AudioFeatures, BackgroundLayer, CameraPose, CfSet, Compositor, CorePlugin, CurrentShowFx, LayersPlugin,
-    LensWeather, OverlayLayer, PostFxPlugin, PostFxSettings, ShowFxInput, WorldLayer,
+    BackgroundLayer, CameraPose, Compositor, LayersPlugin, LensWeather, OverlayLayer, PostFxPlugin, PostFxSettings,
+    WorldLayer,
 };
+use cf_runtime::{AudioFeatures, CfSet, CorePlugin, CurrentShowFx, ShowFxInput};
 use cf_show::drop::DropFxPackage;
 
 /// Taille de la fenêtre (et des captures).
@@ -56,7 +57,7 @@ fn main() {
     }))
     .add_plugins((
         CorePlugin,
-        cf_render::audio::DemoRhythmPlugin,
+        cf_runtime::audio::DemoRhythmPlugin,
         LayersPlugin::default(),
         PostFxPlugin,
     ))

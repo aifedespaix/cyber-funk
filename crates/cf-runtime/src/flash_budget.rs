@@ -21,7 +21,7 @@ use serde_json::json;
 
 use crate::CfSet;
 use crate::debuglog::DebugLog;
-use crate::postfx::CurrentShowFx;
+use crate::show::CurrentShowFx;
 
 /// Le budget de flashs de l'écran : la logique et le guichet que partagent tous les limiteurs reliés.
 ///

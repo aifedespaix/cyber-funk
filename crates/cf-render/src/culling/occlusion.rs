@@ -35,7 +35,7 @@ use bevy::prelude::*;
 use bevy::render::occlusion_culling::OcclusionCulling;
 
 use super::{CullingSettings, CullingView};
-use crate::layers::{Layer, LayerCamera};
+use crate::{layers::Layer, layers::LayerCamera};
 
 /// Le `DepthPrepass` de cette caméra a été posé par le culling : il part avec l'occlusion. Un `DepthPrepass` qui était
 /// là avant (pour une autre raison) n'est jamais retiré.

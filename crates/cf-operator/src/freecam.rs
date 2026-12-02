@@ -10,7 +10,8 @@
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::math::DVec3;
 use bevy::prelude::*;
-use cf_render::{CameraPose, CfSet, TextInputFocus};
+use cf_render::CameraPose;
+use cf_runtime::{CfSet, TextInputFocus};
 
 use crate::mode::OperatorMode;
 

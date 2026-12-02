@@ -2,7 +2,8 @@
 //! entités).
 
 use bevy::math::DVec3;
-use cf_render::{AbsolutePosition, CfSet, CurrentShowFx, ShowFxInput, StreamFocus};
+use cf_render::{AbsolutePosition, StreamFocus};
+use cf_runtime::{CfSet, CurrentShowFx, ShowFxInput};
 use cf_show::drop::DropFxPackage;
 use cf_show::limiter::{MAX_FLASH_PEAK, MAX_FLASHES_PER_SECOND, MIN_FADE};
 

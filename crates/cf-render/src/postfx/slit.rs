@@ -102,7 +102,7 @@ pub struct SlitScan {
     head: u32,
     cuts: Option<u64>,
     /// L'horloge des temps donnés à [`Self::update`] : continue au changement de source (revue C8-C9).
-    pub(crate) clock: crate::audio::BeatClock,
+    pub(crate) clock: cf_runtime::audio::BeatClock,
 }
 
 impl Default for SlitScan {
@@ -124,7 +124,7 @@ impl SlitScan {
             fill: 0,
             head: 0,
             cuts: None,
-            clock: crate::audio::BeatClock::new(),
+            clock: cf_runtime::audio::BeatClock::new(),
         }
     }
 

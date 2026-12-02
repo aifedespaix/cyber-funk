@@ -21,9 +21,9 @@ use bevy::prelude::*;
 use bevy::reflect::TypePath;
 use bevy::render::render_resource::{AsBindGroup, RenderPipelineDescriptor, ShaderType, SpecializedMeshPipelineError};
 use bevy::shader::{Shader, ShaderRef};
-use cf_render::audio::FilteredSignals;
-use cf_render::palette::{LinearRgb, SceneColor};
 use cf_render::{AbsolutePosition, ScenePalette};
+use cf_render::{palette::LinearRgb, palette::SceneColor};
+use cf_runtime::audio::FilteredSignals;
 
 use super::TrafficEntities;
 use crate::traffic::director::TrafficDirector;

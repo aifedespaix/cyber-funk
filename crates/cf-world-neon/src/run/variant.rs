@@ -5,7 +5,7 @@
 //! elles roulent côte à côte, leurs variations de vitesse « organiques » et le cadrage de la caméra. Le style de
 //! cadrage ne se répète jamais deux fois de suite. Pur : aucune dépendance à Bevy.
 
-use cf_render::{FRAMING_STYLES, Framing};
+use cf_runtime::{FRAMING_STYLES, Framing};
 
 use crate::rng::hash;
 

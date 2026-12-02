@@ -21,8 +21,9 @@ use std::time::Duration;
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 use bevy::window::{PresentMode, WindowResolution};
-use cf_render::postfx::ShowFxInput;
-use cf_render::{AudioFeatures, CfSet, CorePlugin, CullingPlugin, CurrentShowFx, LayersPlugin, PostFxPlugin};
+use cf_render::{CullingPlugin, LayersPlugin, PostFxPlugin};
+use cf_runtime::ShowFxInput;
+use cf_runtime::{AudioFeatures, CfSet, CorePlugin, CurrentShowFx};
 use cf_world_neon::car::CarPlugin;
 use cf_world_neon::pilot::{PilotGates, ShowInput};
 use cf_world_neon::traffic::{EventName, TrafficAppExt, TrafficDirector, TrafficPlugin};
@@ -55,7 +56,7 @@ fn main() {
     }))
     .add_plugins((
         CorePlugin,
-        cf_render::audio::DemoRhythmPlugin,
+        cf_runtime::audio::DemoRhythmPlugin,
         LayersPlugin::default(),
         CullingPlugin::default(),
         PostFxPlugin,
@@ -106,7 +107,7 @@ fn main() {
     }
     // `CF_SLIT=<part>` : impose le balayage temporel (C9, DA §5 idée n° 4) à cette part, pour le juger à l'œil.
     if let Some(part) = std::env::var("CF_SLIT").ok().and_then(|v| v.parse::<f32>().ok()) {
-        app.insert_resource(cf_render::audio::RuptureOverride {
+        app.insert_resource(cf_runtime::audio::RuptureOverride {
             slit: Some(part),
             ..default()
         });

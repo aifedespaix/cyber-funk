@@ -99,7 +99,8 @@ crates/
   cf-control      clavier, MIDI, clock, Link, OSC                       │ sans Bevy
   cf-show         modèle du show, chef du spectacle, limiteur, rejeu    │
   cf-debuglog     journal de session, battement de cœur, watchdog       ┘
-  cf-render       runtime Bevy, couches, post-process, verrou final, santé
+  cf-runtime      Bevy sans rendu : ordre de l'image, chef du spectacle, audio et signaux, journal, santé
+  cf-render       couches, post-process, verrou final, culling, streaming, qualité, palettes
   cf-cinema       réalisateur caméra
   cf-world-neon   la ville de Sillage, séquences d'ouverture et de passation
   cf-operator     fenêtre opérateur (egui)

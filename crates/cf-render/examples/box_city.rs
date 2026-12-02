@@ -23,7 +23,8 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
 use bevy::window::{PresentMode, WindowResolution};
-use cf_render::{AbsolutePosition, BoxWorld, CorePlugin, StreamFocus, WorldPlugin};
+use cf_render::{AbsolutePosition, BoxWorld, StreamFocus, WorldPlugin};
+use cf_runtime::CorePlugin;
 
 const SPEED_MPS: f64 = 40.0;
 const DT_S: f64 = 1.0 / 60.0;

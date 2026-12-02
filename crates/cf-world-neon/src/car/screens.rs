@@ -15,7 +15,7 @@ use bevy::color::LinearRgba;
 use bevy::image::Image;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-use cf_render::{AudioFeatures, CurrentShow, CurrentShowFx, ShowSheet};
+use cf_runtime::{CurrentShow, CurrentShowFx, ShowSheet, WorldAudio};
 
 use super::plate::{PLATE_H, PLATE_W, draw_plate, plate_text};
 use super::rig::{CarRig, CarState};
@@ -285,7 +285,7 @@ pub fn bar_targets(bass: f32, mid: f32, high: f32) -> [f32; BARS] {
 #[allow(clippy::too_many_arguments)] // Les paramètres d'un système Bevy : ressources et requêtes.
 pub(super) fn update_screens(
     time: Res<Time>,
-    features: Option<Res<AudioFeatures>>,
+    features: WorldAudio,
     show: Option<Res<CurrentShowFx>>,
     current: Option<Res<CurrentShow>>,
     sheet: Option<Res<ShowSheet>>,
@@ -299,7 +299,7 @@ pub(super) fn update_screens(
     }
     let dt = std::mem::take(&mut clock.since_draw);
     let flashes = show.is_none_or(|s| s.0.flashes);
-    let (bass, mid, high) = features.map_or((0.0, 0.0, 0.0), |f| (f.0.bass, f.0.mid, f.0.high));
+    let (bass, mid, high) = features.energy().map_or((0.0, 0.0, 0.0), |f| (f.bass, f.mid, f.high));
     let targets = if flashes {
         bar_targets(bass, mid, high)
     } else {

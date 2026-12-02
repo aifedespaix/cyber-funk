@@ -3,8 +3,9 @@
 use bevy::color::LinearRgba;
 use bevy::math::{DVec3, Vec4};
 use bevy::prelude::*;
-use cf_render::audio::FilteredSignals;
-use cf_render::{AbsolutePosition, AudioFeatures, FloatingOrigin, StreamFocus};
+use cf_render::{AbsolutePosition, FloatingOrigin, StreamFocus};
+use cf_runtime::WorldAudio;
+use cf_runtime::audio::FilteredSignals;
 
 use super::lamps::{LampInputs, RoadLamps, build_lamps};
 use super::material::RoadParams;
@@ -123,7 +124,7 @@ pub(super) struct ReflectedWorld<'w> {
 #[allow(clippy::too_many_arguments)] // Les paramètres d'un système Bevy : ressources et requêtes.
 pub(super) fn update_material(
     time: Res<Time<Real>>,
-    features: Option<Res<AudioFeatures>>,
+    features: WorldAudio,
     signals: Option<Res<FilteredSignals>>,
     look: Res<RoadLook>,
     origin: Res<FloatingOrigin>,
@@ -135,8 +136,8 @@ pub(super) fn update_material(
     // Liserés, tirets, joints : de la lumière. L'accent borné, jamais l'impulsion brute (skill `live-safety`).
     let pulse = signals.as_deref().map_or(0.0, FilteredSignals::kick_glow);
     let (bass, intensity) = features
-        .as_deref()
-        .map_or((0.0, DEFAULT_INTENSITY), |f| (f.0.bass, f.0.intensity));
+        .energy()
+        .map_or((0.0, DEFAULT_INTENSITY), |f| (f.bass, f.intensity));
     let car_render = focus.single().map_or(Vec3::ZERO, |car| origin.to_render(car.0));
     let params = build_params(
         &look,

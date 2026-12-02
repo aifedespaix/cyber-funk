@@ -24,10 +24,10 @@ use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
 use bevy::time::TimeUpdateStrategy;
 use bevy::window::{PresentMode, WindowResolution};
 use cf_render::{
-    AppState, AudioFeatures, BackgroundLayer, CameraPose, CorePlugin, DiagnosticsPlugin, LatePipelines, Layer,
-    LayerTargets, LayersPlugin, OverlayLayer, PostFxPlugin, QualityLevers, QualityMode, QualityPlugin, RenderScale,
-    WarmupPlugin, WorldLayer,
+    BackgroundLayer, CameraPose, DiagnosticsPlugin, LatePipelines, Layer, LayerTargets, LayersPlugin, OverlayLayer,
+    PostFxPlugin, QualityLevers, QualityMode, QualityPlugin, RenderScale, WarmupPlugin, WorldLayer,
 };
+use cf_runtime::{AppState, AudioFeatures, CorePlugin};
 
 const SIZE: (u32, u32) = (960, 540);
 /// Niveaux imposés, dans l'ordre.

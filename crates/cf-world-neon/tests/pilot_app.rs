@@ -7,7 +7,8 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
-use cf_render::{AbsolutePosition, AudioFeatures, CorePlugin, StreamFocus};
+use cf_render::{AbsolutePosition, StreamFocus};
+use cf_runtime::{AudioFeatures, CorePlugin};
 use cf_world_neon::car::{Car, CarControls};
 use cf_world_neon::pilot::PilotCar;
 use cf_world_neon::{CarAnimation, PilotPlugin, PilotSettings};

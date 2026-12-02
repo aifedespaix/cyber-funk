@@ -10,9 +10,10 @@ use std::time::Instant;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
-use cf_render::audio::{FilteredSignals, Target, VisualDensity};
-use cf_render::postfx::measure::{PaletteHues, hue_degrees, measure};
-use cf_render::{AbsolutePosition, AudioFeatures, DiagnosticsSnapshot, FloatingOrigin, SceneColor, ScenePalette};
+use cf_render::{AbsolutePosition, DiagnosticsSnapshot, FloatingOrigin, SceneColor, ScenePalette};
+use cf_render::{postfx::measure::PaletteHues, postfx::measure::hue_degrees, postfx::measure::measure};
+use cf_runtime::AudioFeatures;
+use cf_runtime::{audio::FilteredSignals, audio::Target, audio::VisualDensity};
 use cf_show::density::DensityState;
 use cf_world_neon::{FacadeLook, RoadLook, Runner};
 
@@ -94,8 +95,8 @@ fn enter_hyper(scene: &crate::scenes::Scene, hyper: Option<&mut cf_world_neon::h
 }
 
 /// Les idées de rupture imposées par la scène (C9).
-fn rupture(scene: &crate::scenes::Scene) -> cf_render::audio::RuptureOverride {
-    cf_render::audio::RuptureOverride {
+fn rupture(scene: &crate::scenes::Scene) -> cf_runtime::audio::RuptureOverride {
+    cf_runtime::audio::RuptureOverride {
         fold: scene.fold,
         slit: None,
         colossus: scene.colossus,

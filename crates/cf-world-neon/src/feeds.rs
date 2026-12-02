@@ -30,7 +30,8 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::render::render_resource::TextureFormat;
 use bevy::render::view::Msaa;
-use cf_render::{AbsolutePosition, CameraPose, CfSet, FloatingOrigin, Layer};
+use cf_render::{AbsolutePosition, CameraPose, FloatingOrigin, Layer};
+use cf_runtime::CfSet;
 
 use crate::car::{Car, CarRig};
 

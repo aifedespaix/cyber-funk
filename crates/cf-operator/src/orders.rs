@@ -5,7 +5,7 @@
 
 use bevy::prelude::*;
 use cf_control::{Action, DjIndex, TimedAction};
-use cf_render::{ControlAction, ControlBridge, ControlsStatus, submit_action};
+use cf_runtime::{ControlAction, ControlBridge, ControlsStatus, submit_action};
 
 /// Les ordres de l'image, remplis par l'interface, envoyés par [`flush_orders`]. Le tampon est réutilisé.
 #[derive(Resource, Debug, Default)]

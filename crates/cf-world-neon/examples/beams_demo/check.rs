@@ -9,8 +9,10 @@ use std::time::Instant;
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
-use cf_render::warmup::{AppState, LatePipelines};
-use cf_render::{CameraPose, CurrentShowFx};
+use cf_render::CameraPose;
+use cf_render::warmup::LatePipelines;
+use cf_runtime::AppState;
+use cf_runtime::CurrentShowFx;
 use cf_world_neon::beams::BeamPart;
 use cf_world_neon::dropfx::DropFx;
 
@@ -143,7 +145,7 @@ pub(crate) fn run_check(
     late: Option<Res<LatePipelines>>,
     dropfx: Res<DropFx>,
     mut fx: ResMut<CurrentShowFx>,
-    mut features: ResMut<cf_render::AudioFeatures>,
+    mut features: ResMut<cf_runtime::AudioFeatures>,
     mut pose: ResMut<CameraPose>,
     mut time: ResMut<Time<Virtual>>,
     mut exit: MessageWriter<AppExit>,

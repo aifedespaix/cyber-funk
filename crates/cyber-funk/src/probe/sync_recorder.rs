@@ -31,8 +31,8 @@ use bevy::post_process::bloom::Bloom;
 use bevy::prelude::*;
 use cf_probe_proto::{SyncSample, SyncTrace};
 use cf_render::Compositor;
-use cf_render::audio::FilteredSignals;
 use cf_render::postfx::GradeUniforms;
+use cf_runtime::audio::FilteredSignals;
 
 pub use cf_probe_proto::MAX_SYNC_SAMPLES;
 

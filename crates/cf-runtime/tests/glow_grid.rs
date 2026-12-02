@@ -8,7 +8,7 @@
 //! brume, ville au loin) et le plafond s'engageait en continu ; le modèle en prend trois fois plus, sur tout l'écran.
 //! Le détecteur est celui du verrou final (`cf_show::limiter::FlashMeter`), seuils inchangés.
 
-use cf_render::audio::{FilteredSignals, GLOW_PEAK, KICK_PULSE_TAU_S, KickGlow, KickWave};
+use cf_runtime::{audio::FilteredSignals, audio::GLOW_PEAK, audio::KICK_PULSE_TAU_S, audio::KickGlow, audio::KickWave};
 use cf_show::limiter::{FlashMeter, LumaFrame};
 
 /// Variation (0..1) d'une case sous l'impulsion brute, au sommet du kick : le pire contenu modélisé.

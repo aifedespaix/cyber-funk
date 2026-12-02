@@ -50,7 +50,7 @@ pub struct SettingsPlugin {
 impl Plugin for SettingsPlugin {
     fn build(&self, app: &mut App) {
         // Le plugin audio enregistre le même message (idempotent) : on lit ses ordres sans dépendre de l'ordre d'ajout.
-        app.add_message::<crate::audio::AudioCommand>();
+        app.add_message::<cf_runtime::audio::AudioCommand>();
         app.insert_resource(Settings::new(self.initial.clone(), self.path.clone()))
             .init_resource::<systems::WriteState>()
             .add_systems(

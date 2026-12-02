@@ -7,7 +7,8 @@ use std::time::Instant;
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
-use cf_render::{AudioFeatures, CameraPose};
+use cf_render::CameraPose;
+use cf_runtime::AudioFeatures;
 use cf_world_neon::sky::SkyState;
 use cf_world_neon::{RingPlanet, ShootingStarRequest, SkyLook};
 

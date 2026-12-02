@@ -6,11 +6,12 @@ use bevy::image::{Image, ImageSampler};
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::shader::Shader;
-use cf_render::audio::FilteredSignals;
 use cf_render::{
-    AbsolutePosition, AudioFeatures, CfSet, ChunkStream, CurrentShow, EventCategory, LoadTracker, SceneMood,
-    ScenePalette, ShowSheet, StreamFocus, WarmupAppExt, WorldSet,
+    AbsolutePosition, ChunkStream, EventCategory, LoadTracker, SceneMood, ScenePalette, StreamFocus, WarmupAppExt,
+    WorldSet,
 };
+use cf_runtime::audio::FilteredSignals;
+use cf_runtime::{CfSet, CurrentShow, ShowSheet, WorldAudio};
 
 use super::director::{DjSignDirector, ShowView, SignContext};
 use super::glyphs::{bake, charset};
@@ -179,7 +180,7 @@ pub(crate) fn bake_glyphs(
 #[allow(clippy::too_many_arguments)] // Les paramètres d'un système Bevy : ressources et requêtes.
 pub(crate) fn step_sign(
     time: Res<Time>,
-    features: Option<Res<AudioFeatures>>,
+    features: WorldAudio,
     signals: Option<Res<FilteredSignals>>,
     show: Option<Res<CurrentShow>>,
     sheet: Option<Res<ShowSheet>>,
@@ -193,7 +194,7 @@ pub(crate) fn step_sign(
     world: Option<ResMut<NeonWorld>>,
     stream: Option<ResMut<ChunkStream<NeonWorld>>>,
     mut automation: Automation,
-    flash_budget: Option<Res<cf_render::FlashBudget>>,
+    flash_budget: Option<Res<cf_runtime::FlashBudget>>,
 ) {
     let Ok(car) = car.single() else { return };
     // Mode manuel : plus de retour périodique de l'enseigne (le spectacle et l'opérateur la demandent toujours).
@@ -206,7 +207,7 @@ pub(crate) fn step_sign(
     let palette = palette.as_deref().copied().unwrap_or_default();
     let kick = signals.as_deref().is_some_and(|s| s.kick_now);
     let beat_pulse = signals.as_deref().map_or(0.0, FilteredSignals::kick_pulse);
-    let bpm = features.as_deref().and_then(|f| f.0.bpm);
+    let bpm = features.energy().and_then(|f| f.bpm);
 
     // Le pouls des kicks passe par le limiteur ; les flashs coupés ou la respiration le ramènent à zéro.
     let policy = show.as_deref().map(|s| (s.0.flashes, s.0.breathing));

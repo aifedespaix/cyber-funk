@@ -4,9 +4,10 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use cf_analysis::Section;
 use cf_render::{
-    AbsolutePosition, AudioFeatures, ChunkStream, CurrentShow, DistrictGradeState, DistrictOrder, DistrictState,
-    EventCategory, QualityLevers, ShowRuntime, StreamFocus, World as _,
+    AbsolutePosition, ChunkStream, DistrictGradeState, DistrictOrder, DistrictState, EventCategory, QualityLevers,
+    StreamFocus, World as _,
 };
+use cf_runtime::{CurrentShow, ShowRuntime, WorldAudio};
 use cf_show::district::{DistrictId, DistrictKind, Governor, TransitionKind};
 
 use super::kind_of;
@@ -118,7 +119,7 @@ fn mix(x: u64) -> u64 {
 #[derive(SystemParam)]
 pub struct DistrictSources<'w, 's> {
     time: Res<'w, Time>,
-    features: Option<Res<'w, AudioFeatures>>,
+    features: WorldAudio<'w>,
     show: Option<Res<'w, CurrentShow>>,
     runtime: Option<Res<'w, ShowRuntime>>,
     traffic: Option<Res<'w, TrafficDirector>>,
@@ -128,7 +129,7 @@ pub struct DistrictSources<'w, 's> {
 
 impl DistrictSources<'_, '_> {
     fn input(&self) -> DistrictInput {
-        let audio = self.features.as_deref().map(|f| f.0);
+        let audio = self.features.energy();
         DistrictInput {
             now_s: audio.map_or_else(|| self.time.elapsed_secs_f64(), |a| a.time_s),
             dt_s: self.time.delta_secs(),

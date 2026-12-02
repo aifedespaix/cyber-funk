@@ -16,11 +16,12 @@ use bevy::ecs::schedule::SingleThreadedExecutor;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::transform::TransformSystems;
-use cf_render::streaming::{ChunkRoot, StreamedPiece};
 use cf_render::{
-    AbsolutePosition, BoxWorld, CfSet, CorePlugin, CurrentGates, FloatingOrigin, StreamFocus, StreamStats, SubjectKind,
-    Subjects, WorldPlugin, WorldSet,
+    AbsolutePosition, BoxWorld, CurrentGates, FloatingOrigin, StreamFocus, StreamStats, SubjectKind, Subjects,
+    WorldPlugin, WorldSet,
 };
+use cf_render::{streaming::ChunkRoot, streaming::StreamedPiece};
+use cf_runtime::{CfSet, CorePlugin};
 use cf_show::model::{CutGrid, FxGates, ShowGates};
 
 /// Compte les allocations : sur le fil courant quand `ARMED` est vrai (nos systèmes, exécutés en série sur ce fil),

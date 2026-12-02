@@ -18,6 +18,7 @@ cf-control = { path = "crates/cf-control" }
 cf-probe-proto = { path = "crates/cf-probe-proto" }
 cf-show = { path = "crates/cf-show" }
 cf-debuglog = { path = "crates/cf-debuglog" }
+cf-runtime = { path = "crates/cf-runtime" }
 cf-render = { path = "crates/cf-render" }
 cf-cinema = { path = "crates/cf-cinema" }
 cf-world-neon = { path = "crates/cf-world-neon" }

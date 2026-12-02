@@ -32,7 +32,8 @@ pub mod systems;
 
 use bevy::prelude::*;
 use bevy::shader::Shader;
-use cf_render::{CfSet, WarmupAppExt, WorldSet};
+use cf_render::{WarmupAppExt, WorldSet};
+use cf_runtime::CfSet;
 
 pub use field::{BEAM_RADIUS, BeamField, BeamInput, BeamSlot, MAX_BEAMS, max_sweep_hz};
 pub use material::{BeamKind, BeamMaterial, BeamParams};
