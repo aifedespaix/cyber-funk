@@ -134,6 +134,7 @@ Charger le skill dès que la tâche touche son domaine :
 
 | Skill | Quand |
 | --- | --- |
+| `show-vision` | Tout ce que le public ou l'opérateur voit : l'intention du propriétaire |
 | `rust-conventions` | Tout code Rust : style, erreurs, tests, organisation des crates |
 | `audit-campaign` | Analyse ou audit du projet, seul ou avec plusieurs agents |
 | `workflow-conventions` | Orchestrateur seulement : modèles, parallélisme, statuts |
