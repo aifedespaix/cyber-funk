@@ -13,6 +13,7 @@ baisse, et tu ne peux plus juger chaque étape. Claude réfléchit au *comment* 
 | 3 | `03-prototype-visuel.md` | PC | Opus, high | 0 | **choisir la direction visuelle** |
 | 4 | `04-tranche-complete.md` | PC | Opus, high | 1, 3 | juger à l'œil et à l'oreille |
 | 5 | `05-transitions-de-quartier.md` | PC | Opus, high | 1 | tester chaque transition dans l'atelier |
+| 6 | `06-voiture.md` | PC + Blender | Opus, high | 0, 3 | valider les néons et les choix de modèle |
 | R | `retours.md` | PC | Sonnet, high | 1 | à réutiliser à chaque série de remarques |
 
 `/model` choisit le modèle et `/effort` l'effort. Le 2 peut tourner dans le cloud pendant que tu fais le 1 sur ton PC.
