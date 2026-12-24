@@ -10,19 +10,24 @@ que la mécanique.
 
 ## Lancer
 
-1. Prendre une tâche dont toutes les dépendances sont ✅ (une vague, **3 agents au plus**, dont 2 qui compilent Bevy).
+1. Prendre une tâche dont toutes les dépendances sont ✅. Au plus **3 agents qui écrivent du code**, dont 2 qui
+   compilent Bevy (disque et verrou du `target` partagé). Les agents d'analyse qui ne compilent pas : voir skill
+   `audit-campaign`.
 2. Agent avec le modèle et l'effort du tableau, worktree isolé, prompt de trois lignes (voir `docs/TASKS.md`).
 3. Dépôts attachés : `cyber-funk` et, pour le portage, `aifedespaix.com` (lecture seule).
 
 ## Modèle : la règle
 
-- **Opus** : la tâche *définit* un contrat (trait, format de fichier, protocole entre threads, machine à états).
-- **Sonnet** : elle *remplit* un contrat, avec des tests ou des critères mesurables. C'est le défaut.
-- **Haiku** : port mécanique à patron connu, d'abord en essai.
-- **Escalade** : deux échecs sur le même critère (clippy, test, perf) → relancer au modèle du dessus. Ne pas laisser un
-  agent itérer.
-- **Effort** : `medium` pour un port gardé par des tests, `high` pour rendu / WGSL / perf / concurrence, `xhigh` jamais
-  sans raison écrite.
+La colonne modèle de `docs/TASKS.md` date des tâches J d'origine ; pour un nouveau travail :
+
+- **Opus** (`opus`) : la tâche *définit* un contrat (trait, format de fichier, protocole entre threads, machine à états)
+  ou demande de juger une architecture.
+- **Sonnet** (`sonnet`) : elle *remplit* un contrat, avec des tests ou des critères mesurables. C'est le défaut.
+- **Haiku** (`haiku`) : port ou relevé mécanique à patron connu, d'abord en essai.
+- **Effort** : le défaut des modèles 5.6 est `medium`, le fixer explicitement. `medium` pour un port gardé par des
+  tests, `high` pour rendu / WGSL / perf / concurrence et pour toute revue. Au-delà, seulement avec une raison écrite.
+- **Escalade** : un agent qui s'arrête sur un blocage (règle des deux échecs, `CLAUDE.md` §4) est relancé à l'effort ou
+  au modèle du dessus.
 
 ## Superviser
 
@@ -30,7 +35,7 @@ que la mécanique.
   Avant de reprendre, vérifier le disque (`df -h`) et la place du dossier `target`.
 - Revue : CI + critères de la fiche d'abord. Revue Opus (`code-review`, `high`) seulement pour J1-03, J2-05, J2-06,
   J3-03, J4-02.
-- Disque plein (le dossier `target` atteint 25 Go : les binaires de test des crates liés à Bevy pèsent plusieurs centaines de Mo chacun) : `for c in cf-audio cf-analysis cf-control cf-show cf-render cf-cinema cf-world-neon cf-operator cyber-funk; do cargo clean -p $c; done` libère ~14 Go sans toucher aux dépendances de Bevy (15 min à recompiler). À faire quand plus aucun agent ne compile. Préventif : dans le prompt de chaque agent Bevy, demander `CARGO_INCREMENTAL=0` (le cache incrémental fait paniquer `rustc` quand le disque se remplit) ; `rm -rf target/debug/incremental target/debug/examples` et `rm -rf .claude/worktrees/*/target` sont sûrs à tout moment.
+- Disque plein : procédure de `CLAUDE.md` §5, à lancer quand plus aucun agent ne compile.
 - Après chaque fusion : passer la ligne de `docs/TASKS.md` à ✅ (les agents n'y touchent pas).
 - Conflits `Cargo.lock` : merger `main` dans la branche et laisser cargo le regénérer.
 

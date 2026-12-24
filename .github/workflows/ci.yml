@@ -47,7 +47,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets --all-features --locked
       - name: Garde d'architecture (logique métier sans Bevy)
         run: |
-          for c in cf-audio cf-analysis cf-control cf-show; do
+          for c in cf-audio cf-analysis cf-control cf-show cf-debuglog; do
             if cargo tree -p "$c" -e normal --prefix none --locked | grep -q '^bevy'; then
               echo "::error::$c dépend de Bevy (interdit, voir CLAUDE.md règle 5)"; exit 1
             fi

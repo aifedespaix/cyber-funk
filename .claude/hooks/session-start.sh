@@ -19,8 +19,23 @@ if [ ${#need[@]} -gt 0 ]; then
   DEBIAN_FRONTEND=noninteractive $SUDO apt-get install -y -qq "${need[@]}" >/dev/null
 fi
 
+# L'image cloud peut embarquer un « stable » plus vieux que le `rust-version` du Cargo.toml : rien ne compile alors.
 if command -v rustup >/dev/null 2>&1; then
+  rustup update stable --no-self-update >/dev/null 2>&1 || echo "AVERTISSEMENT : mise à jour de Rust impossible" >&2
   rustup component add rustfmt clippy >/dev/null 2>&1 || true
+fi
+
+# Outils des contrôles (CLAUDE.md §4), en binaires précompilés : les compiler prendrait de longues minutes.
+bin="${CARGO_HOME:-$HOME/.cargo}/bin"
+if ! command -v cargo-nextest >/dev/null 2>&1; then
+  curl -sSfL https://get.nexte.st/latest/linux | tar zxf - -C "$bin" || echo "AVERTISSEMENT : nextest absent" >&2
+fi
+if ! command -v cargo-deny >/dev/null 2>&1; then
+  v=0.22.3
+  tmp=$(mktemp -d)
+  curl -sSfL "https://github.com/EmbarkStudios/cargo-deny/releases/download/$v/cargo-deny-$v-x86_64-unknown-linux-musl.tar.gz" \
+    | tar zxf - -C "$tmp" && cp "$tmp"/*/cargo-deny "$bin"/ || echo "AVERTISSEMENT : cargo-deny absent" >&2
+  rm -rf "$tmp"
 fi
 
 # Dossier de compilation partagé entre les worktrees des agents : un seul exemplaire de Bevy sur le disque.

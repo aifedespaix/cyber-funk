@@ -7,55 +7,11 @@ description: Use for any Rust code in cyber-funk - style, error handling, worksp
 
 ## Workspace
 
-Le `Cargo.toml` racine porte les versions communes et les lints (extrait ci-dessous ; la référence est le fichier
-lui-même). Chaque crate écrit `[lints] workspace = true` et
-prend ses dépendances par `dep.workspace = true`.
-
-```toml
-[workspace]
-resolver = "3"
-members = ["crates/*"]
-
-[workspace.package]
-edition = "2024"
-rust-version = "1.99"          # dernier stable au moment de J0-01 (Bevy 0.20 exige ≥ 1.97.1)
-publish = false                # pas de champ license tant que le propriétaire n'a pas tranché
-repository = "https://github.com/aifedespaix/cyber-funk"
-
-[workspace.lints.rust]
-unsafe_code = "deny"           # une crate qui en a besoin met #![allow(unsafe_code)] + // SAFETY:
-missing_debug_implementations = "warn"
-unused_qualifications = "warn"
-
-[workspace.lints.clippy]
-all = { level = "deny", priority = -1 }
-pedantic = { level = "warn", priority = -1 }
-unwrap_used = "deny"
-expect_used = "deny"
-panic = "deny"
-todo = "deny"
-dbg_macro = "deny"
-print_stdout = "deny"
-print_stderr = "deny"
-float_cmp = "deny"
-# pedantic trop bruyant pour du code 3D / audio :
-cast_precision_loss = "allow"
-cast_possible_truncation = "allow"
-cast_sign_loss = "allow"
-module_name_repetitions = "allow"
-similar_names = "allow"
-too_many_lines = "warn"
-needless_pass_by_value = "allow"   # les systèmes Bevy prennent Res/Query par valeur
-
-[profile.dev]
-opt-level = 1
-[profile.dev.package."*"]
-opt-level = 3                  # dépendances optimisées : Bevy et l'audio restent fluides en debug
-
-[profile.release]
-lto = "thin"
-codegen-units = 1
-```
+Versions et lints communs : le `Cargo.toml` racine (et `clippy.toml`) font foi. Chaque crate écrit `[lints] workspace =
+true` et prend ses dépendances par `dep.workspace = true`. À connaître avant d'écrire : `unwrap`, `expect`, `panic`,
+`todo`, `dbg!`, `print!` et la comparaison stricte de flottants sont refusés par les lints ; `clippy.toml` interdit les
+accesseurs de `Mesh` qui paniquent (utiliser les variantes `try_*`). Une exception à un lint s'écrit avec
+`#[expect(lint, reason = "…")]`, au plus près du code, pour qu'elle disparaisse quand elle ne sert plus.
 
 ## Erreurs
 
