@@ -57,7 +57,10 @@ impl Plugin for IntroPlugin {
         app.init_resource::<IntroStatus>()
             .insert_resource(IntroRun(PreIntro::new()))
             // Après le trafic (qui peut poser une vraie panne) et le pilote, avant l'enseigne qui lit `DjSignIntro`.
-            .add_systems(Update, drive_intro.in_set(CfSet::Simulate).before(crate::djsign::step_sign));
+            .add_systems(
+                Update,
+                drive_intro.in_set(CfSet::Simulate).before(crate::djsign::step_sign),
+            );
     }
 }
 

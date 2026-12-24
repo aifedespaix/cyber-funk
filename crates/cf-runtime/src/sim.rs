@@ -92,10 +92,7 @@ pub(crate) fn build(app: &mut App) {
             Update,
             (CfSet::Show, CfSet::Simulate, CfSet::Direct).run_if(sim_running),
         )
-        .add_systems(
-            Update,
-            (update_clock, apply_control).chain().in_set(CfSet::Input),
-        );
+        .add_systems(Update, (update_clock, apply_control).chain().in_set(CfSet::Input));
 }
 
 /// Avance l'horloge : toujours le compteur d'images, le temps de simulation seulement hors pause.

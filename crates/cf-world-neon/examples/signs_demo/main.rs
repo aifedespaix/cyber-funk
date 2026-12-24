@@ -66,8 +66,8 @@ fn main() {
     }))
     .add_plugins((
         CorePlugin,
-
-        cf_runtime::audio::DemoRhythmPlugin,        WarmupPlugin,
+        cf_runtime::audio::DemoRhythmPlugin,
+        WarmupPlugin,
         LayersPlugin::default(),
         CullingPlugin::default(),
         DiagnosticsPlugin::default(),
@@ -75,7 +75,11 @@ fn main() {
         ChasePlugin {
             config: RunnerConfig {
                 start_z_m: 0.0,
-                speed_mps: if check { 0.0 } else { cf_world_neon::chase::CRUISE_SPEED_MPS },
+                speed_mps: if check {
+                    0.0
+                } else {
+                    cf_world_neon::chase::CRUISE_SPEED_MPS
+                },
             },
         },
     ))

@@ -57,9 +57,7 @@ impl Plugin for RunPlugin {
             // Avant la pré-intro (qui lit `RunDriven`) et avant l'enseigne.
             .add_systems(
                 Update,
-                drive_run
-                    .in_set(CfSet::Simulate)
-                    .before(crate::djsign::step_sign),
+                drive_run.in_set(CfSet::Simulate).before(crate::djsign::step_sign),
             );
     }
 }

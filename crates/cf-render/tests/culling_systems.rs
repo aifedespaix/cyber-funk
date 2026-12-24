@@ -341,7 +341,9 @@ fn la_plage_de_brume_retire_les_immeubles_lointains_et_eux_seuls() {
             .query::<(&StreamedPiece, &GlobalTransform, &ViewVisibility)>()
             .iter(app.world())
             // Famille 0 : les immeubles (les seuls à plage).
-            .filter(|(piece, t, v)| piece.archetype.index() == 0 && v.get() && t.translation().distance(eye) >= FOG_FULL_M)
+            .filter(|(piece, t, v)| {
+                piece.archetype.index() == 0 && v.get() && t.translation().distance(eye) >= FOG_FULL_M
+            })
             .count()
     };
     assert_eq!(beyond(&mut with_range), 0);

@@ -180,7 +180,7 @@ fn sanitize(samples: &[SyncSample]) -> (Vec<SyncSample>, usize) {
 fn sim_to_wall(samples: &[SyncSample]) -> Option<f64> {
     let (first, last) = (samples.first()?, samples.last()?);
     let wall = last.wall_s - first.wall_s;
-    (wall > 0.0).then(|| (last.t_s - first.t_s) / wall)
+    (wall > 0.0).then_some((last.t_s - first.t_s) / wall)
 }
 
 /// Un kick dont le pic visible a été trouvé.

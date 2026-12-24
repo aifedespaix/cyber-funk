@@ -118,7 +118,6 @@ impl Plugin for AtmospherePlugin {
                     systems::sync_scene_light::<crate::meteors::material::MeteorDebrisMaterial>,
                     systems::sync_scene_light::<crate::traffic::render::PanelMaterial>,
                     systems::sync_scene_light::<crate::traffic::render::HoloMaterial>,
-
                     systems::sync_scene_light::<crate::graffiti::holo_material::HoloMaterial>,
                 )
                     .in_set(CfSet::Present),

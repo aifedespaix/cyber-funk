@@ -268,7 +268,7 @@ impl Player {
             track: (track != NO_TRACK).then_some(track as usize),
             position_s: position_frames as f64 / rate,
             position_frames,
-            duration_s: (duration_frames > 0).then(|| duration_frames as f64 / rate),
+            duration_s: (duration_frames > 0).then_some(duration_frames as f64 / rate),
             volume: s.volume(),
             muted: s.muted.load(Ordering::Relaxed),
             mode: s.mode(),

@@ -66,10 +66,10 @@ impl Plugin for WeatherPlugin {
                 MaterialPlugin::<RainMaterial>::default(),
                 MaterialPlugin::<HazeMaterial>::default(),
             ))
-                // Cachée sans averse, la pluie ne compilerait qu'à la première goutte en plein show sans cette préchauffe.
-                .warm_material::<MistMaterial>("brume")
-                .warm_material::<RainMaterial>("pluie")
-                .warm_material::<HazeMaterial>("brume basse");
+            // Cachée sans averse, la pluie ne compilerait qu'à la première goutte en plein show sans cette préchauffe.
+            .warm_material::<MistMaterial>("brume")
+            .warm_material::<RainMaterial>("pluie")
+            .warm_material::<HazeMaterial>("brume basse");
             if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
                 mist::embed_shader(&mut shaders);
                 rain::embed_shader(&mut shaders);
