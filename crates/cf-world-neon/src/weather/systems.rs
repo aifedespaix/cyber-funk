@@ -5,10 +5,9 @@
 //! les lisent aussi) ainsi que `LensWeather` (gouttes sur l'objectif, post-process). Les matériaux ne sont réécrits que
 //! si leurs uniformes changent (Bevy ne re-prépare pas un asset qu'on n'a pas touché).
 
-use bevy::math::Vec4;
 use bevy::prelude::*;
 use cf_render::postfx::LensWeather;
-use cf_render::{AbsolutePosition, CameraPose, FloatingOrigin, QualityLevers, SceneMood, ScenePalette, StreamFocus};
+use cf_render::{AbsolutePosition, CameraPose, QualityLevers, SceneMood, ScenePalette, StreamFocus};
 use cf_runtime::RainMode;
 use cf_runtime::WeatherControl;
 use cf_runtime::audio::FilteredSignals;
@@ -17,18 +16,14 @@ use cf_runtime::{CurrentShow, CurrentShowFx};
 use super::haze::{Haze, HazeFrame, HazeMaterial, HazeRig, haze_params, haze_position};
 use super::logic::Weather;
 use super::mist::{Mist, MistMaterial, MistRig, mist_params, mist_position};
-use super::rain::{AHEAD_FRACTION, BOX_M, Rain, RainMaterial, RainParams, RainRig, TIME_WRAP_S};
 use super::storm::Lightning;
 use crate::atmosphere::systems::kept_scene;
 use crate::car::{Car, CarState};
-use crate::landmarks::CityField;
 use crate::road::RoadLook;
 use crate::sky::SkyLook;
 
 /// Vitesse de croisière (m/s) : rapport de vitesse des gouttes de l'objectif.
-const CRUISE_MPS: f32 = 40.0;
-/// Densité de pluie en mode calme (`calm ? 0.45` de `sillage-scene.ts`).
-pub const CALM_RAIN_DENSITY: f32 = 0.45;
+pub(super) const CRUISE_MPS: f32 = 40.0;
 
 /// Réglages de la météo.
 #[derive(Resource, Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,33 +81,8 @@ pub struct Thunder;
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct WeatherSet;
 
-/// Ce que la pluie lit du point suivi : sa position absolue et, si c'est la voiture, son état.
-type RainFocus = (&'static AbsolutePosition, Option<&'static CarState>);
-
-/// L'entité de la pluie (jamais le point suivi).
-type RainEntity = (With<Rain>, Without<StreamFocus>);
-
-/// Densité de gouttes voulue : l'intensité de l'averse, réduite par la qualité adaptative (`rain_density`) ou le mode calme.
-#[must_use]
-pub fn rain_density(rain: f32, levers: Option<&QualityLevers>, calm: bool) -> f32 {
-    let lever = levers.map_or(1.0, |l| l.rain_density);
-    let lever = if calm { lever.min(CALM_RAIN_DENSITY) } else { lever };
-    let density = rain * lever;
-    if density.is_finite() {
-        density.clamp(0.0, 1.0)
-    } else {
-        0.0
-    }
-}
-
-/// Inclinaison de la pluie vers l'arrière selon la vitesse de la voiture, m/s (`uTilt` de `Rain.update`).
-#[must_use]
-pub fn rain_tilt(speed_mps: f32) -> f32 {
-    0.12 + (speed_mps / 22.0).clamp(0.0, 1.8) * 0.35
-}
-
 /// Écrit un matériau seulement s'il a changé.
-fn write<M: Asset + PartialEq>(assets: &mut Assets<M>, handle: &Handle<M>, value: M) {
+pub(super) fn write<M: Asset + PartialEq>(assets: &mut Assets<M>, handle: &Handle<M>, value: M) {
     if assets.get(handle).is_some_and(|m| *m == value) {
         return;
     }
@@ -288,113 +258,4 @@ pub(super) fn update_mist(
     );
     let scene = kept_scene(&materials, &rig.material);
     write(&mut materials, &rig.material, MistMaterial { params, scene });
-}
-
-/// `CfSet::Present` : remplit le matériau de la pluie, place la boîte devant la caméra et la cache sans averse.
-#[allow(clippy::too_many_arguments)] // Les paramètres d'un système Bevy : ressources et requêtes.
-pub(super) fn update_rain(
-    time: Res<Time>,
-    state: Res<WeatherState>,
-    pose: Option<Res<CameraPose>>,
-    origin: Res<FloatingOrigin>,
-    palette: Res<ScenePalette>,
-    mood: Option<Res<SceneMood>>,
-    levers: Option<Res<QualityLevers>>,
-    sky: Option<Res<SkyLook>>,
-    field: Option<Res<CityField>>,
-    car: Query<RainFocus, With<StreamFocus>>,
-    rig: Res<RainRig>,
-    mut materials: ResMut<Assets<RainMaterial>>,
-    mut rain: Query<(&mut AbsolutePosition, &mut Visibility), RainEntity>,
-) {
-    let calm = sky.is_some_and(|s| s.calm);
-    let density = rain_density(state.weather.rain, levers.as_deref(), calm);
-    let visible = density > 0.01;
-    let center = pose.map(|p| {
-        let c = p.position;
-        bevy::math::DVec3::new(c.x, 0.0, c.z - f64::from(BOX_M.z * AHEAD_FRACTION))
-    });
-    for (mut position, mut visibility) in &mut rain {
-        if let Some(center) = center {
-            position.set_if_neq(AbsolutePosition(center));
-        }
-        let wanted = if visible && center.is_some() {
-            Visibility::Inherited
-        } else {
-            Visibility::Hidden
-        };
-        visibility.set_if_neq(wanted);
-    }
-    if !visible {
-        return;
-    }
-    let (car_render, speed) = car.single().map_or((Vec3::ZERO, 0.0), |(position, state)| {
-        (origin.to_render(position.0), state.map_or(0.0, |s| s.speed_mps))
-    });
-    let mood = mood.map_or_else(
-        || cf_render::palette::mood_color(&palette, cf_render::palette::NEUTRAL_INTENSITY),
-        |m| m.color,
-    );
-    let ice = palette.get(cf_render::palette::SceneColor::Ice);
-    let rgb = |c: cf_render::palette::LinearRgb| Vec4::new(c.r, c.g, c.b, 1.0);
-    let params = RainParams {
-        car: car_render.extend(density),
-        frame: Vec4::new(
-            (time.elapsed_secs_f64() % TIME_WRAP_S) as f32,
-            rain_tilt(speed),
-            0.0,
-            0.0,
-        ),
-        box_size: BOX_M.extend(0.0),
-        ice: rgb(ice),
-        mood: rgb(mood),
-    };
-    let field = field.as_deref().map_or_default(|f| f.params(origin.origin()));
-    let scene = kept_scene(&materials, &rig.material);
-    write(&mut materials, &rig.material, RainMaterial { params, field, scene });
-}
-
-#[cfg(test)]
-mod tests {
-    use cf_render::MAX_LEVEL;
-    use cf_render::quality::levers_for;
-
-    use super::*;
-
-    #[test]
-    fn la_densite_suit_l_averse_et_la_qualite_adaptative() {
-        let full = levers_for(0);
-        let worst = levers_for(MAX_LEVEL);
-        assert!((rain_density(1.0, Some(&full), false) - 1.0).abs() < 1e-6);
-        assert!(
-            (rain_density(1.0, Some(&worst), false) - 0.5).abs() < 1e-6,
-            "pire cran : moitié des gouttes"
-        );
-        assert!((rain_density(0.5, Some(&worst), false) - 0.25).abs() < 1e-6);
-        assert!(
-            (rain_density(1.0, None, false) - 1.0).abs() < 1e-6,
-            "sans qualité : plein"
-        );
-        assert!(
-            (rain_density(1.0, Some(&full), true) - CALM_RAIN_DENSITY).abs() < 1e-6,
-            "mode calme"
-        );
-        assert!(rain_density(f32::NAN, Some(&full), false).abs() < f32::EPSILON);
-    }
-
-    #[test]
-    fn la_densite_decroit_avec_chaque_cran_de_qualite() {
-        let densities: Vec<f32> = (0..=MAX_LEVEL)
-            .map(|l| rain_density(1.0, Some(&levers_for(l)), false))
-            .collect();
-        assert!(densities.windows(2).all(|w| w[1] <= w[0]), "{densities:?}");
-        assert!(densities[MAX_LEVEL] < densities[0], "le dernier cran allège la pluie");
-    }
-
-    #[test]
-    fn l_inclinaison_croit_avec_la_vitesse_et_se_borne() {
-        assert!((rain_tilt(0.0) - 0.12).abs() < 1e-6);
-        assert!(rain_tilt(22.0) > rain_tilt(5.0));
-        assert!((rain_tilt(10_000.0) - (0.12 + 1.8 * 0.35)).abs() < 1e-6);
-    }
 }

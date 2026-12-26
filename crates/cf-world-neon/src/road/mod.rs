@@ -43,6 +43,10 @@ pub const AHEAD_M: f64 = LENGTH_M as f64 * 0.25;
 #[require(WorldLayer)]
 pub struct Road;
 
+/// L'étape où la route choisit ses lampes et ses façades (`CfSet::Present`) : la pluie, éclairée par les mêmes, vient après.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RoadLit;
+
 /// Installe la route : matériau et shader, le plan, et les deux systèmes qui le suivent et le nourrissent.
 ///
 /// À ajouter après les plugins de rendu de Bevy : le shader est embarqué dans `Assets<Shader>` à la construction. Sans
@@ -70,7 +74,7 @@ impl Plugin for RoadPlugin {
                     .in_set(CfSet::Simulate)
                     .after(WorldSet::Chunks),
             )
-            .add_systems(Update, systems::update_material.in_set(CfSet::Present));
+            .add_systems(Update, systems::update_material.in_set(RoadLit).in_set(CfSet::Present));
     }
 }
 

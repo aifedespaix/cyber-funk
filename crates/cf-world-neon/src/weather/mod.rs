@@ -4,7 +4,7 @@
 //! - [`logic`] : le cycle des averses ([`Weather`]), pur et déterministe (RNG à graine) ;
 //! - [`mist`] : la nappe de brouillard (un plan, un shader) ;
 //! - [`haze`] : la brume basse, trois voiles qui rampent à ras de la chaussée ;
-//! - [`rain`] : la pluie (2 200 gouttes, un maillage statique, tout dans le vertex shader) et ses compteurs de coût ;
+//! - [`rain`] : la pluie (rideaux de gouttes, éclaboussures et embruns ; un maillage statique, tout dans le vertex shader) et ses compteurs de coût ;
 //! - [`storm`] : les éclairs d'orage, derrière le limiteur photosensible (règle 7) ;
 //! - [`systems`] : les systèmes et les ressources.
 //!
@@ -47,9 +47,10 @@ use cf_runtime::CfSet;
 pub use haze::{Haze, HazeMaterial};
 pub use logic::{RainPlan, Weather, show_rain_plan};
 pub use mist::{Mist, MistMaterial, MistParams};
+pub use rain::drive::{rain_density, rain_wind};
 pub use rain::{DROPS, Rain, RainMaterial, RainParams};
 pub use storm::Lightning;
-pub use systems::{Thunder, WeatherSet, WeatherSettings, WeatherState, rain_density, rain_tilt};
+pub use systems::{Thunder, WeatherSet, WeatherSettings, WeatherState};
 
 /// Installe l'atmosphère : matériaux et shaders, brume, pluie, météo.
 ///
@@ -102,7 +103,9 @@ impl Plugin for WeatherPlugin {
                 Update,
                 (
                     systems::update_mist.run_if(resource_exists::<mist::MistRig>),
-                    systems::update_rain.run_if(resource_exists::<rain::RainRig>),
+                    rain::drive::update_rain
+                        .after(crate::road::RoadLit)
+                        .run_if(resource_exists::<rain::RainRig>),
                     systems::update_haze.run_if(resource_exists::<haze::HazeRig>),
                 )
                     .in_set(CfSet::Present)

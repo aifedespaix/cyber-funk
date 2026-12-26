@@ -10,8 +10,9 @@ use cf_render::quality::levers_for;
 use cf_render::{FloatingOrigin, MAX_LEVEL, QualityLevers, ScenePalette};
 
 use super::mist::{MistMaterial, MistRig, spawn_mist};
+use super::rain::drive::update_rain;
 use super::rain::{Rain, RainMaterial, RainRig, spawn_rain};
-use super::systems::{WeatherState, step_weather, update_mist, update_rain};
+use super::systems::{WeatherState, step_weather, update_mist};
 use super::{Thunder, WeatherSettings};
 use crate::RoadLook;
 
@@ -62,6 +63,21 @@ fn la_pluie_et_la_brume_sont_creees_une_fois_et_cachees_au_repos() {
         entities,
         "aucune entité de plus en régime établi"
     );
+}
+
+/// Bevy recalcule l'`Aabb` d'un maillage qui se charge. Celui de la pluie n'a que des sommets nuls : son volume se réduisait à
+/// un point et la pluie, coupée par le culling, ne se voyait jamais.
+#[test]
+fn le_volume_de_la_pluie_survit_au_chargement_du_maillage() {
+    use bevy::camera::primitives::Aabb;
+    let mut app = app();
+    app.add_systems(PostUpdate, bevy::camera::visibility::calculate_bounds);
+    for _ in 0..5 {
+        app.update();
+    }
+    let mut query = app.world_mut().query_filtered::<&Aabb, With<Rain>>();
+    let aabb = query.single(app.world()).expect("un volume");
+    assert_eq!(*aabb, super::rain::rain_aabb());
 }
 
 #[test]

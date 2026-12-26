@@ -29,7 +29,7 @@ import bevy_pbr::render::mesh_view_bindings::view;
 //  - l'eau (`road_water.wesl`, ajouté au bout de ce fichier) : des flaques à rive franche, lisses comme un miroir, et entre
 //    elles un film sur l'asphalte rugueux qui étire les lumières en traînées verticales. Elle reflète les vraies
 //    façades du premier rang, le soleil, les lampes et la silhouette de la voiture ;
-//  - la pluie dessine des anneaux qui s'élargissent, des éclaboussures, et déforme les reflets (`rain_ripples`).
+//  - la pluie dessine de petits anneaux, des impacts, et déforme les reflets (`rain_ripples`).
 
 // L'atlas du mot « ERROR » que l'immeuble du même nom projette sur la chaussée (cuit à l'ouverture, J7-08).
 @group(constants::MATERIAL_BIND_GROUP) @binding(2) var decal_map: texture_2d<f32>;
@@ -123,33 +123,54 @@ fn prism(t: f32) -> vec3<f32> {
     return mix(mix(road.mint.rgb, road.azure.rgb, a), mix(road.violet.rgb, road.rose.rgb, b), 0.5);
 }
 
-// Les gouttes qui tombent sur le sol : trois tailles de cellules, une goutte par cellule et par cycle (0,7 à 1,5 Hz), dont
-// l'impact lance un anneau qui s'élargit en s'éteignant. Rend la pente de la surface (xy), l'éclat des anneaux (z) et
-// l'éclaboussure de l'impact (w).
-fn rain_ripples(p: vec2<f32>, time: f32, rain: f32) -> vec4<f32> {
+// Trois tirages 0..1 pour une cellule et un cycle. Entier : un hachage en flottants se dégrade à 15 km de l'origine.
+fn rain_draw(cell: vec2<f32>, cycle: f32, layer: i32) -> vec3<f32> {
+    var v = vec3<u32>(vec3<i32>(vec2<i32>(cell), i32(cycle) * 4 + layer)) * 1664525u + 1013904223u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> vec3<u32>(16u);
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return vec3<f32>(v >> vec3<u32>(8u)) / 16777216.0;
+}
+
+// Les gouttes qui frappent le sol : trois treillis tournés l'un par rapport à l'autre. À chaque cycle (1,3 à 3 Hz) une cellule
+// retire l'existence, la place et la force de sa goutte : ni grille ni répétition. L'anneau reste petit (5 à 20 cm), fin
+// d'un centimètre, avec une seconde onde à l'intérieur. Sous un pixel, il pâlit au lieu de scintiller.
+// Rend la pente de la surface (xy), la crête des anneaux (z) et l'éclat de l'impact (w).
+fn rain_ripples(p: vec2<f32>, time: f32, rain: f32, footprint: vec2<f32>) -> vec4<f32> {
     var out = vec4<f32>(0.0);
     for (var l = 0; l < 3; l++) {
-        let sc = select(select(1.2, 1.9, l == 1), 3.0, l == 0);
-        let q = p / sc + f32(l) * 13.7;
+        let sc = select(select(0.27, 0.36, l == 1), 0.55, l == 0);
+        let turn = 0.5 + 0.9 * f32(l);
+        let cs = vec2<f32>(cos(turn), sin(turn));
+        let q = vec2<f32>(p.x * cs.x - p.y * cs.y, p.x * cs.y + p.y * cs.x) / sc;
         let id = floor(q);
-        let h = hash(id + f32(l));
-        let on = step(h, 0.2 + rain * 0.6);
-        let rate = 0.7 + 0.8 * hash(id + 3.1);
-        let ph = fract(time * rate + h * 7.0);
-        let c = (vec2<f32>(hash(id + 1.7), hash(id + 9.2)) - 0.5) * 0.5;
-        let v = (fract(q) - 0.5 - c) * sc;
+        let own = rain_draw(id, 0.0, l);
+        let beat = time * (1.3 + 1.7 * own.x) + own.y * 9.0;
+        let ph = fract(beat);
+        let r = rain_draw(id, floor(beat) + 1.0, l);
+        if fract(r.z * 7.13) > rain * 0.7 {
+            continue;
+        }
+        let reach = sc * (0.14 + 0.26 * r.z * r.z);
+        let turned = (fract(q) - 0.5 - (r.xy - 0.5) * (1.0 - 2.0 * reach / sc)) * sc;
+        let v = vec2<f32>(turned.x * cs.x + turned.y * cs.y, -turned.x * cs.y + turned.y * cs.x);
         let d = length(v);
-        let radius = ph * 0.34 * sc;
-        let w = 0.04 + 0.05 * ph;
-        let env = (1.0 - ph) * (1.0 - ph);
-        let e = (d - radius) / w;
-        let wave = exp(-e * e) * env * on;
-        // Pente : la dérivée du profil (gaussienne) selon le rayon, dirigée selon le rayon.
-        let dir = v / max(d, 0.001);
-        out = vec4<f32>(out.xy + dir * (-2.0 * e / w) * wave * 0.012, out.z + wave, out.w);
-        // Éclaboussure : un éclat bref à l'impact.
-        let splash = exp(-d * d / 0.012) * pow(1.0 - ph, 6.0) * on;
-        out.w += splash;
+        let dir = v / max(d, 0.0001);
+        let px = length(dir * footprint);
+        let thin = 0.006 + 0.008 * ph;
+        let w = thin + 0.7 * px;
+        let env = (1.0 - ph) * (1.0 - ph) * thin / w;
+        let e = (d - ph * reach) / w;
+        let e2 = (d - ph * reach * 0.55) / w;
+        let wave = exp(-e * e) * env;
+        let inner = exp(-e2 * e2) * env * 0.5;
+        out = vec4<f32>(out.xy - dir * (e * wave + e2 * inner) * 0.34, out.z + wave + inner, out.w);
+        let dot_r = 0.012 + 0.7 * px;
+        out.w += exp(-d * d / (dot_r * dot_r)) * pow(1.0 - ph, 9.0) * (0.012 / dot_r);
     }
     return out;
 }
@@ -248,14 +269,14 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let near_k = 1.0 - smoothstep(30.0, 110.0, view_distance);
         var rip = vec4<f32>(0.0);
         if rain > 0.01 {
-            rip = rain_ripples(p, time, rain);
+            rip = rain_ripples(p, time, rain, footprint);
         }
         // Surface de l'eau : presque plane dans une flaque (un break la lisse tout à fait), un peu ondulée sur l'asphalte ;
         // la rugosité, elle, est dans l'étalement du reflet, pas dans ces pentes. Pluie et ondes de kick (C4) s'y ajoutent.
         let sigma = mix(0.02, 0.006, pudk) * (1.0 + 1.5 * rain) * mix(1.0, road_calm_relief(pudk, scene.surface.z), scene.fog.w);
         let n1 = vnoise_world(p * vec2<f32>(2.1, 0.55) + 3.0, vec2<f32>(2.1, 0.55)) - 0.5;
         let n2 = vnoise_world(p * vec2<f32>(0.9, 0.22) + 11.0, vec2<f32>(0.9, 0.22)) - 0.5;
-        let slope = vec2<f32>(n1, n2 * 1.5) * sigma + (rip.xy + kick_ripples(p) * scene.fog.w) * near_k;
+        let slope = vec2<f32>(n1, n2 * 1.5) * sigma + (rip.xy * (0.25 + 0.75 * pudk) + kick_ripples(p) * scene.fog.w) * near_k;
         let normal = normalize(vec3<f32>(slope.x, 1.0, slope.y));
         let incident = normalize(world - view.world_position);
         var reflected = reflect(incident, normal);
@@ -281,11 +302,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let gain = mix(FILM_GAIN * film * (0.5 + 1.0 * cover.z), PUDDLE_GAIN, pudk);
         col += min(seen, vec3<f32>(3.0)) * fresnel * gain;
 
-        // Les gouttes : anneaux qui s'élargissent (éclairés par la lumière ambiante et celle des immeubles-vitrines) et
-        // éclaboussures blanches à l'impact. Plus de gouttes au loin que l'œil ne distingue : on les fond dans la rugosité.
-        let lit = mix(ice, mood, 0.4) * 0.6 + field_light(world, vec3<f32>(0.0, 1.0, 0.0)) * 1.4;
-        col += lit * rip.z * rain * (0.5 + 0.5 * pudk) * near_k * 1.6;
-        col += ice * rip.w * rain * near_k * 1.2;
+        // Les gouttes : l'anneau se voit surtout parce qu'il tord le reflet (pente, plus haut) ; sa crête accroche en plus un
+        // peu de ce que l'eau reflète. Sur l'asphalte à peine humide, il ne reste que l'éclat de l'impact.
+        let lit = mix(ice, mood, 0.4) * 0.25 + field_light(world, vec3<f32>(0.0, 1.0, 0.0)) * 0.7 + min(seen, vec3<f32>(1.5)) * 0.5;
+        col += lit * (rip.z * (0.1 + 0.5 * pudk) + rip.w * 0.8) * rain * near_k;
     }
 
     // Ombre de contact : après l'eau, car la caisse cache aussi au sol ce qu'il refléterait.

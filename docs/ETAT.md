@@ -98,7 +98,9 @@ un changement de contenu : le monde lit les mêmes valeurs qu'avant. L'étape 6b
   affaiblis) ; flaques à rive franche et film rugueux ; l'eau reflète les vraies tours du premier rang
   (`road/street.rs`, `road_water.wesl`), le soleil, les panneaux et la silhouette de la voiture. La chaussée garde un
   fond d'humidité entre les averses (`DAMP_FLOOR` = 0,35 dans `road/systems.rs` ; 0 : elle sèche entièrement).
-- **Pluie** (gouttes, rideaux, brume) : reste à faire.
+- **Pluie** : faite. Les gouttes n'étaient jamais dessinées (Bevy recalculait leur volume en un point : `NoAutoAabb`).
+  Trois rideaux de traits, éclaboussures, impacts irréguliers sur la chaussée, gouttes d'objectif discrètes. Reste : les
+  embruns derrière la voiture se voient à peine ; `atmosphere/dust.rs` pose son volume de la même façon, à vérifier.
 
 ## Tâches J ouvertes (état réel)
 
