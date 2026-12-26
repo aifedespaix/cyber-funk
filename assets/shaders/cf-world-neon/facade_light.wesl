@@ -93,3 +93,14 @@ fn roof_chamfer(top_d: f32, px_m: f32, seed: f32) -> f32 {
     let w = max(1.5 * px_m, CHAMFER_MIN_M);
     return (1.0 - smoothstep(w, 2.0 * w, top_d)) * step(h21(vec2<f32>(seed * 0.43, 17.0)), CHAMFER_SHARE);
 }
+
+// Champ proche (étape 6b) : une façade qui défile contre la caméra fait monter puis redescendre la luminance de cases
+// entières de l'écran (cause dominante des flashs mesurés). Ses lumières sont retenues de près et retrouvent tout leur
+// éclat au loin, en fondu continu sur la distance : la ville reste aussi riche, elle clignote moins au passage.
+const NEAR_FIELD_M: f32 = 25.0;
+const NEAR_FIELD_END_M: f32 = 110.0;
+const NEAR_FIELD_GAIN: f32 = 0.4;
+
+fn near_gain(dist: f32) -> f32 {
+    return mix(NEAR_FIELD_GAIN, 1.0, smoothstep(NEAR_FIELD_M, NEAR_FIELD_END_M, dist));
+}

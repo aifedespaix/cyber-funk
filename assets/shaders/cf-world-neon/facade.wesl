@@ -269,6 +269,7 @@ fn fragment(in: FacadeVarying) -> @location(0) vec4<f32> {
     let haze = ink + facade.haze.rgb * 0.05;
     let far = tier > 2.5;
     let dist = length(in.world - cam);
+    let near = near_gain(dist);
     // Entièrement dans la brume : pas la peine de calculer fenêtres et ruissellement (les dérivées sont déjà prises).
     if dist > (380.0 - 100.0 * facade.weather.y) * vista() {
         // Avec l'atmosphère (C3), cette silhouette passe par la brume, qui est plus claire qu'elle (DA §1.2, règle 2).
@@ -285,13 +286,13 @@ fn fragment(in: FacadeVarying) -> @location(0) vec4<f32> {
             vis_col = visual_panel(in.graffiti, in.local, in.size, in.normal_l, n, normalize(cam - in.world), in.cam_l, seed, v_c, ice, dist);
         }
         let vis_f = smoothstep(120.0 * vista(), 380.0 * vista(), dist);
-        return vec4<f32>(atmo_fog(mix(vis_col * awake, haze, vis_f), in.world, cam), 1.0);
+        return vec4<f32>(atmo_fog(mix(vis_col * awake * near, haze, vis_f), in.world, cam), 1.0);
     }
 
     // Antenne : un trait lumineux dont la pointe bat avec le kick.
     if tier > 1.5 && !far {
         let tip = smoothstep(0.6, 1.0, in.local.y / in.size.y);
-        let c = v_c * (0.5 + tip * (2.2 + pulse * 3.0)) * awake;
+        let c = v_c * (0.5 + tip * (2.2 + pulse * 3.0)) * awake * near;
         let f = smoothstep(120.0 * vista(), 380.0 * vista(), dist);
         return vec4<f32>(atmo_fog(mix(c, haze, f), in.world, cam), 1.0);
     }
@@ -425,7 +426,7 @@ fn fragment(in: FacadeVarying) -> @location(0) vec4<f32> {
             trail_pane = trail_window_light(in.world, window_color) * lit * mask * (1.0 + 0.45 * wet) * power_left;
         }
         // Le plafond porte sur toute la lumière de la fenêtre, traîne comprise.
-        col += mix(pane + trail_pane, window_cap(pane * window_gain(pane_n) + trail_pane, scene.c_key.w), lit_scene);
+        col += mix(pane + trail_pane, window_cap(pane * window_gain(pane_n) + trail_pane, scene.c_key.w), lit_scene) * near;
 
         // Caisse claire : sur environ un tiers des tours, une bande de lumière tombe du sommet vers le pied pendant que
         // l'impulsion retombe (le kick, lui, fait monter la vague : les deux se croisent).
@@ -435,7 +436,7 @@ fn fragment(in: FacadeVarying) -> @location(0) vec4<f32> {
             let band_y = mix(in.size.y * 1.1, 0.0, fall * fall);
             let band_d = (in.local.y - band_y) / 2.2;
             // Un mur monte d'un palier au plus sous la musique (DA §1.1) : la bande reste en E1 quand la scène est éclairée.
-            col += mix(ice, v_c, 0.5) * exp(-band_d * band_d) * onset * reacts * mix(0.9, SNARE_BAND_E1, lit_scene);
+            col += mix(ice, v_c, 0.5) * exp(-band_d * band_d) * onset * reacts * mix(0.9, SNARE_BAND_E1, lit_scene) * near;
         }
 
         // Ruissellement : des filets d'eau qui descendent, éclairés par les fenêtres et la teinte de la tour.
@@ -463,7 +464,7 @@ fn fragment(in: FacadeVarying) -> @location(0) vec4<f32> {
         // Ceinture lumineuse à l'étage des projecteurs.
         let spot = step(0.0, in.info.y) * sstep(0.7, 0.2, abs(h - in.info.y));
         // Palier E2 avec les néons (1,5 à 2,5·θ_b) quand la scène est éclairée.
-        col += mix(ice, v_c, 0.35) * spot * mix(1.2 + pulse * 1.6, NEON_E2 + pulse * 1.0, lit_scene);
+        col += mix(ice, v_c, 0.35) * spot * mix(1.2 + pulse * 1.6, NEON_E2 + pulse * 1.0, lit_scene) * near;
 
         // Arêtes verticales en néon sur une partie des tours.
         let edge = sstep(0.14, 0.0, min(abs(u - width * 0.5), abs(u + width * 0.5)));
@@ -473,10 +474,10 @@ fn fragment(in: FacadeVarying) -> @location(0) vec4<f32> {
             // trait d'avant.
             let edge_d = min(abs(u - width * 0.5), abs(u + width * 0.5));
             let tube = neon_tube(v_c, ice, edge_d, NEON_EDGE_RADIUS) * (NEON_E2 + pulse * 1.0 + bass * 0.5);
-            col += mix(v_c * edge * (0.7 + pulse * 1.0 + bass * 0.4), tube, lit_scene) * trimmed;
+            col += mix(v_c * edge * (0.7 + pulse * 1.0 + bass * 0.4), tube, lit_scene) * trimmed * near;
             // Chanfrein lumineux de toit (DA §2.1) : un filet E2 de 1,5 pixel au sommet d'un immeuble sur trois.
             let top_d = in.size.y - in.local.y;
-            col += v_c * roof_chamfer(top_d, px_m, seed) * NEON_E2 * awake * lit_scene * select(0.0, 1.0, tier < 1.5);
+            col += v_c * roof_chamfer(top_d, px_m, seed) * NEON_E2 * awake * lit_scene * select(0.0, 1.0, tier < 1.5) * near;
         }
     } else if roof {
         // Toit : bordure néon et lueur sourde.
@@ -484,11 +485,11 @@ fn fragment(in: FacadeVarying) -> @location(0) vec4<f32> {
         let rim = sstep(0.35, 0.0, min(half_size.x - abs(in.local.x), half_size.y - abs(in.local.z)));
         let rim_d = min(half_size.x - abs(in.local.x), half_size.y - abs(in.local.z));
         let rim_tube = neon_tube(v_c, ice, rim_d, NEON_ROOF_RADIUS) * (NEON_E2 + pulse * 1.0 + noisy * 0.5);
-        col += mix(v_c * rim * (0.7 + pulse * 1.3 + noisy * 0.8), rim_tube, scene.fog.w);
+        col += mix(v_c * rim * (0.7 + pulse * 1.3 + noisy * 0.8), rim_tube, scene.fog.w) * near;
     } else {
         // Dessous (tablier des arches) : rampes lumineuses transversales.
         let ramp = sstep(0.05, 0.0, abs(fract(in.local.z / 6.0) - 0.5) - 0.42);
-        col += mix(ice, v_c, 0.5) * ramp * (0.8 + pulse * 1.2);
+        col += mix(ice, v_c, 0.5) * ramp * (0.8 + pulse * 1.2) * near;
     }
 
     // Lumières dynamiques des immeubles-vitrines, et leur zone de glitch (inversion de canaux, scanlines).

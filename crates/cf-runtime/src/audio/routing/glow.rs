@@ -12,7 +12,7 @@
 //!
 //! La luminance ne bat sur le kick que par cette enveloppe, bornée :
 //!
-//! - **en amplitude** : au plus [`GLOW_PEAK`] (≈ 0,3 au sommet réel, voir les tests), au lieu de 1 ; les shaders
+//! - **en amplitude** : au plus [`GLOW_PEAK`] (≈ 0,15 au sommet réel, voir les tests), au lieu de 1 ; les shaders
 //!   gardent leurs gains (`1 + a·pouls`), c'est le pouls qui est plus doux ;
 //! - **en pente** : la montée prend au moins [`GLOW_RISE_S`] (le `MIN_FADE` du limiteur), la descente suit une
 //!   exponentielle de constante [`GLOW_RELEASE_S`] ; ni front d'une image, ni chute d'une image.
@@ -24,7 +24,7 @@
 ///
 /// Calé en répétition sous le verrou final (étape 6 de la feuille de route « prêt pour le live ») : à 1 (l'ancien
 /// pouls), le contenu battait à 2–3 flashs/s mesurés ; voir `docs/PANNES.md`.
-pub const GLOW_PEAK: f32 = 0.35;
+pub const GLOW_PEAK: f32 = 0.2;
 /// Durée minimale (s) d'une montée de 0 au sommet : le `MIN_FADE` du limiteur photosensible.
 pub const GLOW_RISE_S: f32 = 0.08;
 /// Constante de temps (s) de la descente : un peu plus lente que l'impulsion (0,11 s), la lumière « respire ».

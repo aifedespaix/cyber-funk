@@ -62,7 +62,7 @@ descente (cause dominante des flashs mesurés à l'étape 6 : état et mesures d
 `docs/PANNES.md`, limites connues).
 
 - **Une lumière qui bat sur le kick lit `FilteredSignals::kick_glow()`**, l'accent lumineux borné
-  (`cf-runtime/src/audio/routing/glow.rs`) : sommet `GLOW_PEAK` = 0,35 (≈ 0,25 atteint à 128 BPM), montée en
+  (`cf-runtime/src/audio/routing/glow.rs`) : sommet `GLOW_PEAK` = 0,2 (≈ 0,15 atteint à 128 BPM), montée en
   `GLOW_RISE_S` = 0,08 s au moins, descente exponentielle `GLOW_RELEASE_S` = 0,16 s. Les shaders gardent leurs gains
   `1 + a·pouls` ; c'est le pouls qui est doux. Route, ciel (dôme, anneau, aurores, planètes, étoiles), façades
   (antennes, vague des fenêtres), brume, pouls des enseignes, bloom : tous sur l'accent.
@@ -77,7 +77,7 @@ descente (cause dominante des flashs mesurés à l'étape 6 : état et mesures d
   `WorldEnergy`, documenté.
 - **Un flash franc** (enseigne, faisceau, repère, trafic, flash du show) passe par un effet relié au budget
   (`FlashLimiter::link`) : compté, espacé, refusé au besoin.
-- **Budget d'amplitude d'un nouveau contenu** : à sommet d'accent (0,35), la variation de la luminance moyenne de toute
+- **Budget d'amplitude d'un nouveau contenu** : à sommet d'accent (0,2), la variation de la luminance moyenne de toute
   zone de 2,1 % de l'écran reste sous 10 % (viser 5 %). Le test `cf-runtime/tests/glow_grid.rs` le tient pour un contenu
   qui varierait de 25 % sous l'impulsion brute sur tout l'écran.
 - **Mesurer** (répétition `--rehearse`, sous Xvfb en cloud ; l'audio avance au pas de l'image : sortie cadencée) : `luma.csv` du dossier de
