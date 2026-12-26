@@ -14,7 +14,8 @@ use bevy::math::{Quat, Vec3, Vec4};
 use bevy::pbr::StandardMaterial;
 use bevy::prelude::*;
 
-fn set_if_different<A: Asset>(
+/// Écrit l'asset seulement si `differs` : Bevy ne re-prépare pas un matériau qu'on n'a pas touché.
+pub(super) fn set_if_different<A: Asset>(
     assets: &mut Assets<A>,
     handle: &Handle<A>,
     differs: impl Fn(&A) -> bool,

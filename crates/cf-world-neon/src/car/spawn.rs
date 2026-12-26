@@ -103,6 +103,8 @@ fn paint_material(def: &MaterialData, images: &[Handle<Image>], palette: &CarPal
                 rim_b: rim(palette.rose),
             },
             mask: def.mask_image.and_then(|i| images.get(i)).cloned(),
+            // Écrit par `reflect::update_city` dès la première image.
+            city: super::reflect::CityParams::default(),
         },
     }
 }

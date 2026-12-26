@@ -10,7 +10,7 @@
 // - Pas d'irisation : `StandardMaterial` n'a pas de film mince ; la finition « metallic » l'a d'ailleurs à 0.
 //
 // Le shader reprend le fragment de `pbr.wesl` de Bevy (entrée PBR depuis le matériau standard, éclairage, post-traitement)
-// et ne modifie que l'entrée PBR avant l'éclairage.
+// et ne modifie que l'entrée PBR avant l'éclairage, puis ajoute la ville reflétée (`car_reflect.wesl`, collé au bout).
 
 import bevy_pbr::render::{
     pbr_functions::{alpha_discard, apply_pbr_lighting, main_pass_post_lighting_processing},
@@ -109,6 +109,14 @@ fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) 
 
     var out: FragmentOutput;
     out.color = apply_pbr_lighting(pbr_input);
+
+    // La ville qui glisse sur la tôle (`car_reflect.wesl`). Deux couches, comme la peinture : le vernis, lisse, suit le galbe
+    // (normale géométrique). Sa réflectance de face (0,2) est forcée : un vrai vernis (0,04) ne montre rien dans une ville nocturne ; le métal dessous, plus flou, suit la normale du matériau et prend sa teinte.
+    let coat_n = normalize(in.world_normal) * select(-1.0, 1.0, is_front);
+    let coat = city_reflection(in.world_position.xyz, reflect(-v, coat_n), 0.03) * city_fresnel(0.2, dot(coat_n, v));
+    let flake = city_reflection(in.world_position.xyz, reflect(-v, n), pbr_input.material.perceptual_roughness)
+        * pbr_input.material.base_color.rgb * pbr_input.material.metallic * 1.2;
+    out.color = vec4<f32>(out.color.rgb + (coat + flake) * pm, out.color.a);
     out.color = main_pass_post_lighting_processing(pbr_input, out.color);
     return out;
 }

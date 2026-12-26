@@ -6,6 +6,7 @@
 //!   repère de la voiture, position des optiques (pur, sans GPU) ;
 //! - [`motion`], [`glow`], [`trail`], [`smoke`], [`paint`] : le mouvement de la caisse, la lumière, la traînée, la fumée
 //!   et la teinte de la peinture (logique pure, testable seule) ;
+//! - [`reflect`] : la ville reflétée par la carrosserie et les vitres ;
 //! - [`materials`], [`shapes`], [`spawn`], [`rig`], [`settings`], [`systems`], `lights`, [`effects`] : leur mise en scène
 //!   dans Bevy.
 //!
@@ -37,6 +38,7 @@ pub mod model;
 pub mod motion;
 pub mod paint;
 pub mod plate;
+pub mod reflect;
 pub mod rig;
 pub mod safety;
 pub mod screens;
@@ -178,6 +180,7 @@ impl Plugin for CarPlugin {
                     systems::advance_look,
                     glass::update_glass,
                     lights::apply_model_lights,
+                    reflect::update_city,
                     lights::apply_rig_lights,
                 )
                     .chain()

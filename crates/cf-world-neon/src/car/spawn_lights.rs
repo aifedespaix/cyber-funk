@@ -189,7 +189,7 @@ pub(super) fn spawn_lights(
         (Vec3::new(0.0, 0.04, back - 0.6), Vec3::ONE, "flaque des feux"),
     );
     let ground_quad = assets.meshes.add(shapes::ground_quad());
-    let under_material = light_material(assets, LightKind::Glow, POOL_DEPTH_BIAS);
+    let under_material = light_material(assets, LightKind::Under, POOL_DEPTH_BIAS);
     let under_entity = ground_light(
         commands,
         scene,

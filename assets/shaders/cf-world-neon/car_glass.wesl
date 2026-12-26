@@ -146,6 +146,13 @@ fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) 
 
     var out: FragmentOutput;
     out.color = apply_pbr_lighting(pbr_input);
+    // La ville qui glisse sur le verre (`car_reflect.wesl`), vue de l'extérieur seulement : au volant, rien ne doit voiler la
+    // route. Réflectance de face (0,3) forcée, comme le vernis de la tôle. La couleur est prémultipliée (mélange `Blend` de
+    // Bevy) : le reflet s'ajoute sans dépendre de la transparence.
+    let v = normalize(pbr_input.V);
+    let glass_n = normalize(pbr_input.N);
+    let seen = city_reflection(in.world_position.xyz, reflect(-v, glass_n), 0.03) * city_fresnel(0.3, dot(glass_n, v));
+    out.color = vec4<f32>(out.color.rgb + seen * select(0.0, 1.0, is_front), out.color.a);
     out.color = main_pass_post_lighting_processing(pbr_input, out.color);
     return out;
 }

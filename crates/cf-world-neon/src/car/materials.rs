@@ -25,7 +25,12 @@ const LIGHT_SOURCE: &str = concat!(
 const LIGHT_PATH: &str = "cf-world-neon/car_light.wesl";
 /// Shader de la peinture, embarqué.
 const PAINT_SHADER: Handle<Shader> = uuid_handle!("9d41c6e8-0a5b-4e73-8f2c-7b1e3a5d9c04");
-const PAINT_SOURCE: &str = include_str!("../../../../assets/shaders/cf-world-neon/car_paint.wesl");
+/// `car_paint.wesl` suivi de `car_reflect.wesl` : la ville reflétée (bloc `City`, `reflect.rs`).
+const PAINT_SOURCE: &str = concat!(
+    include_str!("../../../../assets/shaders/cf-world-neon/car_paint.wesl"),
+    "\n",
+    include_str!("../../../../assets/shaders/cf-world-neon/car_reflect.wesl")
+);
 const PAINT_PATH: &str = "cf-world-neon/car_paint.wesl";
 
 /// Enregistre les shaders de la voiture dans `Assets<Shader>`.
@@ -57,6 +62,8 @@ pub enum LightKind {
     Smoke = 4,
     /// Bande de la traînée : la couleur du sommet porte l'opacité.
     Ribbon = 5,
+    /// Lueur sous la caisse : un [`Glow`](Self::Glow) évidé sous le plancher, pour laisser l'ombre de contact visible.
+    Under = 6,
 }
 
 /// Les uniformes du shader des lumières : tout en `Vec4`, la disposition mémoire ne dépend d'aucune règle d'alignement.
@@ -174,6 +181,9 @@ pub struct CarPaintExt {
     #[texture(101)]
     #[sampler(102)]
     pub mask: Option<Handle<Image>>,
+    /// La ville reflétée par le vernis (`reflect.rs`).
+    #[uniform(103)]
+    pub city: super::reflect::CityParams,
 }
 
 impl MaterialExtension for CarPaintExt {

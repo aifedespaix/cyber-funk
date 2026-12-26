@@ -48,3 +48,20 @@ fn kick_ripples(p: vec2<f32>) -> vec2<f32> {
     }
     return (to / r) * slope * ROAD_KICK_SLOPE * scene.shell.w * 2.0;
 }
+
+// Ombre de contact de la voiture : profondeur au plus noir, demi-tailles du plancher (m), arrondi des angles (m).
+const ROAD_SHADOW_DEPTH: f32 = 0.88;
+const ROAD_SHADOW_HALF: vec2<f32> = vec2<f32>(0.92, 2.2);
+const ROAD_SHADOW_ROUND: f32 = 0.3;
+
+// Part d'ombre (0..1) sous la voiture. `car` : position (xyz) et présence (w), `heading` : sinus et cosinus de son lacet.
+// Une boîte arrondie, orientée ; en vol la pénombre s'élargit puis l'ombre s'efface.
+fn car_shadow(p: vec2<f32>, car: vec4<f32>, heading: vec2<f32>) -> f32 {
+    let q = p - car.xz;
+    let local = vec2<f32>(q.x * heading.y - q.y * heading.x, q.x * heading.x + q.y * heading.y);
+    let e = abs(local) - ROAD_SHADOW_HALF + ROAD_SHADOW_ROUND;
+    let d = length(max(e, vec2<f32>(0.0))) + min(max(e.x, e.y), 0.0) - ROAD_SHADOW_ROUND;
+    let height = max(car.y, 0.0);
+    let shade = 1.0 - smoothstep(-0.1 - 0.4 * height, 0.8 + 0.7 * height, d);
+    return shade * (1.0 - smoothstep(0.2, 4.0, height)) * car.w;
+}

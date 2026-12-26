@@ -49,14 +49,14 @@ struct Road {
     // Lueur sous la voiture (`uGlow`) et teinte d'ambiance de la section (`uMood`).
     glow: vec4<f32>,
     mood: vec4<f32>,
-    // xyz : voiture en repère rendu (`uCar`).
+    // xyz : voiture en repère rendu (`uCar`), w : sa présence (0 à 1), qui dose l'ombre de contact.
     car: vec4<f32>,
     // x : temps (s), y : pouls (`uPulse`), z : basses (`uEnergy`), w : freinage (`uBrake`).
     frame: vec4<f32>,
     // x : part dessinée (`uDraw`, 1 = tout), y : humidité (`uWet`), z : pluie (`uRain`).
     look: vec4<f32>,
     // Position de l'origine flottante (m) modulo la période de la teinte : x pour les liserés (2π × 10 / 0,035 m), y pour
-    // les joints (2π × 10 / 0,05 m). Voir plus haut, « teintes continues ».
+    // les joints (2π × 10 / 0,05 m). Voir plus haut, « teintes continues ». z, w : sinus et cosinus du lacet de la voiture.
     phase: vec4<f32>,
 }
 
@@ -346,6 +346,9 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         col += lit * rip.z * rain * (0.5 + 0.5 * pudk) * near_k * 1.6;
         col += ice * rip.w * rain * near_k * 1.2;
     }
+
+    // Ombre de contact : après l'eau, car la caisse cache aussi au sol ce qu'il refléterait.
+    col *= 1.0 - ROAD_SHADOW_DEPTH * car_shadow(p, road.car, road.phase.zw);
 
     // Zone de glitch : scanlines qui défilent, bandes aux canaux inversés.
     let zw = field_zone(world);

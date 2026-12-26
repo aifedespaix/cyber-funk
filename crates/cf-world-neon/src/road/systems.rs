@@ -10,6 +10,7 @@ use cf_runtime::audio::FilteredSignals;
 use super::lamps::{LampInputs, RoadLamps, build_lamps};
 use super::material::RoadParams;
 use super::{AHEAD_M, Road, RoadLook, RoadMaterial};
+use crate::car::CarState;
 use crate::landmarks::field::{CityField, FieldParams};
 use crate::traffic::TrafficDirector;
 
@@ -49,6 +50,10 @@ pub struct FrameInputs {
     pub time_s: f64,
     /// La voiture, en repère rendu (relatif à l'origine flottante), en m.
     pub car_render: Vec3,
+    /// Présence de la carrosserie, 0 à 1 (`SyncLook::body`) : dose l'ombre de contact. Sans voiture : 0.
+    pub car_presence: f32,
+    /// Sinus et cosinus du lacet de la voiture.
+    pub car_heading: Vec2,
     /// Pouls du kick, 0 à 1 (`b.pulse`).
     pub pulse: f32,
     /// Énergie des basses, 0 à 1 (`b.bass`).
@@ -57,6 +62,12 @@ pub struct FrameInputs {
     pub intensity: f32,
     /// Position z (absolue, m) de l'origine flottante : la teinte des liserés et des joints en garde la phase.
     pub origin_z: f64,
+}
+
+/// Sinus et cosinus du lacet d'une rotation : où pointe son axe +z, vu du dessus. À la verticale : droit devant.
+fn heading(rotation: Quat) -> Vec2 {
+    let axis = rotation * Vec3::Z;
+    Vec2::new(axis.x, axis.z).normalize_or(Vec2::Y)
 }
 
 fn vec4(color: LinearRgba) -> Vec4 {
@@ -76,7 +87,7 @@ pub fn build_params(look: &RoadLook, frame: &FrameInputs) -> RoadParams {
         ice: vec4(p.ice),
         glow: vec4(look.glow),
         mood: vec4(p.mood(frame.intensity)),
-        car: frame.car_render.extend(0.0),
+        car: frame.car_render.extend(frame.car_presence.clamp(0.0, 1.0)),
         frame: Vec4::new(
             (frame.time_s % TIME_WRAP_S) as f32,
             frame.pulse,
@@ -92,8 +103,8 @@ pub fn build_params(look: &RoadLook, frame: &FrameInputs) -> RoadParams {
         phase: Vec4::new(
             origin_phase_m(frame.origin_z, EDGE_HUE_PER_M),
             origin_phase_m(frame.origin_z, SEAM_HUE_PER_M),
-            0.0,
-            0.0,
+            frame.car_heading.x,
+            frame.car_heading.y,
         ),
     }
 }
@@ -128,7 +139,7 @@ pub(super) fn update_material(
     signals: Option<Res<FilteredSignals>>,
     look: Res<RoadLook>,
     origin: Res<FloatingOrigin>,
-    focus: Query<&AbsolutePosition, With<StreamFocus>>,
+    focus: Query<(&AbsolutePosition, &Transform, Option<&CarState>), With<StreamFocus>>,
     road: Query<&MeshMaterial3d<RoadMaterial>, With<Road>>,
     mut materials: ResMut<Assets<RoadMaterial>>,
     world: ReflectedWorld,
@@ -138,12 +149,23 @@ pub(super) fn update_material(
     let (bass, intensity) = features
         .energy()
         .map_or((0.0, DEFAULT_INTENSITY), |f| (f.bass, f.intensity));
-    let car_render = focus.single().map_or(Vec3::ZERO, |car| origin.to_render(car.0));
+    let (car_render, car_presence, car_heading) =
+        focus
+            .single()
+            .map_or((Vec3::ZERO, 0.0, Vec2::Y), |(position, transform, state)| {
+                (
+                    origin.to_render(position.0),
+                    state.map_or(0.0, |state| state.sync.body),
+                    heading(transform.rotation),
+                )
+            });
     let params = build_params(
         &look,
         &FrameInputs {
             time_s: look.clock_s.unwrap_or_else(|| time.elapsed_secs_f64()),
             car_render,
+            car_presence,
+            car_heading,
             pulse,
             bass,
             intensity,
@@ -196,6 +218,8 @@ mod tests {
         FrameInputs {
             time_s: 12.5,
             car_render: Vec3::new(0.0, 0.0, -1234.5),
+            car_presence: 1.0,
+            car_heading: Vec2::Y,
             pulse: 0.6,
             bass: 0.3,
             intensity: 0.5,
@@ -218,6 +242,28 @@ mod tests {
         assert!((params.look.y - 0.7).abs() < 1e-6);
         // Intensité 0,5 : la teinte d'ambiance est le violet du groove.
         assert!((params.mood.x - look.palette.violet.red).abs() < 1e-6);
+    }
+
+    /// L'ombre de contact tourne avec la caisse : `(x, z)` du shader ramené dans le repère de la voiture.
+    #[test]
+    fn le_lacet_de_l_ombre_est_celui_de_la_voiture() {
+        assert!((heading(Quat::IDENTITY) - Vec2::Y).length() < 1e-6);
+        let yaw = 0.4;
+        let h = heading(Quat::from_rotation_y(yaw));
+        assert!((h - Vec2::new(yaw.sin(), yaw.cos())).length() < 1e-6);
+        let nose = Quat::from_rotation_y(yaw) * Vec3::new(0.3, 0.0, -2.0);
+        // Même calcul que `car_shadow` de `road_surface.wesl`.
+        let local = Vec2::new(nose.x * h.y - nose.z * h.x, nose.x * h.x + nose.z * h.y);
+        assert!((local - Vec2::new(0.3, -2.0)).length() < 1e-5, "{local}");
+        let params = build_params(
+            &RoadLook::default(),
+            &FrameInputs {
+                car_heading: h,
+                ..frame()
+            },
+        );
+        assert!((params.phase.z - h.x).abs() < 1e-6 && (params.phase.w - h.y).abs() < 1e-6);
+        assert!((params.car.w - 1.0).abs() < 1e-6);
     }
 
     /// `prism` : les deux sinus du mélange de teintes, à la position `z` et au temps `time_s`.

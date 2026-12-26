@@ -21,7 +21,12 @@ use super::settings::CRUISE_SPEED_MPS;
 use crate::RoadLook;
 
 const GLASS_SHADER: Handle<Shader> = uuid_handle!("5c9e1d73-2a84-4b60-9f17-e3a8d0b46c25");
-const GLASS_SOURCE: &str = include_str!("../../../../assets/shaders/cf-world-neon/car_glass.wesl");
+/// `car_glass.wesl` suivi de `car_reflect.wesl` : la ville reflétée (bloc `City`, `reflect.rs`).
+const GLASS_SOURCE: &str = concat!(
+    include_str!("../../../../assets/shaders/cf-world-neon/car_glass.wesl"),
+    "\n",
+    include_str!("../../../../assets/shaders/cf-world-neon/car_reflect.wesl")
+);
 const GLASS_PATH: &str = "cf-world-neon/car_glass.wesl";
 
 /// Au-delà de cette période (s), l'horloge des gouttes repart de zéro : elle reste petite, donc précise (le motif saute une
@@ -49,6 +54,9 @@ pub struct CarGlassExt {
     /// Uniformes envoyés au shader.
     #[uniform(100)]
     pub params: GlassParams,
+    /// La ville reflétée par le verre (`reflect.rs`).
+    #[uniform(103)]
+    pub city: super::reflect::CityParams,
 }
 
 impl MaterialExtension for CarGlassExt {

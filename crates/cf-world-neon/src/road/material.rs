@@ -51,13 +51,14 @@ pub struct RoadParams {
     pub glow: Vec4,
     /// Teinte d'ambiance de la section (`uMood`).
     pub mood: Vec4,
-    /// `xyz` : la voiture, en repère rendu (`uCar`).
+    /// `xyz` : la voiture, en repère rendu (`uCar`) ; `w` : sa présence, 0 à 1 (ombre de contact).
     pub car: Vec4,
     /// `x` : temps (s), `y` : pouls (`uPulse`), `z` : basses (`uEnergy`), `w` : freinage (`uBrake`).
     pub frame: Vec4,
     /// `x` : part de la route dessinée (`uDraw`), `y` : humidité (`uWet`), `z` : pluie (`uRain`).
     pub look: Vec4,
-    /// Position de l'origine flottante (m) modulo la période des teintes qui défilent : `x` liserés, `y` joints.
+    /// Position de l'origine flottante (m) modulo la période des teintes qui défilent : `x` liserés, `y` joints. `zw` :
+    /// sinus et cosinus du lacet de la voiture (ombre de contact).
     pub phase: Vec4,
 }
 

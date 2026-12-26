@@ -35,6 +35,7 @@ const KIND_HALO: f32 = 2.0;
 const KIND_GLOW: f32 = 3.0;
 const KIND_SMOKE: f32 = 4.0;
 const KIND_RIBBON: f32 = 5.0;
+const KIND_UNDER: f32 = 6.0;
 
 struct Vertex {
     @builtin(instance_index) instance_index: u32,
@@ -128,6 +129,14 @@ fn fragment(in: VertexOut) -> @location(0) vec4<f32> {
     if kind == KIND_HALO || kind == KIND_GLOW {
         let d = length(in.uv - vec2<f32>(0.5)) * 2.0;
         return additive(light.color.rgb, radial(d) * k);
+    }
+    if kind == KIND_UNDER {
+        // Lueur sous la caisse : le néon éclaire le sol autour de la voiture, pas sous son plancher, où vit l'ombre de
+        // contact (`car_shadow` de la route). Demi-tailles du plancher dans le carré (3,2 m x 5 à 6,2 m) : 0,56 x 0,78.
+        let q = in.uv * 2.0 - vec2<f32>(1.0);
+        let e = abs(q) - vec2<f32>(0.56, 0.78);
+        let outside = length(max(e, vec2<f32>(0.0))) + min(max(e.x, e.y), 0.0);
+        return additive(light.color.rgb, radial(length(q)) * smoothstep(-0.22, 0.12, outside) * k);
     }
     if kind == KIND_SMOKE {
         // Disque flou : couleur et opacité de chaque particule viennent de la couleur du sommet.
