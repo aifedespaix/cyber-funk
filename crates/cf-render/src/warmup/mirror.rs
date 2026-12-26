@@ -100,18 +100,35 @@ fn view_distance(projection: &Projection) -> f32 {
     }
 }
 
-/// Pose chaque copie au milieu du volume de vision de la première caméra qui partage une de ses couches.
+/// Images passées devant chaque caméra avant de passer à la suivante : la visibilité calculée une image est extraite et
+/// spécialisée à la même image ; deux images laissent une marge. Un tour complet reste sous `STABLE_FRAMES`.
+const FRAMES_PER_CAMERA: usize = 2;
+
+/// Pose chaque copie au milieu du volume de vision des caméras actives qui partagent une de ses couches, **l'une après
+/// l'autre** : un pipeline se spécialise par caméra (format, MSAA, prépasses). S'en tenir à la première laissait au
+/// hasard de l'ordre des archétypes, qui change d'un binaire à l'autre, le choix entre la caméra du monde et les écrans
+/// de la voiture ; l'autre compilait alors ses pipelines en plein show.
 ///
 /// Rejouée à chaque image de chargement : les caméras bougent (réalisateur, point suivi). Une copie sans caméra
 /// correspondante reste où elle est (elle n'est alors vue de personne, aucun pipeline à compiler pour elle).
 pub(super) fn place_warm_entities(
     cameras: Query<(&Camera, &GlobalTransform, &Projection, Option<&RenderLayers>), Without<Curtain>>,
     mut warm: Query<(&WarmEntity, &RenderLayers, &mut Transform)>,
+    mut frame: Local<usize>,
 ) {
+    let turn = *frame / FRAMES_PER_CAMERA;
+    *frame = frame.wrapping_add(1);
     for (entity, layers, mut transform) in &mut warm {
-        let Some((_, camera_transform, projection, _)) = cameras.iter().find(|(camera, _, _, camera_layers)| {
-            camera.is_active && camera_layers.cloned().unwrap_or_default().intersects(layers)
-        }) else {
+        let seeing = || {
+            cameras.iter().filter(|(camera, _, _, camera_layers)| {
+                camera.is_active && camera_layers.cloned().unwrap_or_default().intersects(layers)
+            })
+        };
+        let count = seeing().count();
+        if count == 0 {
+            continue;
+        }
+        let Some((_, camera_transform, projection, _)) = seeing().nth(turn % count) else {
             continue;
         };
         let distance = view_distance(projection);
@@ -190,5 +207,38 @@ mod tests {
             ..OrthographicProjection::default_3d()
         });
         assert!(view_distance(&overlay).abs() < f32::EPSILON);
+    }
+
+    /// Une copie passe devant **toutes** les caméras actives de sa couche, quel que soit leur ordre, en moins d'images
+    /// que la préchauffe n'en attend sans nouveau pipeline avant d'ouvrir.
+    #[test]
+    fn chaque_copie_passe_devant_toutes_les_cameras_de_sa_couche() {
+        let mut app = App::new();
+        app.add_systems(Update, place_warm_entities);
+        let camera = |x: f32, layers: RenderLayers, is_active: bool| {
+            (
+                Camera { is_active, ..default() },
+                Projection::Perspective(PerspectiveProjection::default()),
+                GlobalTransform::from_xyz(x, 0.0, 0.0),
+                layers,
+            )
+        };
+        app.world_mut().spawn(camera(1_000.0, RenderLayers::layer(1), true));
+        app.world_mut()
+            .spawn(camera(2_000.0, RenderLayers::from_layers(&[0, 1]), true));
+        app.world_mut().spawn(camera(3_000.0, RenderLayers::layer(1), false));
+        app.world_mut().spawn(camera(4_000.0, RenderLayers::layer(2), true));
+        let copy = app
+            .world_mut()
+            .spawn((WarmEntity { radius: 1.0 }, RenderLayers::layer(1), Transform::default()))
+            .id();
+        let mut seen = HashSet::new();
+        for _ in 0..super::super::plugin::STABLE_FRAMES {
+            app.update();
+            if let Some(at) = app.world().get::<Transform>(copy) {
+                seen.insert(at.translation.x.round() as i32);
+            }
+        }
+        assert_eq!(seen, HashSet::from([1_000, 2_000]));
     }
 }
