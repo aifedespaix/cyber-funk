@@ -114,7 +114,10 @@ fn fragment(in: VertexOut) -> @location(0) vec4<f32> {
         let along = in.uv.y;
         // `max(…, 0)` : l'interpolation peut dépasser 1 d'un ulp, et `pow` d'un négatif donne NaN, que le bloom étale en taches noires.
         let fade = pow(max(1.0 - along, 0.0), 1.7) * smoothstep(0.0, 0.05, along);
-        return additive(light.color.rgb, edge * fade * k);
+        // Un volume que l'œil traverse, ou presque, n'a plus de profondeur à éclairer : sans ce fondu, un plan de face
+        // regardait la route à travers les deux cônes, et leur voile gris couvrait la moitié de l'image.
+        let clear = smoothstep(3.0, 16.0, length(in.view_dir));
+        return additive(light.color.rgb, edge * fade * k * clear);
     }
     if kind == KIND_POOL {
         // Deux flaques de lumière côte à côte (une par optique) qui s'étirent et s'éteignent loin de la voiture.
@@ -123,7 +126,7 @@ fn fragment(in: VertexOut) -> @location(0) vec4<f32> {
         let f = in.uv.y;
         let split = (abs(u) - light.params.y) * 3.4;
         let lobe = exp(-split * split);
-        let reach = pow(max(1.0 - f, 0.0), 1.5) * smoothstep(0.0, 0.06, f);
+        let reach = pow(max(1.0 - f, 0.0), 1.5) * smoothstep(0.0, 0.3, f);
         return additive(light.color.rgb, lobe * reach * k);
     }
     if kind == KIND_HALO || kind == KIND_GLOW {

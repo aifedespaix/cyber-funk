@@ -87,7 +87,7 @@ fn vec4(color: LinearRgb) -> Vec4 {
 
 /// Les seize teintes que le tag d'une pièce nomme : le cycle prismatique (0..5), puis les couleurs de la scène (6..15, dans
 /// l'ordre de [`SceneColor::ALL`] sans l'encre), voir [`tint_rank`].
-fn tints(palette: &ScenePalette) -> [Vec4; TINT_COUNT] {
+pub(crate) fn tints(palette: &ScenePalette) -> [Vec4; TINT_COUNT] {
     let mut out = [Vec4::ZERO; TINT_COUNT];
     for (slot, color) in out.iter_mut().zip(palette.prismatic_cycle()) {
         *slot = vec4(color);

@@ -17,6 +17,7 @@
 mod lamps;
 mod look;
 mod material;
+mod street;
 pub mod surface;
 mod systems;
 
@@ -28,6 +29,7 @@ use cf_runtime::CfSet;
 pub use lamps::{CAR_LAMPS, LampInputs, MAX_LAMPS, RoadLamps, build_lamps};
 pub use look::{RoadLook, RoadPalette};
 pub use material::{RoadMaterial, RoadParams};
+pub use street::{STREET_CELL_M, STREET_CELLS, STREET_ROWS, Street, StreetParams};
 pub use systems::{FrameInputs, build_params};
 
 /// Longueur du plan de la route, en m (`LENGTH` de `road.ts`).
@@ -60,10 +62,13 @@ impl Plugin for RoadPlugin {
             app.init_asset::<RoadMaterial>();
         }
         app.init_resource::<RoadLook>()
+            .init_resource::<Street>()
             .add_systems(Startup, spawn_road)
             .add_systems(
                 Update,
-                systems::follow_focus.in_set(CfSet::Simulate).after(WorldSet::Chunks),
+                (systems::follow_focus, street::follow_street)
+                    .in_set(CfSet::Simulate)
+                    .after(WorldSet::Chunks),
             )
             .add_systems(Update, systems::update_material.in_set(CfSet::Present));
     }

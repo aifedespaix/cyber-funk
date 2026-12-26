@@ -26,11 +26,9 @@ import bevy_pbr::render::mesh_view_bindings::view;
 //
 //  - `Lamps` : jusqu'à 24 lampes ponctuelles que le processeur choisit chaque image (feux et néons de la voiture, puis les
 //    points lumineux les plus forts près d'elle : gyrophares, drones, feux de position), en repère rendu ;
-//  - le reflet d'une lampe est calculé par le rayon réfléchi : la normale du sol est perturbée par le relief de
-//    l'asphalte (étiré dans le sens de la marche, d'où les traînées verticales sous les lumières), les flaques (lisses) et les
-//    anneaux des gouttes ; la lampe s'allume là où ce rayon passe près d'elle ;
-//  - les fenêtres des immeubles se reflètent de la même façon : le rayon réfléchi est lancé contre les plans des façades, et
-//    on y lit la grille de fenêtres (`facade_reflection`) ;
+//  - l'eau (`road_water.wesl`, ajouté au bout de ce fichier) : des flaques à rive franche, lisses comme un miroir, et entre
+//    elles un film sur l'asphalte rugueux qui étire les lumières en traînées verticales. Elle reflète les vraies
+//    façades du premier rang, le soleil, les lampes et la silhouette de la voiture ;
 //  - la pluie dessine des anneaux qui s'élargissent, des éclaboussures, et déforme les reflets (`rain_ripples`).
 
 // L'atlas du mot « ERROR » que l'immeuble du même nom projette sur la chaussée (cuit à l'ouverture, J7-08).
@@ -125,71 +123,6 @@ fn prism(t: f32) -> vec3<f32> {
     return mix(mix(road.mint.rgb, road.azure.rgb, a), mix(road.violet.rgb, road.rose.rgb, b), 0.5);
 }
 
-// Reflet des lampes dans un sol dont le rayon réfléchi est `r` en `p`. `rough` : étalement angulaire du reflet (rad) ; un
-// sol lisse concentre la lampe, un sol rugueux l'étire en traînée.
-fn lamp_reflection(p: vec3<f32>, r: vec3<f32>, rough: f32) -> vec3<f32> {
-    var acc = vec3<f32>(0.0);
-    for (var i = 0; i < 24; i++) {
-        let c = lamps.color[i].rgb;
-        if c.r + c.g + c.b < 0.001 {
-            continue;
-        }
-        let size = lamps.pos[i].w;
-        let to = lamps.pos[i].xyz - p;
-        let along = dot(to, r);
-        if along < 0.5 {
-            continue;
-        }
-        // Distance de la lampe au rayon, et largeur du reflet à cette distance.
-        let d2 = max(dot(to, to) - along * along, 0.0);
-        let s = size + rough * along;
-        let k = (size * size) / (d2 + s * s);
-        // Coupure douce loin de la lampe : le reflet ne s'étend pas à l'infini.
-        let cut = 1.0 - smoothstep(0.0, 1.0, d2 / (36.0 * s * s));
-        acc += c * min(k, 1.0) * cut;
-    }
-    return acc;
-}
-
-// Reflet des fenêtres des deux rangées d'immeubles (façades à 15,5 m de l'axe) : le rayon réfléchi `r` est lancé contre
-// chaque plan, et la grille de fenêtres (travées de 1,3 m, étages de 2,4 m, une sur deux allumée, comme sur les façades) y est
-// lue au point touché. Les couleurs viennent de la palette.
-fn facade_reflection(p: vec3<f32>, r: vec3<f32>) -> vec3<f32> {
-    var acc = vec3<f32>(0.0);
-    for (var s = 0; s < 2; s++) {
-        let side = select(1.0, -1.0, s == 0);
-        if r.x * side < 0.08 {
-            continue;
-        }
-        let t = (side * 15.5 - p.x) / r.x;
-        if t < 1.0 || t > 260.0 {
-            continue;
-        }
-        let h = p + r * t;
-        if h.y < 0.0 || h.y > 80.0 {
-            continue;
-        }
-        let cell = vec2<f32>(h.z / 1.3, h.y / 2.4);
-        let id = floor(cell);
-        let f = fract(cell);
-        // Avec l'éclairage de scène (C4), le reflet suit la hiérarchie des façades : part des étages allumés
-        // `0,18 + 0,42·Δ`, fenêtres allumées par étages entiers (constantes de `facade_light.wesl`, comparées par un test
-        // Rust). Bloc à zéro : une fenêtre sur deux, comme avant.
-        let share = ROAD_WINDOW_SHARE_CALM + ROAD_WINDOW_SHARE_DELTA * clamp(scene.c_fill.w, 0.0, 1.0);
-        let floor_on = step(h21(vec2<f32>(id.y * 1.37 + 5.0, side * 9.0)), share);
-        let lit = step(h21(id + vec2<f32>(side * 9.0, 3.0)), mix(0.5, mix(ROAD_WINDOW_OFF_FLOOR, ROAD_WINDOW_ON_FLOOR, floor_on), scene.fog.w));
-        let pane = smoothstep(0.1, 0.22, f.x) * (1.0 - smoothstep(0.78, 0.9, f.x))
-            * smoothstep(0.15, 0.3, f.y) * (1.0 - smoothstep(0.7, 0.85, f.y));
-        let tone = h21(id + 57.0);
-        let warm = mix(road.violet.rgb, road.rose.rgb, clamp((tone - 0.5) * 2.0, 0.0, 1.0));
-        let cool = mix(road.mint.rgb, road.azure.rgb, clamp(tone * 2.0, 0.0, 1.0));
-        let colour = select(cool, warm, tone > 0.5);
-        let bright = 0.55 + 0.45 * step(0.8, h21(id + 11.0));
-        acc += colour * lit * pane * bright * (1.0 - smoothstep(120.0, 260.0, t));
-    }
-    return acc;
-}
-
 // Les gouttes qui tombent sur le sol : trois tailles de cellules, une goutte par cellule et par cycle (0,7 à 1,5 Hz), dont
 // l'impact lance un anneau qui s'élargit en s'éteignant. Rend la pente de la surface (xy), l'éclat des anneaux (z) et
 // l'éclaboussure de l'impact (w).
@@ -249,11 +182,16 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let grain = mix(grain_raw, mix(grain_raw, 0.5, smoothstep(0.25, 0.6, grain_px)), scene.fog.w);
     var col = ink * (0.82 + 0.3 * grain);
 
-    // Pluie : des flaques irrégulières. Mouillé, l'asphalte s'assombrit et reflète ; sec, il reste mat.
-    let pud = smoothstep(0.34, 0.66, vnoise_world(p * vec2<f32>(0.35, 0.12) + 7.0, vec2<f32>(0.35, 0.12)) * 0.6
-        + vnoise_world(p * vec2<f32>(1.3, 0.5), vec2<f32>(1.3, 0.5)) * 0.4);
+    // L'eau : flaques à rive franche, film mince entre elles. Mouillé, l'asphalte s'assombrit (la rive aussi) ; une flaque ne
+    // renvoie presque plus de lumière diffuse : c'est ce noir qui rend ses reflets nets.
+    let footprint = fwidth(p);
+    let cover = water_cover(p, max(wet, rain), footprint);
+    let pud = cover.x;
+    let film = smoothstep(0.0, 0.8, max(wet, rain));
     let wet_k = wet * (0.55 + 0.45 * pud);
-    col *= 1.0 - 0.35 * wet_k;
+    col *= (1.0 - 0.4 * film) * (1.0 - 0.6 * cover.y);
+    // Part de la lumière diffuse (halos, lueurs) que la surface renvoie encore.
+    let matte = (1.0 - 0.45 * film) * (1.0 - 0.88 * pud) * (0.7 + 0.6 * cover.z);
 
     // Bords : liserés lumineux qui changent de teinte le long de la route
     // L'ambiance du morceau (calme, groove, sommet) teinte les liserés.
@@ -275,12 +213,12 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // Lueur colorée sous la voiture
     let d = (p - car.xz) / vec2<f32>(2.6, 4.2);
     let glow = exp(-dot(d, d));
-    col += mix(road.mint.rgb, glow_color, 0.6) * glow * (0.1 + pulse * 0.2 + energy * 0.1) + glow_color * exp(-dot(d, d) * 1.6) * 0.22;
+    col += (mix(road.mint.rgb, glow_color, 0.6) * glow * (0.1 + pulse * 0.2 + energy * 0.1) + glow_color * exp(-dot(d, d) * 1.6) * 0.22) * matte;
 
     // Flaque de lumière sous le sujet (C4, DA §1.2 règle 6) : `c·exp(−r²/σ²)`, σ = 6 m, dans la teinte de la lumière
     // principale. Elle suit le sujet et lui garde le contraste local le plus fort. Bloc à zéro : rien.
     let pool_r = (p - scene.source.xz) / ROAD_POOL_SIGMA_M;
-    col += scene.c_key.rgb * ROAD_POOL_GAIN * exp(-dot(pool_r, pool_r)) * scene.fog.w;
+    col += scene.c_key.rgb * ROAD_POOL_GAIN * exp(-dot(pool_r, pool_r)) * scene.fog.w * matte;
 
     // Sol mouillé : les lumières des immeubles-vitrines y laissent un reflet et une lueur.
     col += field_sheen(world, view.world_position) * (0.38 + wet_k * 2.4)
@@ -298,47 +236,50 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let r = (hq - vec2<f32>(sx * 1.05, 2.8)) / vec2<f32>(0.5, 2.4);
         behind += exp(-dot(r, r));
     }
-    col += mix(ice, glow_color, 0.25) * ahead * wet_k * 0.4;
-    col += road.rose.rgb * behind * wet_k * (0.25 + brake * 1.0);
+    // Faible, et jamais dans une flaque : l'eau renvoie les phares vers l'avant, pas vers l'œil. Trop forte, cette lueur
+    // voilait tout ce que la route reflète.
+    col += mix(ice, glow_color, 0.25) * ahead * wet_k * 0.12 * matte;
+    col += road.rose.rgb * behind * wet_k * (0.12 + brake * 0.6) * matte;
 
     // Sol mouillé : reflets des lumières et des fenêtres, brisés par la pluie.
     let water = max(wet, rain);
     if water > 0.02 {
-        let pudk = smoothstep(0.25, 0.75, pud);
-        // Les flaques sont lisses (reflet net), le reste de l'asphalte rugueux (reflet étiré en traînée).
-        let refl = water * (0.4 + 0.6 * pudk);
+        let pudk = pud;
         let near_k = 1.0 - smoothstep(30.0, 110.0, view_distance);
         var rip = vec4<f32>(0.0);
         if rain > 0.01 {
             rip = rain_ripples(p, time, rain);
         }
-        // Relief de l'asphalte, étiré dans le sens de la marche : les reflets des lumières s'étirent en traînées verticales.
-        // Rugosité réactive (C4) : un break aplanit les flaques en miroir. Bloc à zéro : le relief d'avant.
-        let sigma = mix(0.14, 0.015, pudk) * (1.0 + 1.5 * rain) * mix(1.0, road_calm_relief(pudk, scene.surface.z), scene.fog.w);
+        // Surface de l'eau : presque plane dans une flaque (un break la lisse tout à fait), un peu ondulée sur l'asphalte ;
+        // la rugosité, elle, est dans l'étalement du reflet, pas dans ces pentes. Pluie et ondes de kick (C4) s'y ajoutent.
+        let sigma = mix(0.02, 0.006, pudk) * (1.0 + 1.5 * rain) * mix(1.0, road_calm_relief(pudk, scene.surface.z), scene.fog.w);
         let n1 = vnoise_world(p * vec2<f32>(2.1, 0.55) + 3.0, vec2<f32>(2.1, 0.55)) - 0.5;
         let n2 = vnoise_world(p * vec2<f32>(0.9, 0.22) + 11.0, vec2<f32>(0.9, 0.22)) - 0.5;
-        let n3 = vnoise_world(p * vec2<f32>(7.0, 2.6) + 29.0 + vec2<f32>(0.0, time * 0.4), vec2<f32>(7.0, 2.6)) - 0.5;
-        // Ondes de kick (C4) : chaque kick pousse un anneau sur l'eau depuis le sujet. Bloc à zéro : aucune onde.
-        let slope = vec2<f32>((n1 + 0.5 * n3) * 2.0, (n2 + 0.5 * n3) * 5.0) * sigma
-            + (rip.xy + kick_ripples(p) * scene.fog.w) * near_k;
+        let slope = vec2<f32>(n1, n2 * 1.5) * sigma + (rip.xy + kick_ripples(p) * scene.fog.w) * near_k;
         let normal = normalize(vec3<f32>(slope.x, 1.0, slope.y));
         let incident = normalize(world - view.world_position);
-        let reflected = reflect(incident, normal);
-        // Fresnel : presque un miroir sous une incidence rasante, presque rien en regardant droit dessous.
+        var reflected = reflect(incident, normal);
+        // Un reflet ne passe pas sous la route : une pente forte vue de loin l'y enverrait.
+        reflected.y = max(reflected.y, 0.002);
+        reflected = normalize(reflected);
+        // Fresnel, un peu plus généreux que celui de l'eau pure : la caméra de poursuite regarde la route d'assez haut.
         let facing = clamp(dot(normal, -incident), 0.0, 1.0);
-        let fresnel = 0.04 + 0.96 * pow(1.0 - facing, 5.0);
+        let fresnel = 0.05 + 0.95 * pow(1.0 - facing, 3.0);
         // Le kick fait frémir les flaques : le reflet s'élargit pendant 180 ms (signal filtré, à plat en respiration).
-        let rough = mix(mix(0.09, 0.006, pudk), road_roughness(pudk, scene.surface.x, rain), scene.fog.w);
-        var seen = lamp_reflection(world, reflected, rough) + facade_reflection(world, reflected) * 0.8;
+        let rough = road_roughness(1.0, scene.surface.x * scene.fog.w, rain);
+        let spread = mix(FILM_SPREAD, vec2<f32>(0.5 * rough, rough), pudk);
+        let px = 0.0011;
+        var seen = water_sees(world, reflected, spread, px, view_distance);
         // Aberration du reflet (C4) : près de la caméra et en plein détail, le rouge et le bleu se séparent le long de la
-        // route, comme dans un film d'eau. Un second lancer seulement : le vert est la moyenne des deux.
-        if scene.surface.w * scene.fog.w > 0.5 && near_k > 0.0 {
-            let tilt = vec3<f32>(0.0, 0.0, ROAD_ABERRATION * near_k);
-            let blue = normalize(reflected + tilt);
-            let seen_b = lamp_reflection(world, blue, rough) + facade_reflection(world, blue) * 0.8;
+        // route, comme dans un film d'eau. Dans les flaques seulement : ailleurs l'étalement la noie.
+        if scene.surface.w * scene.fog.w > 0.5 && near_k > 0.0 && pudk > 0.3 {
+            let tilt = vec3<f32>(0.0, 0.0, ROAD_ABERRATION * near_k * pudk);
+            let seen_b = water_sees(world, normalize(reflected + tilt), spread, px, view_distance);
             seen = vec3<f32>(seen.r, 0.5 * (seen.g + seen_b.g), seen_b.b);
         }
-        col += min(seen, vec3<f32>(3.0)) * fresnel * refl * 1.3;
+        // Le grain de l'asphalte casse le film en éclats ; une flaque est lisse.
+        let gain = mix(FILM_GAIN * film * (0.5 + 1.0 * cover.z), PUDDLE_GAIN, pudk);
+        col += min(seen, vec3<f32>(3.0)) * fresnel * gain;
 
         // Les gouttes : anneaux qui s'élargissent (éclairés par la lumière ambiante et celle des immeubles-vitrines) et
         // éclaboussures blanches à l'impact. Plus de gouttes au loin que l'œil ne distingue : on les fond dans la rugosité.

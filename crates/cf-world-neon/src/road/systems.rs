@@ -3,15 +3,17 @@
 use bevy::color::LinearRgba;
 use bevy::math::{DVec3, Vec4};
 use bevy::prelude::*;
-use cf_render::{AbsolutePosition, FloatingOrigin, StreamFocus};
+use cf_render::{AbsolutePosition, FloatingOrigin, ScenePalette, StreamFocus};
 use cf_runtime::WorldAudio;
 use cf_runtime::audio::FilteredSignals;
 
-use super::lamps::{LampInputs, RoadLamps, build_lamps};
+use super::lamps::{LampInputs, add_signs, build_lamps};
 use super::material::RoadParams;
+use super::street::{Street, StreetParams, street_params};
 use super::{AHEAD_M, Road, RoadLook, RoadMaterial};
 use crate::car::CarState;
 use crate::landmarks::field::{CityField, FieldParams};
+use crate::signs::SignRoadRes;
 use crate::traffic::TrafficDirector;
 
 /// Période, en s, au bout de laquelle le temps du shader repart de zéro : 400 π s (~21 min).
@@ -22,6 +24,10 @@ use crate::traffic::TrafficDirector;
 /// (liserés) et `t = temps` (joints), 400 π s est un multiple des deux. Seules les gouttes de pluie, dont la phase est
 /// aléatoire par cellule, repartent d'un coup, comme les bruits au recentrage d'origine.
 const TIME_WRAP_S: f64 = 400.0 * std::f64::consts::PI;
+
+/// Humidité que la chaussée garde entre deux averses : quelques flaques dans les creux, un film mince ailleurs. La direction
+/// artistique demande une « nuit humide » (`direction-artistique.md`, §1.1) ; à 0, la route sèche entièrement.
+const DAMP_FLOOR: f32 = 0.35;
 
 /// Fréquence spatiale (rad/m) de la teinte des liserés (`p.y * 0.035` dans le shader).
 const EDGE_HUE_PER_M: f64 = 0.035;
@@ -96,7 +102,7 @@ pub fn build_params(look: &RoadLook, frame: &FrameInputs) -> RoadParams {
         ),
         look: Vec4::new(
             look.draw.clamp(0.0, 1.0),
-            look.wet.clamp(0.0, 1.0),
+            look.wet.clamp(DAMP_FLOOR, 1.0),
             look.rain.clamp(0.0, 1.0),
             0.0,
         ),
@@ -128,6 +134,9 @@ pub(super) fn follow_focus(
 pub(super) struct ReflectedWorld<'w> {
     field: Option<Res<'w, CityField>>,
     traffic: Option<Res<'w, TrafficDirector>>,
+    signs: Option<Res<'w, SignRoadRes>>,
+    street: Res<'w, Street>,
+    palette: Option<Res<'w, ScenePalette>>,
 }
 
 /// `CfSet::Present` : remplit le matériau (voiture, temps, pouls, basses, teinte). Le matériau n'est touché que si
@@ -177,34 +186,34 @@ pub(super) fn update_material(
         (field.params(origin.origin()), field.decal_map.clone())
     });
     // Les lampes que reflète la chaussée mouillée : les feux de la voiture, puis les points lumineux du trafic les plus forts.
-    // Inutile à sec : la route n'est alors pas un miroir, le shader ne les lit pas.
-    let wet = look.wet.max(look.rain) > 0.02;
-    let lamps = match world.traffic.as_deref() {
-        Some(traffic) if wet => build_lamps(&LampInputs {
-            car: car_render,
-            glints: traffic.glints.points(),
-            glint_origin: origin.to_render(traffic.glints.origin()),
-            look: &look,
-        }),
-        None if wet => build_lamps(&LampInputs {
-            car: car_render,
-            glints: &[],
-            glint_origin: car_render,
-            look: &look,
-        }),
-        _ => RoadLamps::default(),
-    };
+    // La chaussée garde toujours un peu d'eau : il y a toujours de quoi refléter.
+    let (glints, glint_origin) = world.traffic.as_deref().map_or((&[][..], car_render), |t| {
+        (t.glints.points(), origin.to_render(t.glints.origin()))
+    });
+    let mut lamps = build_lamps(&LampInputs {
+        car: car_render,
+        glints,
+        glint_origin,
+        look: &look,
+    });
+    if let (Some(signs), Some(palette)) = (world.signs.as_deref(), world.palette.as_deref()) {
+        add_signs(&mut lamps, &signs.0, palette, car_render, |at| origin.to_render(at));
+    }
+    let street = world
+        .palette
+        .as_deref()
+        .map_or_else(StreetParams::default, |p| street_params(&world.street, p, &origin));
     for handle in &road {
-        if materials
-            .get(&handle.0)
-            .is_some_and(|m| m.params == params && m.field == field_params && m.decal == decal && m.lamps == lamps)
-        {
+        if materials.get(&handle.0).is_some_and(|m| {
+            m.params == params && m.field == field_params && m.decal == decal && m.lamps == lamps && m.street == street
+        }) {
             continue;
         }
         if let Some(mut material) = materials.get_mut(&handle.0) {
             material.params = params;
             material.field = field_params;
             material.lamps = lamps;
+            material.street = street;
             material.decal.clone_from(&decal);
         }
     }

@@ -199,15 +199,15 @@ impl LightLevels {
             tint,
             beam: Tinted {
                 color: tint,
-                k: (0.17 + pulse * 0.04) * drive * level,
+                k: (0.1 + pulse * 0.025) * drive * level,
             },
             front_pool: Tinted {
                 color: tint,
-                k: (0.34 + pulse * 0.08) * drive * level,
+                k: (0.1 + pulse * 0.025) * drive * level,
             },
             rear_pool: Tinted {
                 color: palette.alarm,
-                k: (0.1 + brake * 0.4) * level,
+                k: (0.06 + brake * 0.3) * level,
             },
             head_halo: scaled(palette.ice, 0.45 + pulse * 0.15),
             // Veilleuse rouge en roulant, pleins feux au freinage.

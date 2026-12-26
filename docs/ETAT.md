@@ -91,6 +91,15 @@ un changement de contenu : le monde lit les mêmes valeurs qu'avant. L'étape 6b
   attendu d'un découpage sans logique nouvelle. Répétition du nouveau binaire (3 drops) : 82,7 % plafonné,
   1,71 flash/s hors drop ; fermeture propre (code 0), `dbg.py crash` « fermeture propre », 51 captures non noires.
 
+## Réalisme (retour du propriétaire du 2026-12-26)
+
+- **Voiture, façades** : faites (7725c1f, fb17d68).
+- **Route mouillée** : faite. Voile des phares retiré (les cônes de lumière s'effacent près de l'œil, flaque et cônes
+  affaiblis) ; flaques à rive franche et film rugueux ; l'eau reflète les vraies tours du premier rang
+  (`road/street.rs`, `road_water.wesl`), le soleil, les panneaux et la silhouette de la voiture. La chaussée garde un
+  fond d'humidité entre les averses (`DAMP_FLOOR` = 0,35 dans `road/systems.rs` ; 0 : elle sèche entièrement).
+- **Pluie** (gouttes, rideaux, brume) : reste à faire.
+
 ## Tâches J ouvertes (état réel)
 
 | Tâche | État | Reste |

@@ -39,6 +39,7 @@ use cf_runtime::CfSet;
 pub use collapse::{collapse_scale, collapse_t, scaled_y, tower_offset};
 pub use material::{FacadeMaterial, FacadeParams, TINT_COUNT};
 pub use signs::{BEACON_PERIOD_S, SIGN_COUNT, SignFlash, sign_motif};
+pub(crate) use systems::tints;
 pub use systems::{
     FrameInputs, LOW_QUALITY_FADE_S, LOW_QUALITY_LEVEL, LowQualityMix, MotionDrive, MotionFlash, build_params,
     tint_rank,

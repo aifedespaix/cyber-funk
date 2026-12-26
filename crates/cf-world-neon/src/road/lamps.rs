@@ -8,16 +8,20 @@
 //! Aucune allocation : le tableau est de taille fixe, la sélection garde les meilleurs candidats par insertion.
 
 use bevy::color::LinearRgba;
-use bevy::math::{Vec3, Vec4};
+use bevy::math::{DVec3, Vec3, Vec4};
 use bevy::render::render_resource::ShaderType;
+use cf_render::ScenePalette;
 
 use super::RoadLook;
+use crate::signs::SignRoad;
 use crate::traffic::glints::Glint;
 
 /// Nombre de lampes du shader (`array<vec4<f32>, 24>`).
 pub const MAX_LAMPS: usize = 24;
 /// Lampes réservées à la voiture : le reste va aux points lumineux du trafic.
 pub const CAR_LAMPS: usize = 8;
+/// Lampes que les panneaux de la route peuvent prendre aux points lumineux.
+const SIGN_LAMPS: usize = 6;
 
 /// Fenêtre où un point lumineux du trafic mérite un reflet, par rapport à la voiture : latéralement, devant et derrière (m).
 const MAX_SIDE_M: f32 = 75.0;
@@ -143,6 +147,40 @@ pub fn build_lamps(input: &LampInputs<'_>) -> RoadLamps {
     lamps
 }
 
+/// Rayon d'éclat et gain d'un panneau vu comme une lampe : une face lumineuse, pas un point.
+const SIGN_RADIUS: [f32; 2] = [0.8, 3.0];
+const SIGN_GAIN: f32 = 1.1;
+
+/// Les panneaux allumés au-dessus de la route se reflètent aussi, dans leur couleur dominante : ils prennent les places
+/// libres, puis celles des points lumineux les plus faibles (en fin de liste), jamais celles de la voiture.
+pub fn add_signs(
+    lamps: &mut RoadLamps,
+    signs: &SignRoad,
+    palette: &ScenePalette,
+    car: Vec3,
+    to_render: impl Fn(DVec3) -> Vec3,
+) {
+    let mut slot = MAX_LAMPS;
+    for unit in &signs.units {
+        let Some(state) = unit.state.as_ref().filter(|_| unit.visible && unit.opacity > 0.02) else {
+            continue;
+        };
+        let at = to_render(unit.position());
+        let from_car = at - car;
+        if from_car.z > MAX_BEHIND_M || from_car.z < -MAX_AHEAD_M || at.y < 0.3 {
+            continue;
+        }
+        slot -= 1;
+        if slot < MAX_LAMPS - SIGN_LAMPS {
+            return;
+        }
+        let c = palette.get(state.ad.accent());
+        let gain = SIGN_GAIN * unit.opacity.clamp(0.0, 1.0);
+        let radius = (unit.height * 0.4).clamp(SIGN_RADIUS[0], SIGN_RADIUS[1]);
+        lamps.set(slot, at, radius, [c.r * gain, c.g * gain, c.b * gain]);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -215,6 +253,42 @@ mod tests {
             (lamps.pos[CAR_LAMPS].z + 528.0).abs() < 1e-4,
             "{:?}",
             lamps.pos[CAR_LAMPS]
+        );
+    }
+
+    #[test]
+    fn les_panneaux_prennent_les_dernieres_places_sans_toucher_a_la_voiture() {
+        use crate::signs::road::RoadFrame;
+        use crate::signs::show_signs::SignShow;
+        let show = SignShow::default();
+        let mut road = SignRoad::default();
+        for i in 0..600 {
+            road.update(
+                &RoadFrame {
+                    car_z: -f64::from(i),
+                    eye_z: -f64::from(i),
+                    altitude: 0.0,
+                    time: f64::from(i) * 0.05,
+                    show: &show,
+                },
+                |_, _| false,
+            );
+        }
+        let look = RoadLook::default();
+        let before = build_lamps(&inputs(&[], &look));
+        let mut lamps = before;
+        // La palette par défaut est noire.
+        let mut palette = ScenePalette::default();
+        for role in cf_render::SceneColor::ALL {
+            palette.set(role, cf_render::palette::LinearRgb { r: 0.5, g: 0.5, b: 0.5 });
+        }
+        let car = Vec3::new(0.0, 0.0, -599.0);
+        add_signs(&mut lamps, &road, &palette, car, DVec3::as_vec3);
+        assert!(lamps.lit() > CAR_LAMPS && lamps.lit() <= CAR_LAMPS + SIGN_LAMPS);
+        assert_eq!(lamps.color[..CAR_LAMPS], before.color[..CAR_LAMPS]);
+        assert_eq!(
+            lamps.color[..MAX_LAMPS - SIGN_LAMPS],
+            before.color[..MAX_LAMPS - SIGN_LAMPS]
         );
     }
 }
