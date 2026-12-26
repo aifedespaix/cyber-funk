@@ -51,6 +51,7 @@ mod markers;
 mod opacity;
 mod pose;
 mod rig;
+mod show;
 
 use bevy::camera::visibility::RenderLayers;
 

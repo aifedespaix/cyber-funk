@@ -17,7 +17,12 @@ use bevy::window::{PrimaryWindow, WindowResolution};
 use cf_render::{
     CameraPose, Compositor, FloatingOrigin, Layer, LayerCamera, LayerOpacity, LayerTargets, LayersPlugin, OFF_BELOW,
 };
-use cf_runtime::{CfSet, CorePlugin};
+use cf_runtime::{CfSet, CorePlugin, CurrentShow};
+use cf_show::director::ShowDirector;
+use cf_show::drop::DropTitles;
+use cf_show::load::{LoadedShow, LookLibrary};
+use cf_show::model::LayerMix;
+use rand_pcg::Pcg32;
 
 const SIZE: UVec2 = UVec2::new(64, 36);
 
@@ -309,4 +314,49 @@ fn les_systemes_du_rig_sont_dans_present() {
         panic!("perspective attendue");
     };
     assert!((perspective.fov - 33.0_f32.to_radians()).abs() < 1e-6);
+}
+
+/// Le spectacle de `assets/shows/demo.ron`, tel que le chef l'expose à son premier instant.
+fn show() -> CurrentShow {
+    let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+    let looks = LookLibrary::load_dir(&assets.join("looks")).expect("looks");
+    let show = LoadedShow::load(&assets.join("shows/demo.ron"), &looks).expect("show valide");
+    let director = ShowDirector::<Pcg32>::new(&show, DropTitles::empty(), 1).expect("chef");
+    CurrentShow(director.state().clone())
+}
+
+/// Le noir est un bouton de sécurité : à fond, plus aucune couche n'est dessinée, et le relâcher rallume.
+#[test]
+fn le_blackout_eteint_toutes_les_couches() {
+    let mut app = app();
+    let mut current = show();
+    current.0.blackout = 1.0;
+    app.insert_resource(current);
+    app.update();
+    for layer in Layer::ALL {
+        assert!(!is_active(&mut app, layer), "{layer:?} rend encore pendant le noir");
+    }
+
+    app.world_mut().resource_mut::<CurrentShow>().0.blackout = 0.0;
+    app.update();
+    assert!(is_active(&mut app, Layer::World));
+}
+
+/// Les opacités du look (et le fondu de couche de l'opérateur) arrivent à l'écran, atténuées par le fondu au noir.
+#[test]
+fn les_opacites_du_spectacle_arrivent_aux_couches() {
+    let mut app = app();
+    let mut current = show();
+    current.0.layers = LayerMix {
+        background: 1.0,
+        world: 0.8,
+        foreground: 0.0,
+        overlay: 1.0,
+    };
+    current.0.blackout = 0.5;
+    app.insert_resource(current);
+    app.update();
+    assert!((material_alpha(&mut app, Layer::Background) - 0.5).abs() < 1e-6);
+    assert!((material_alpha(&mut app, Layer::World) - 0.4).abs() < 1e-6);
+    assert!(!is_active(&mut app, Layer::Foreground));
 }

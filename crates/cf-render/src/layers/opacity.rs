@@ -16,9 +16,8 @@ pub const OFF_BELOW: f32 = 1.0 / 512.0;
 /// porte « les nombres des portes, des couches et de la palette ») : ici la valeur est appliquée telle quelle, sans
 /// lissage supplémentaire qui ferait traîner l'image derrière le show.
 ///
-/// Branchement sur le `ShowState` : un système de `CfSet::Present` recopie `LayerMix` du look courant avec
-/// [`LayerOpacity::set_mix`] dès que `cf-show` publie cette ressource (J2-05, J3-06). En attendant, la ressource se
-/// règle à la main (démo, tests).
+/// Avec un spectacle, `follow_show` la recopie de `ShowState` à chaque image (look, fondu de couche, BLACKOUT). Sans
+/// spectacle (démo, tests), elle se règle à la main.
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
 pub struct LayerOpacity {
     values: [f32; 4],

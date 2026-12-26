@@ -266,3 +266,11 @@ Non couvert :
 - Saut de luminance des coupes de caméra thème par thème : non calculé.
 - `crates/cf-world-neon/examples` et `tools/tester` : exclus par la demande.
 - Déjà connus, non recomptés : surcouche 2D hors du verrou, seuil du rouge saturé sans preuve stricte (`PANNES.md`).
+
+## Suite donnée
+
+- **A-flash-01 (BLACKOUT, fondu de couche, opacités des looks)** : corrigé le 2026-12-26 (`cf-render/src/layers/show.rs`,
+  tests dans `cf-render/tests/layers_rig.rs`). Vérifié dans l'application en rendu logiciel par OSC : image normale,
+  noir total (tous les pixels à 0), retour (`docs/captures/blackout-corrige.jpg`). La touche Échap de la fenêtre opérateur
+  n'a pas été essayée. Le Master est laissé tel quel, comme le recommande la contre-expertise.
+- A-flash-02 à 04 : ouverts.

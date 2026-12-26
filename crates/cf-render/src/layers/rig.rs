@@ -25,6 +25,7 @@ use bevy::render::view::Msaa;
 use bevy::window::PrimaryWindow;
 
 use super::compositor::{LayerQuad, OverlayCompositor, spawn_compositors};
+use super::show::follow_show;
 use super::{Layer, LayerOpacity, LayerWarmup};
 use crate::{CameraPose, FloatingOrigin, RenderScale};
 use cf_runtime::CfSet;
@@ -131,7 +132,7 @@ impl Plugin for LayersPlugin {
             )
             .add_systems(
                 Update,
-                (resize_targets, apply_pose, apply_opacity)
+                (resize_targets, apply_pose, follow_show, apply_opacity)
                     .chain()
                     .in_set(CfSet::Present),
             );
