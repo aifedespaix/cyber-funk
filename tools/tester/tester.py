@@ -22,21 +22,29 @@ def app(show):
 
 
 # (groupe, titre, touches à connaître, commande)
+# Les démos lisent la position des touches d'un clavier américain : « W (Z) » veut dire W, soit Z sur un clavier français.
+# Le garage, lui, lit la lettre imprimée sur la touche.
 TESTS = [
-    ("Application", "Le show complet (démo)", "onglet Debug : quartiers et événements", app("demo")),
-    ("Application", "Montée automatique", "le show avance seul", app("montee-auto")),
-    ("Véhicules", "La voiture", "A/D volant, S frein, C vue, H vol, R pluie", demo("car_demo")),
+    ("Application", "Le show complet (démo)", "clique DÉMARRER ; onglet Debug : quartiers et événements", app("demo")),
+    ("Application", "Montée automatique", "clique DÉMARRER, puis le show avance seul (niveaux longs)", app("montee-auto")),
+    ("Véhicules", "Le garage (voiture et pilote)", "tout est listé à l'écran, F1 cache l'aide", demo("garage")),
+    (
+        "Véhicules",
+        "La dirty car en ville",
+        "A (Q)/D volant, S frein, C vue, H vol, R pluie ; pas de clignotant ici",
+        demo("car_demo"),
+    ),
     ("Véhicules", "Le pilote automatique", "la voiture danse et s'envole seule", demo("pilot_demo")),
     ("Véhicules", "Le trafic et la police", "à regarder", demo("traffic_demo")),
     ("Véhicules", "Les tenues des motards", "à regarder", demo("outfit_demo")),
-    ("Environnements", "La ville", "W façades mouillées, R pluie, B révélation, Q qualité", demo("city_demo")),
-    ("Environnements", "La route", "W mouillé, R pluie, I pré-intro", demo("road_demo")),
-    ("Environnements", "Le ciel", "flèches, G géante, D voyage, K kick, S filante", demo("sky_demo")),
-    ("Environnements", "La météo", "R pluie, Q qualité, flèches", demo("weather_demo")),
+    ("Environnements", "La ville", "W (Z) façades mouillées, R pluie, B révélation, Q (A) qualité", demo("city_demo")),
+    ("Environnements", "La route", "W (Z) mouillé, R pluie, I pré-intro", demo("road_demo")),
+    ("Environnements", "Le ciel", "flèches, G géante, D voyage, K kick, S filante, R fondu, W (Z) ville", demo("sky_demo")),
+    ("Environnements", "La météo", "R pluie, Q (A) qualité, flèches", demo("weather_demo")),
     ("Décor", "Les immeubles-vitrines", "ils passent les uns après les autres", demo("landmarks_demo")),
     ("Décor", "Les enseignes", "à regarder", demo("signs_demo")),
     ("Effets", "Projecteurs et drop", "D drop, F coupe les flashs, flèches", demo("beams_demo")),
-    ("Effets", "Les météores", "M un astre, P pluie d'astres, F flashs, flèches", demo("meteor_demo")),
+    ("Effets", "Les météores", "M (la touche ,) un astre, P pluie d'astres, F flashs, flèches", demo("meteor_demo")),
 ]
 
 
@@ -58,7 +66,7 @@ def menu():
         if g != group:
             group = g
             print(f"\n{g}")
-        print(f"  {i:2}  {title:28} {keys}")
+        print(f"  {i:2}  {title:30} {keys}")
     print("\n  q   quitter")
 
 

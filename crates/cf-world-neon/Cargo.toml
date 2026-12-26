@@ -98,3 +98,8 @@ required-features = ["demo"]
 name = "weather_demo"
 path = "examples/weather_demo/main.rs"
 required-features = ["demo"]
+
+[[example]]
+name = "garage"
+path = "examples/garage/main.rs"
+required-features = ["demo"]
