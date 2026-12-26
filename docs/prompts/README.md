@@ -26,6 +26,6 @@ Tu peux ajouter tes précisions à la suite : elles priment sur le fichier.
 
 ## Règles qui valent pour tous
 
-- Une branche et une PR par prompt. Un merge sur `main` qui touche du code **publie une release publique** (si la CI
-  passe) : c'est toi qui merges.
+- Commits directement sur `main`, sans branche ni PR. Un push de code **publie une release publique** (si la CI
+  passe) : on pousse de temps en temps.
 - Quand une étape est finie et validée, mettre à jour `docs/ETAT.md`.

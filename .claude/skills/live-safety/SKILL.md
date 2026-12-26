@@ -47,7 +47,7 @@ corrige est l'image `N + k`, voir la doc de `ceiling.rs` ; elle est vérifiée p
 flashs, transitions, pic, part d'écran, action, `zone` dominante et `cells` : carte 16 × 9 des cases qui ont flashé),
 `flash.ducked` (début/fin) et `flash.summary` (bilan cumulé chaque minute et à la fermeture : part du temps plafonné,
 flashs/s hors drop et en drop ; `warn` au-delà de 5 % ou de 1 flash/s). Voyant « Image mesurée » dans la barre
-d'onglets de l'opérateur. Toucher aux seuils = relancer le proptest **et** une répétition sous Xvfb.
+d'onglets de l'opérateur. Toucher aux seuils = relancer le proptest **et** une répétition (`--rehearse` ; sous Xvfb en cloud).
 
 **Le verrou est un filet, pas un lissage.** Cible : plafond engagé < 5 % du temps, ≤ 1 flash/s mesuré hors drop. Si
 le bilan dit autre chose, c'est le **contenu** qu'on corrige, jamais les seuils du verrou.
@@ -80,8 +80,8 @@ descente (cause dominante des flashs mesurés à l'étape 6 : état et mesures d
 - **Budget d'amplitude d'un nouveau contenu** : à sommet d'accent (0,35), la variation de la luminance moyenne de toute
   zone de 2,1 % de l'écran reste sous 10 % (viser 5 %). Le test `cf-runtime/tests/glow_grid.rs` le tient pour un contenu
   qui varierait de 25 % sous l'impulsion brute sur tout l'écran.
-- **Mesurer** (répétition sous Xvfb, l'audio avance au pas de l'image : sortie cadencée) : `luma.csv` du dossier de
-  `--rehearse` + `python3 tools/flashcal/analyze.py <dossier>/luma.csv` (variation par kick et par case, médiane et 90e
+- **Mesurer** (répétition `--rehearse`, sous Xvfb en cloud ; l'audio avance au pas de l'image : sortie cadencée) : `luma.csv` du dossier de
+  `--rehearse` + `python tools/flashcal/analyze.py <dossier>/luma.csv` (variation par kick et par case, médiane et 90e
   centile) ; `flash.summary` au journal. Élimination sans recompiler : `CF_MUTE=kick,targets,bloom`,
   `CF_GLOW_PEAK=<sommet>`, `CF_GLOW_RAW=1` (le pouls brut d'avant, pour la mesure « avant » avec le même binaire).
   Comparer sur la même entrée : `--replay <session> --replay-render` (pas de temps et audio de l'enregistrement).

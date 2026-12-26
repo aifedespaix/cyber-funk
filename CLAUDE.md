@@ -105,14 +105,21 @@ cargo deny check
 
 ## 5. Façon de travailler
 
-- **Une tâche = une branche = une PR.** Branche `task/<id>-<slug>` (sauf si la session impose un autre nom). Titre :
-  `[J1-04] Détecteur de kicks`. Cocher les critères d'acceptation dans la PR avec la preuve.
-- Rester dans le périmètre ; un problème hors périmètre se note dans la PR (section « Écarts »).
+- **Commits directement sur `main`**, à chaque étape qui marche. Ni branche ni PR : un seul développeur.
+- **Push de temps en temps**, pas après chaque commit : un push de code sur `main` publie une release publique.
+- Rester dans le périmètre ; un problème hors périmètre est signalé dans la réponse, pas corrigé au passage.
 - **Commentaires et docs en français**, identifiants en anglais. Commenter le *pourquoi*, au même niveau de détail que
   Sillage.
 - Les noms et contrats de Sillage (`ShowState`, `ShotSpec`, `Gates`, `Freshness`…) sont conservés.
 - Pas d'écran ni de carte son en cloud : tests sans matériel (`Xvfb` + rendu logiciel pour le visuel), et dire ce qui
   n'a pas pu être vérifié.
+
+### Sur le PC de développement (Windows)
+
+- Compilation incrémentale activée par la variable utilisateur `CARGO_INCREMENTAL=1`, qui prime sur
+  `.cargo/config.toml` (mesuré : 19 s au lieu de 127 s après une petite modification de `cf-world-neon`).
+- `--all-features` compile Ableton Link : CMake doit être installé.
+- `rust-lld` essayé : pas de gain mesuré, on garde l'éditeur de liens par défaut.
 
 ### Disque et compilation en session cloud
 
