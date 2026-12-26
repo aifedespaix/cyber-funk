@@ -1,0 +1,9 @@
+---
+source: crates/cf-world-neon/src/scenery/annex/tests.rs
+expression: text
+---
+r41 A01 Stèle Zéro  cellule (  4, -1)  s  1074.81  x  -159.52  R  56.37  H  272.4  lacet -0.05  N 0
+r42 A03 Arche Tectonique  cellule (  4,  0)  s  1084.79  x   150.25  R  59.24  H  110.0  lacet  4.66  N 0
+r42 A02 Ziggourat Kessler  cellule (  4,  1)  s  1082.45  x   328.71  R  59.24  H  237.5  lacet  1.55  N 7
+r42 A04 Peigne  cellule (  4, -3)  s  1096.66  x  -560.18  R  75.19  H  188.7  lacet  4.68  N 7
+r42 A09 Pyramide Inverse  cellule (  4,  2)  s  1103.30  x   634.19  R  82.32  H  160.0  lacet  4.67  N 4

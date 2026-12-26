@@ -1,0 +1,9 @@
+---
+source: crates/cf-world-neon/src/scenery/annex/tests.rs
+expression: text
+---
+r43 C01 Tour de Refroidissement  cellule ( 12, -1)  s  1113.40  x   -64.87  R  19.94  H   37.5  lacet  4.75  N 0
+r44 C10 Cheminée Triple  cellule ( 12, -3)  s  1135.81  x  -227.18  R  39.04  H   31.7  lacet  1.57  N 0
+r44 C09 Transfo-Ruche  cellule ( 12,  2)  s  1132.00  x   245.69  R  35.11  H   34.3  lacet  3.19  N 0
+r44 C05 Halle Fonderie  cellule ( 12, -4)  s  1142.43  x  -327.53  R  36.32  H   35.1  lacet  4.70  N 5
+r44 C08 Portique-Grue  cellule ( 12,  3)  s  1138.77  x   333.65  R  19.96  H   24.2  lacet  4.77  N 0

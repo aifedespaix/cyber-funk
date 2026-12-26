@@ -20,8 +20,9 @@ pub(crate) fn plan_row(index: i64, config: &SceneryConfig, family: ArchetypeId, 
             family,
             Transform {
                 translation: Vec3::new(part.x, part.y, part.z),
+                // Le lacet tourne le pavé unité avant l'échelle : la taille reste celle des axes du pavé.
+                rotation: Quat::from_rotation_y(part.yaw),
                 scale: Vec3::new(w, h, d),
-                ..Transform::IDENTITY
             },
             part.tag(),
         );

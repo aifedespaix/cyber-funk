@@ -15,6 +15,8 @@ use super::layers::{LAYERS, NEAR_LAYERS};
 use crate::facade::temper_of;
 use crate::rng::hash;
 use crate::route::is_near_bridge;
+use super::annex::{self, Annex};
+use crate::rng::Seed;
 use cf_show::district::DistrictKind;
 
 /// Distance entre deux rangées, en m (`SPACING`). Égale à la longueur d'un tronçon du streaming.
@@ -27,10 +29,11 @@ pub const BASE_DEPTH_M: f32 = FLOOR_HEIGHT_M * 160.0;
 pub const SLOTS: usize = LAYERS.len() * 2;
 /// Pièces par emplacement : corps, couronne, antenne.
 pub const PARTS: usize = 3;
-/// Pièces au plus par rangée.
-pub const MAX_PARTS: usize = SLOTS * PARTS;
-/// Boîtes de collision au plus par rangée : le corps et la couronne de chaque tour.
-pub const MAX_HITBOXES: usize = SLOTS * 2;
+/// Pièces au plus par rangée : la ville historique en emploie au plus `SLOTS × PARTS` (36) ; une rangée des quartiers
+/// annexes (C5) porte jusqu'à `MAX_LOTS` lots de plusieurs pavés (un lot n'est jamais coupé : s'il manque de place, il tombe).
+pub const MAX_PARTS: usize = 96;
+/// Boîtes de collision au plus par rangée : le corps et la couronne de chaque tour, ou un lot annexe chacun.
+pub const MAX_HITBOXES: usize = 32;
 /// Nombre de teintes du cycle prismatique.
 pub const TINT_CYCLE_LEN: usize = crate::route::bridges::TINT_CYCLE_LEN;
 /// Projecteurs holographiques automatiques au plus par rangée : un par immeuble des couronnes proches.
@@ -89,6 +92,8 @@ pub struct Part {
     pub temper: u8,
     /// Motif mural peint au pied du corps (`1..=31`, rang dans les mots muraux + 1) ; 0 : aucun.
     pub graffiti: u8,
+    /// Lacet du pavé autour de son centre, en rad (0 : aligné sur la route, comme toute la ville historique).
+    pub yaw: f32,
 }
 
 impl Part {
@@ -207,10 +212,29 @@ impl Row {
             autos: [Projector::EMPTY; MAX_AUTO_PROJECTORS],
             auto_count: 0,
         };
+        // Une rangée appartient tout entière à un quartier annexe ou à la ville historique : le dégradé de quartier se
+        // joue d'une rangée à l'autre (les lots, plus larges qu'une rangée, ne se mélangent pas à la couronne).
+        if let Some(annex) = Annex::of_kind(config.kind_at(index, index as f64 * 13.37)) {
+            row.generate_annex(annex);
+            return row;
+        }
         for slot in 0..SLOTS {
             row.generate_slot(slot, config);
         }
         row
+    }
+
+    /// La rangée d'un quartier annexe : les lots dont le centre tombe dans sa tranche (voir [`annex`]).
+    fn generate_annex(&mut self, annex: Annex) {
+        let world = Seed::world(annex::CITY_SEED);
+        let lots = annex::row_lots(world, annex, self.index);
+        for lot in lots.iter() {
+            if annex::push_parts(lot, self.index, &mut self.parts, &mut self.part_count) == 0 {
+                continue;
+            }
+            // Boîte de collision : le carré circonscrit à l'emprise (conservatrice, un lot tourné reste contenu).
+            self.push_hitbox(lot.x, -lot.s, lot.radius * 2.0, lot.radius * 2.0, lot.height);
+        }
     }
 
     #[allow(clippy::too_many_lines)] // une seule fonction, comme `layout` de Sillage : les tirages se lisent de haut en bas
@@ -280,6 +304,7 @@ impl Row {
             spot_floor,
             temper,
             graffiti: 0,
+            yaw: 0.0,
         };
         let antenna = |y: f64, width: f64, height: f64| part(Tier::Antenna, y, [width, height, width], seed01, 0);
 

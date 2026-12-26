@@ -30,6 +30,7 @@
 //! Chaque pièce porte [`WorldLayer`](cf_render::WorldLayer) par le lot déclaré à `PieceRegistry::add` : Bevy ne propage
 //! pas les `RenderLayers` aux enfants d'un tronçon.
 
+pub mod annex;
 pub mod arches;
 mod config;
 pub mod districts;

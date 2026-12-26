@@ -239,6 +239,29 @@ pub fn district_look(kind: DistrictKind) -> DistrictLook {
             wall_one_in: 10,
             holo_one_in: 150,
         },
+        // Les quartiers annexes ne passent pas par la couronne historique : leurs lots viennent de `annex`. Ces
+        // réglages ne servent qu'aux objets annexes (graffitis, hologrammes) et au repli si une rangée n'a pas de lots.
+        DistrictKind::Monoliths => DistrictLook {
+            height_scale: 1.0,
+            skip_chance: 0.0,
+            temper_weights: [0.5, 0.2, 0.2, 0.1, 0.0, 0.0, 0.0, 0.0],
+            wall_one_in: 0,
+            holo_one_in: 40,
+        },
+        DistrictKind::Hive => DistrictLook {
+            height_scale: 1.0,
+            skip_chance: 0.0,
+            temper_weights: [0.1, 0.05, 0.05, 0.1, 0.3, 0.15, 0.1, 0.15],
+            wall_one_in: 2,
+            holo_one_in: 12,
+        },
+        DistrictKind::Foundry => DistrictLook {
+            height_scale: 1.0,
+            skip_chance: 0.0,
+            temper_weights: [0.2, 0.05, 0.05, 0.1, 0.15, 0.1, 0.25, 0.1],
+            wall_one_in: 8,
+            holo_one_in: 60,
+        },
     }
 }
 

@@ -1,0 +1,47 @@
+---
+source: crates/cf-world-neon/src/scenery/annex/tests.rs
+expression: text
+---
+r40 B08 Escalier-Rue  cellule ( 36,  6)  s  1027.34  x   191.31  R   4.87  H   27.7  lacet  1.43  N 7
+r41 B07 Bloc Clim  cellule ( 37, -2)  s  1058.88  x   -53.09  R   4.23  H   13.4  lacet -0.08  N 6
+r41 B06 Nid de Câbles  cellule ( 38, -3)  s  1069.94  x   -58.82  R   4.23  H    8.5  lacet  1.45  N 0
+r41 B08 Escalier-Rue  cellule ( 38,  2)  s  1077.04  x    63.03  R   9.34  H   12.2  lacet  1.81  N 8
+r41 B10 Façade Patchwork  cellule ( 37,  2)  s  1054.95  x    80.40  R   6.99  H   15.2  lacet  4.97  N 7
+r41 B09 Citerne Squat  cellule ( 38, -4)  s  1076.67  x   -88.63  R   7.57  H   14.8  lacet  4.90  N 5
+r41 B05 Passerelle Marché  cellule ( 37, -4)  s  1057.54  x   -89.25  R   7.57  H   12.0  lacet  1.48  N 0
+r41 B01 Pile de Conteneurs  cellule ( 38,  3)  s  1077.53  x    99.12  R  12.67  H   20.1  lacet -0.18  N 8
+r41 B03 Échoppe Bâchée  cellule ( 37, -5)  s  1056.84  x  -123.58  R   8.18  H   16.0  lacet  3.19  N 0
+r41 B04 Tour Parasite  cellule ( 38,  4)  s  1067.53  x   128.68  R   9.00  H   15.1  lacet  3.39  N 5
+r41 B10 Façade Patchwork  cellule ( 38, -5)  s  1076.37  x  -129.34  R   8.18  H   16.4  lacet  1.65  N 7
+r41 B06 Nid de Câbles  cellule ( 37, -6)  s  1059.88  x  -153.48  R   8.86  H   23.0  lacet  3.27  N 0
+r41 B01 Pile de Conteneurs  cellule ( 38, -7)  s  1069.79  x  -172.81  R   8.86  H   31.6  lacet  3.16  N 9
+r41 B05 Passerelle Marché  cellule ( 37,  6)  s  1053.70  x   175.19  R   5.59  H   14.4  lacet  4.74  N 0
+r41 B09 Citerne Squat  cellule ( 38,  6)  s  1070.39  x   190.55  R   8.28  H   14.1  lacet  4.50  N 3
+r42 B07 Bloc Clim  cellule ( 38,  1)  s  1082.02  x    40.90  R   9.34  H    8.0  lacet -0.19  N 7
+r42 B03 Échoppe Bâchée  cellule ( 38, -2)  s  1080.95  x   -49.12  R   5.33  H    8.0  lacet -0.26  N 0
+r42 B03 Échoppe Bâchée  cellule ( 39,  1)  s  1104.37  x    51.50  R   8.41  H    8.4  lacet  4.77  N 0
+r42 B04 Tour Parasite  cellule ( 39, -3)  s  1101.79  x   -70.57  R   8.72  H   12.4  lacet -0.26  N 6
+r42 B01 Pile de Conteneurs  cellule ( 39, -4)  s  1104.68  x   -91.81  R   8.72  H    9.7  lacet  0.05  N 5
+r42 B08 Escalier-Rue  cellule ( 39, -5)  s  1099.65  x  -134.37  R   8.15  H   20.5  lacet -0.10  N 6
+r42 B10 Façade Patchwork  cellule ( 38,  5)  s  1085.39  x   150.58  R   8.39  H   27.3  lacet  1.63  N 6
+r42 B04 Tour Parasite  cellule ( 38, -6)  s  1085.45  x  -152.77  R   9.62  H   23.0  lacet  1.53  N 8
+r42 B01 Pile de Conteneurs  cellule ( 39,  6)  s  1097.44  x   181.51  R   7.10  H   28.8  lacet  1.83  N 5
+r43 B10 Façade Patchwork  cellule ( 39, -2)  s  1107.91  x   -47.08  R  10.14  H    8.3  lacet  3.17  N 5
+r43 B07 Bloc Clim  cellule ( 40, -3)  s  1125.42  x   -68.41  R   9.86  H   14.1  lacet  4.97  N 4
+r43 B07 Bloc Clim  cellule ( 39,  4)  s  1114.40  x   127.05  R   8.72  H   25.7  lacet  3.10  N 5
+r43 B02 Capsule-Hôtel  cellule ( 39, -7)  s  1108.93  x  -178.50  R  11.10  H   18.1  lacet  4.84  N 0
+r44 B10 Façade Patchwork  cellule ( 40,  1)  s  1138.81  x    31.34  R   4.39  H   11.9  lacet  3.35  N 6
+r44 B05 Passerelle Marché  cellule ( 41, -2)  s  1151.92  x   -32.33  R   3.88  H   11.1  lacet  4.77  N 0
+r44 B08 Escalier-Rue  cellule ( 41,  1)  s  1155.55  x    38.32  R   7.07  H    8.0  lacet  1.41  N 9
+r44 B08 Escalier-Rue  cellule ( 40, -2)  s  1145.09  x   -41.90  R   3.88  H    8.0  lacet  4.77  N 6
+r44 B09 Citerne Squat  cellule ( 40,  2)  s  1145.00  x    66.73  R   5.47  H   16.2  lacet  1.78  N 3
+r44 B01 Pile de Conteneurs  cellule ( 41,  2)  s  1156.01  x    76.83  R   5.47  H   14.2  lacet  4.77  N 6
+r44 B06 Nid de Câbles  cellule ( 40,  3)  s  1141.79  x    93.33  R   5.44  H   18.8  lacet  4.57  N 0
+r44 B03 Échoppe Bâchée  cellule ( 40,  4)  s  1133.54  x   136.72  R   8.72  H   16.0  lacet  3.04  N 0
+r44 B03 Échoppe Bâchée  cellule ( 40, -6)  s  1137.24  x  -153.32  R   6.56  H   18.1  lacet  4.61  N 0
+r44 B06 Nid de Câbles  cellule ( 40, -7)  s  1134.46  x  -172.65  R   7.77  H   16.7  lacet  1.32  N 0
+r45 B03 Échoppe Bâchée  cellule ( 41, -3)  s  1165.60  x   -62.84  R  12.65  H   13.8  lacet  4.92  N 0
+r45 B10 Façade Patchwork  cellule ( 41,  4)  s  1163.17  x   118.11  R  10.57  H   17.5  lacet  4.89  N 6
+r45 B09 Citerne Squat  cellule ( 41, -5)  s  1163.62  x  -128.16  R  13.34  H    9.3  lacet  3.15  N 5
+r45 B09 Citerne Squat  cellule ( 41,  5)  s  1169.31  x   143.43  R  10.06  H   18.9  lacet  1.41  N 5
+r45 B06 Nid de Câbles  cellule ( 41,  6)  s  1167.29  x   182.52  R  10.16  H   31.7  lacet  1.73  N 0

@@ -24,11 +24,38 @@ pub enum DistrictKind {
     Suburb,
     /// Zone résidentielle.
     Residential,
+    /// A : Monolithes, mégastructures brutalistes (chantier C5).
+    Monoliths,
+    /// B : Ruche, slums techwear (chantier C5).
+    Hive,
+    /// C : Fonderie, cœur industriel (chantier C5).
+    Foundry,
 }
 
 impl DistrictKind {
-    /// Les trois types, dans l'ordre des indices de `variants_per_kind`.
-    pub const ALL: [DistrictKind; 3] = [Self::Neon, Self::Suburb, Self::Residential];
+    /// Nombre de types.
+    pub const COUNT: usize = 6;
+
+    /// Tous les types, dans l'ordre des indices de `variants_per_kind`.
+    pub const ALL: [DistrictKind; Self::COUNT] = [
+        Self::Neon,
+        Self::Suburb,
+        Self::Residential,
+        Self::Monoliths,
+        Self::Hive,
+        Self::Foundry,
+    ];
+
+    /// Les types que le gouverneur tire seuls. Les quartiers annexes (A, B, C) ne passent que par un forçage (cue,
+    /// déclencheur, panneau F4) : leur entrée dans la rotation change les tirages de tout le show et attend un jugement à
+    /// l'œil (voir le journal de C5).
+    pub const ROTATION: [DistrictKind; 3] = [Self::Neon, Self::Suburb, Self::Residential];
+
+    /// Vrai pour A, B et C : la ville y est générée par les quartiers annexes (cellules de Voronoï et archétypes).
+    #[must_use]
+    pub const fn is_annex(self) -> bool {
+        matches!(self, Self::Monoliths | Self::Hive | Self::Foundry)
+    }
 
     /// Libellé affiché dans le panneau F4.
     #[must_use]
@@ -37,6 +64,9 @@ impl DistrictKind {
             Self::Neon => "Centre néon",
             Self::Suburb => "Banlieue",
             Self::Residential => "Résidentiel",
+            Self::Monoliths => "A · Monolithes",
+            Self::Hive => "B · Ruche",
+            Self::Foundry => "C · Fonderie",
         }
     }
 
@@ -47,6 +77,9 @@ impl DistrictKind {
             Self::Neon => "neon",
             Self::Suburb => "suburb",
             Self::Residential => "residential",
+            Self::Monoliths => "monoliths",
+            Self::Hive => "hive",
+            Self::Foundry => "foundry",
         }
     }
 
@@ -56,6 +89,9 @@ impl DistrictKind {
             Self::Neon => 0,
             Self::Suburb => 1,
             Self::Residential => 2,
+            Self::Monoliths => 3,
+            Self::Hive => 4,
+            Self::Foundry => 5,
         }
     }
 }
