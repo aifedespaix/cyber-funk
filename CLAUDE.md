@@ -118,7 +118,7 @@ cargo deny check
 
 - Compilation incrémentale activée par la variable utilisateur `CARGO_INCREMENTAL=1`, qui prime sur
   `.cargo/config.toml` (mesuré : 19 s au lieu de 127 s après une petite modification de `cf-world-neon`).
-- `--all-features` compile Ableton Link : CMake doit être installé.
+- `--all-features` compile Ableton Link : il faut CMake et LLVM (`LIBCLANG_PATH`).
 - `rust-lld` essayé : pas de gain mesuré, on garde l'éditeur de liens par défaut.
 
 ### Disque et compilation en session cloud
