@@ -4,9 +4,9 @@
 //! palette qui change, ni le bloom qui s'emballe, ni la coupe mal estimée. Ce plafond regarde **l'image que reçoit le
 //! public** (mesurée par la carte graphique, comptée par [`FlashMeter`]) et, si elle s'approche de 3 flashs par
 //! seconde, **lisse** la sortie : le post-process borne la variation de la luminance moyenne de chaque case de la
-//! grille d'une image à l'autre (`|ΔȲ| ≤ R·dt`, et de même pour le rouge saturé) en mélangeant chaque pixel à la sortie
-//! précédente dans la seule proportion nécessaire ([`cell_hold`], interpolée entre cases), sans jamais couper l'image.
-//! Une zone dont la luminance moyenne ne bouge pas (mouvement de caméra) n'est pas traînée. Pendant ce temps, le
+//! grille d'une image à l'autre (`|ΔȲ| ≤ R·dt`, et de même pour le rouge saturé) en assombrissant ou éclaircissant
+//! l'image en cours juste ce qu'il faut ([`super::tone`], interpolé entre cases), sans jamais couper l'image ni rejouer
+//! une image passée. Une zone dont la luminance moyenne ne bouge pas (mouvement de caméra) n'est pas touchée. Pendant ce temps, le
 //! budget refuse tout départ ([`super::FlashBudget::set_ceiling_hold`]).
 //!
 //! # Le retard de la mesure
@@ -334,35 +334,6 @@ pub const LUMA: [f32; 3] = [0.2126, 0.7152, 0.0722];
 /// La grandeur rouge (`R − G − B`) a son propre seuil, `RED_DELTA / RED_SCALE = 0,0625` contre `0,1` en luminance :
 /// sa pente est réduite d'autant.
 pub const RED_SLEW_RATIO: f32 = super::meter::RED_DELTA / super::meter::RED_SCALE / super::meter::FLASH_DELTA;
-
-/// La part de la sortie précédente à garder dans une case (**miroir de référence** du shader `ceiling.wgsl`) :
-/// `input` et `prev` sont les moyennes de la case (luminance relative, rouge saturé) de l'image du rendu et de la
-/// sortie précédente ; `max_step` la variation permise à la moyenne de luminance dans cette image (`R · dt` ; `None` :
-/// sortie libre). Mélanger chaque pixel de la case dans cette proportion (`out = mix(image, sortie précédente, part)`)
-/// ramène la variation de la moyenne à `max_step` (et à `max_step · RED_SLEW_RATIO` pour le rouge) : une case dont la
-/// moyenne bouge peu n'est pas touchée, même si ses pixels bougent (mouvement de caméra).
-#[must_use]
-pub fn cell_hold(input: [f32; 2], prev: [f32; 2], max_step: Option<f32>) -> f32 {
-    let Some(step) = max_step else {
-        return 0.0;
-    };
-    let step = step.max(0.0);
-    let part = |delta: f32, allowed: f32| if delta > allowed { 1.0 - allowed / delta } else { 0.0 };
-    let luma = part((input[0] - prev[0]).abs(), step);
-    let red = part((input[1] - prev[1]).abs(), step * RED_SLEW_RATIO);
-    luma.max(red).clamp(0.0, 1.0)
-}
-
-/// Un pixel de la passe : `mix(image, sortie précédente, part)` (miroir du shader).
-#[must_use]
-pub fn ceiling_pixel(prev: [f32; 3], input: [f32; 3], hold: f32) -> [f32; 3] {
-    let k = hold.clamp(0.0, 1.0);
-    [
-        input[0] + (prev[0] - input[0]) * k,
-        input[1] + (prev[1] - input[1]) * k,
-        input[2] + (prev[2] - input[2]) * k,
-    ]
-}
 
 #[cfg(test)]
 #[path = "ceiling_tests.rs"]
