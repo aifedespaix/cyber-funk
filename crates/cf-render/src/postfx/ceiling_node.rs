@@ -6,16 +6,17 @@
 //!
 //! 1. `cf_flash_measure_in` (compute, 16 × 9 groupes de 16 × 16 fils) : réduit l'image d'**entrée** à la grille
 //!    (`flash_measure.wgsl`) ; ces moyennes servent à la passe suivante, dans la même image (aucun retard).
-//! 2. `cf_flash_ceiling` (fragment) : sortie = image, assombrie ou éclaircie juste assez pour borner la variation de la
-//!    moyenne de chaque case (`ceiling.wgsl`). Aucune image passée n'est rejouée.
+//! 2. `cf_flash_ceiling` (fragment, deux cibles) : sortie = image, ou image mélangée à la sortie précédente dans la
+//!    proportion qui borne la variation de la moyenne de chaque case (`ceiling.wgsl`) ; la sortie est aussi écrite dans
+//!    l'historique (deux textures qui alternent).
 //! 3. `cf_flash_measure` : réduit la **sortie** à la grille ; recopiée pour l'image suivante (moyennes « précédentes »)
 //!    et lue par le processeur.
 //! 4. Copie de la grille dans un tampon de lecture libre, lu sans attente aux images suivantes
 //!    ([`super::ceiling_readback`]). Si tous sont en vol, l'image n'est pas mesurée (le retard grandit, le plafond
 //!    resserre son seuil, puis passe en mesure aveugle au-delà de 0,2 s).
 //!
-//! **Aucune allocation en régime établi** : tampons créés une fois, groupes de liaison en cache (clés : vue, tampon
-//! d'uniformes).
+//! **Aucune allocation en régime établi** : textures d'historique recréées seulement si la vue change de taille,
+//! tampons créés une fois, groupes de liaison en cache (clés : vue, parité, tampon d'uniformes).
 
 #![allow(
     clippy::type_complexity,
@@ -58,12 +59,10 @@ pub const CEILING_PASS_LABEL: &str = "cf_flash_ceiling";
 pub const MEASURE_IN_PASS_LABEL: &str = "cf_flash_measure_in";
 /// Nom de la mesure de la sortie (diagnostics `render/cf_flash_measure/elapsed_gpu`).
 pub const MEASURE_PASS_LABEL: &str = "cf_flash_measure";
-/// Format de l'image du compositeur (HDR).
+/// Format de l'image du compositeur (HDR) et de l'historique.
 pub(crate) const FORMAT: TextureFormat = TextureFormat::Rgba16Float;
+use super::ceiling_history::{CeilingHistory, prepare_history};
 use super::ceiling_readback::{CELLS_BYTES, Readbacks};
-
-/// Taille de la couleur moyenne par case : un `vec4<f32>`.
-const COLORS_BYTES: u64 = (GRID_W * GRID_H * 16) as u64;
 
 /// La boîte aux lettres partagée avec le monde principal, déposée dans le monde de rendu par le plugin.
 #[derive(Resource, Clone)]
@@ -76,7 +75,13 @@ pub(crate) fn build_render(app: &mut App, inbox: Arc<CeilingInbox>) {
     render_app
         .insert_resource(InboxHandle(inbox))
         .add_systems(RenderStartup, init_gpu)
-        .add_systems(Render, collect_readbacks.in_set(RenderSystems::Prepare))
+        .add_systems(
+            Render,
+            (
+                collect_readbacks.in_set(RenderSystems::Prepare),
+                prepare_history.in_set(RenderSystems::PrepareResources),
+            ),
+        )
         .add_systems(
             Core3d,
             run_ceiling
@@ -96,13 +101,9 @@ pub(crate) struct CeilingGpu {
     cells_in: Buffer,
     cells: Buffer,
     cells_prev: Buffer,
-    /// Couleur moyenne par case : de l'image d'entrée (inutilisée), de la sortie, et de la sortie précédente.
-    colors_in: Buffer,
-    colors: Buffer,
-    colors_prev: Buffer,
     readbacks: Readbacks,
-    /// Groupes de la passe de plafonnement : (vue source, uniformes).
-    ceiling_groups: [Option<((TextureViewId, BufferId), BindGroup)>; 4],
+    /// Groupes de la passe de plafonnement : (vue source, génération de l'historique, parité, uniformes).
+    ceiling_groups: [Option<((TextureViewId, u32, usize, BufferId), BindGroup)>; 4],
     /// Groupes de la mesure : vue mesurée (les deux textures principales de la vue).
     /// Groupes de la mesure : (vue mesurée, 0 entrée / 1 sortie) ; deux textures principales qui alternent.
     measure_groups: [Option<((TextureViewId, u8), BindGroup)>; 4],
@@ -122,10 +123,10 @@ fn init_gpu(
             ShaderStages::FRAGMENT,
             (
                 texture_2d(TextureSampleType::Float { filterable: false }),
+                texture_2d(TextureSampleType::Float { filterable: false }),
                 uniform_buffer::<CeilingUniforms>(true),
                 storage_buffer_read_only_sized(false, std::num::NonZeroU64::new(CELLS_BYTES)),
                 storage_buffer_read_only_sized(false, std::num::NonZeroU64::new(CELLS_BYTES)),
-                storage_buffer_read_only_sized(false, std::num::NonZeroU64::new(COLORS_BYTES)),
             ),
         ),
     );
@@ -136,7 +137,6 @@ fn init_gpu(
             (
                 texture_2d(TextureSampleType::Float { filterable: false }),
                 storage_buffer_sized(false, std::num::NonZeroU64::new(CELLS_BYTES)),
-                storage_buffer_sized(false, std::num::NonZeroU64::new(COLORS_BYTES)),
             ),
         ),
     );
@@ -153,7 +153,7 @@ fn init_gpu(
         vertex: fullscreen.to_vertex_state(),
         fragment: Some(FragmentState {
             shader: CEILING_SHADER,
-            targets: vec![target(FORMAT)],
+            targets: vec![target(FORMAT), target(FORMAT)],
             ..default()
         }),
         ..default()
@@ -168,15 +168,14 @@ fn init_gpu(
         zero_initialize_workgroup_memory: false,
         constants: Vec::new(),
     });
-    let sized = |label: &'static str, size, usage| {
+    let buffer = |label: &'static str, usage| {
         render_device.create_buffer(&BufferDescriptor {
             label: Some(label),
-            size,
+            size: CELLS_BYTES,
             usage,
             mapped_at_creation: false,
         })
     };
-    let buffer = |label, usage| sized(label, CELLS_BYTES, usage);
     commands.insert_resource(CeilingGpu {
         ceiling_layout,
         measure_layout,
@@ -185,17 +184,6 @@ fn init_gpu(
         cells_in: buffer("cf_flash_cells_in", BufferUsages::STORAGE),
         cells: buffer("cf_flash_cells", BufferUsages::STORAGE | BufferUsages::COPY_SRC),
         cells_prev: buffer("cf_flash_cells_prev", BufferUsages::STORAGE | BufferUsages::COPY_DST),
-        colors_in: sized("cf_flash_colors_in", COLORS_BYTES, BufferUsages::STORAGE),
-        colors: sized(
-            "cf_flash_colors",
-            COLORS_BYTES,
-            BufferUsages::STORAGE | BufferUsages::COPY_SRC,
-        ),
-        colors_prev: sized(
-            "cf_flash_colors_prev",
-            COLORS_BYTES,
-            BufferUsages::STORAGE | BufferUsages::COPY_DST,
-        ),
         readbacks: Readbacks::new(&render_device),
         ceiling_groups: [const { None }; 4],
         measure_groups: [const { None }; 4],
@@ -235,13 +223,22 @@ fn cached<K: PartialEq + Copy, const N: usize>(
 /// `Core3d`, dernière passe du post-process (après le grain) : plafonnement, puis mesure de la sortie et copie vers un
 /// tampon de lecture libre.
 fn run_ceiling(
-    view: ViewQuery<(&ViewTarget, &DynamicUniformIndex<CeilingUniforms>, &CeilingStamp), With<ExtractedCamera>>,
+    view: ViewQuery<
+        (
+            &ViewTarget,
+            &DynamicUniformIndex<CeilingUniforms>,
+            &CeilingUniforms,
+            &CeilingStamp,
+            &CeilingHistory,
+        ),
+        With<ExtractedCamera>,
+    >,
     gpu: Option<ResMut<CeilingGpu>>,
     uniforms: Res<ComponentUniforms<CeilingUniforms>>,
     pipeline_cache: Res<PipelineCache>,
     mut ctx: RenderContext,
 ) {
-    let (view_target, index, stamp) = view.into_inner();
+    let (view_target, index, settings, stamp, history) = view.into_inner();
     let Some(mut gpu) = gpu else { return };
     let (Some(binding), Some(uniform_buffer)) = (uniforms.uniforms().binding(), uniforms.uniforms().buffer()) else {
         return;
@@ -256,11 +253,12 @@ fn run_ceiling(
         return;
     };
     let gpu = &mut *gpu;
+    let read = (settings.parity & 1) as usize;
+    let write = 1 - read;
     let post_process = view_target.post_process_write();
     let device = ctx.render_device().clone();
-    let key = (post_process.source.id(), uniform_buffer.id());
+    let key = (post_process.source.id(), history.generation, read, uniform_buffer.id());
     let (cells_in, cells, cells_prev) = (gpu.cells_in.clone(), gpu.cells.clone(), gpu.cells_prev.clone());
-    let (colors_in, colors, colors_prev) = (gpu.colors_in.clone(), gpu.colors.clone(), gpu.colors_prev.clone());
     let ceiling_layout = pipeline_cache.get_bind_group_layout(&gpu.ceiling_layout);
     let ceiling_group = cached(&mut gpu.ceiling_groups, key, || {
         device.create_bind_group(
@@ -268,27 +266,27 @@ fn run_ceiling(
             &ceiling_layout,
             &BindGroupEntries::sequential((
                 post_process.source,
+                &history.views[read],
                 binding.clone(),
                 cells_in.as_entire_binding(),
                 cells_prev.as_entire_binding(),
-                colors_prev.as_entire_binding(),
             )),
         )
     })
     .clone();
     let measure_layout = pipeline_cache.get_bind_group_layout(&gpu.measure_layout);
-    let mut measure_group = |view: &TextureView, side: u8, out: &Buffer, mean: &Buffer| {
+    let mut measure_group = |view: &TextureView, side: u8, out: &Buffer| {
         cached(&mut gpu.measure_groups, (view.id(), side), || {
             device.create_bind_group(
                 MEASURE_PASS_LABEL,
                 &measure_layout,
-                &BindGroupEntries::sequential((view, out.as_entire_binding(), mean.as_entire_binding())),
+                &BindGroupEntries::sequential((view, out.as_entire_binding())),
             )
         })
         .clone()
     };
-    let input_group = measure_group(post_process.source, 0, &cells_in, &colors_in);
-    let output_group = measure_group(post_process.destination, 1, &cells, &colors);
+    let input_group = measure_group(post_process.source, 0, &cells_in);
+    let output_group = measure_group(post_process.destination, 1, &cells);
     let diagnostics = ctx.diagnostic_recorder();
     let diagnostics = diagnostics.as_deref();
     // 1. Moyennes de l'image d'entrée, lues par la passe de plafonnement dans la même image.
@@ -296,12 +294,20 @@ fn run_ceiling(
     {
         let mut pass = ctx.command_encoder().begin_render_pass(&RenderPassDescriptor {
             label: Some(CEILING_PASS_LABEL),
-            color_attachments: &[Some(RenderPassColorAttachment {
-                view: post_process.destination,
-                depth_slice: None,
-                resolve_target: None,
-                ops: Operations::default(),
-            })],
+            color_attachments: &[
+                Some(RenderPassColorAttachment {
+                    view: post_process.destination,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: Operations::default(),
+                }),
+                Some(RenderPassColorAttachment {
+                    view: &history.views[write],
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: Operations::default(),
+                }),
+            ],
             depth_stencil_attachment: None,
             timestamp_writes: None,
             occlusion_query_set: None,
@@ -318,8 +324,6 @@ fn run_ceiling(
     measure_pass(&mut ctx, diagnostics, measure, &output_group, MEASURE_PASS_LABEL);
     ctx.command_encoder()
         .copy_buffer_to_buffer(&cells, 0, &cells_prev, 0, CELLS_BYTES);
-    ctx.command_encoder()
-        .copy_buffer_to_buffer(&colors, 0, &colors_prev, 0, COLORS_BYTES);
     if let Some(k) = gpu.readbacks.free() {
         gpu.readbacks.submit(k, ctx.command_encoder(), &cells, *stamp);
     }

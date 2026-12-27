@@ -15,8 +15,8 @@ use bevy::time::TimeUpdateStrategy;
 use cf_render::{Compositor, FloatingOrigin, LayersPlugin, PostFxPlugin};
 use cf_render::{postfx::CeilingStamp, postfx::CeilingUniforms, postfx::FinalLock};
 use cf_runtime::{CorePlugin, CurrentShowFx, FlashBudget, ShowFxInput};
+use cf_show::limiter::ceiling::{ceiling_pixel, cell_hold};
 use cf_show::limiter::meter::{DARK_LIMIT, FLASH_DELTA, Zigzag};
-use cf_show::limiter::tone::{ceiling_pixel, cell_tone};
 use cf_show::limiter::{FlashPriority, LumaFrame};
 
 const FRAME: Duration = Duration::from_micros(16_667);
@@ -76,7 +76,7 @@ impl FakeGpu {
         assert_eq!(stamp.frame, current);
         let step = (uniforms.enabled > 0.5).then_some(uniforms.max_step);
         let prev = self.out.unwrap_or(input);
-        let out = ceiling_pixel([input; 3], cell_tone([input, 0.0], [prev, 0.0], step), [prev; 3])[0];
+        let out = ceiling_pixel([prev; 3], [input; 3], cell_hold([input, 0.0], [prev, 0.0], step))[0];
         self.out = Some(out);
         self.in_flight
             .push_back(LumaFrame::uniform(stamp.frame, stamp.t, out, 0.0));

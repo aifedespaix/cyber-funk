@@ -22,7 +22,6 @@ mod color;
 pub mod meter;
 mod source;
 pub mod tally;
-pub mod tone;
 
 use std::sync::Arc;
 

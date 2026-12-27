@@ -35,6 +35,7 @@
 
 mod bloom;
 pub mod ceiling;
+mod ceiling_history;
 mod ceiling_node;
 mod ceiling_readback;
 pub mod finish;

@@ -34,10 +34,8 @@ flashe sans `link` échappe au budget : c'est un bug.**
 
 **Verrou final mesuré.** Le budget compte des départs *déclarés* ; le verrou regarde l'image *reçue*. Dernières passes du
 post-process du compositeur (après grain, donc tonemapping : luminance affichée, linéaire 0..1) : `cf_flash_measure_in`
-(compute : grille 16 × 9 de l'image d'entrée), `cf_flash_ceiling` (l'image **en cours**, assombrie ou éclaircie
-juste assez pour borner la variation de la moyenne de chaque case, `cf_show::limiter::tone` ; seul le rouge saturé se mêle
-à la couleur moyenne précédente de la case. **Jamais d'image passée rejouée** : elle laissait des copies derrière les
-lumières, refusées par le propriétaire) puis
+(compute : grille 16 × 9 de l'image d'entrée), `cf_flash_ceiling` (mélange de chaque pixel à la sortie précédente
+dans la proportion qui borne la variation de la moyenne de sa case, historique en deux textures) puis
 `cf_flash_measure` (grille 16 × 9 de la sortie, luminance relative et rouge saturé, lue sans blocage avec 2 à 4 images de retard, anneau de 4
 tampons, zéro allocation). Logique pure : `cf_show::limiter::meter` (détecteur WCAG 2.3.1 : transitions ≥ 10 % avec le
 plus sombre < 0,8 ; rouge `(R−G−B)×320` ≥ 20 ; surface ≥ 3 cases d'un champ 6 × 3, ≈ 2,1 % de l'écran) et

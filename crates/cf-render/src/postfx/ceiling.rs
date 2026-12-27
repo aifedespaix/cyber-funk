@@ -96,12 +96,14 @@ impl CeilingInbox {
 #[derive(Component, ExtractComponent, ShaderType, Debug, Clone, Copy, PartialEq)]
 #[extract_app(RenderApp)]
 pub struct CeilingUniforms {
-    /// Variation permise à la luminance moyenne d'une case dans cette image (`R · dt`) ; 0 : luminance tenue.
+    /// Variation de luminance relative permise à un pixel dans cette image (`R · dt`) ; 0 : image tenue.
     pub max_step: f32,
-    /// 1 : plafonné ; 0 : l'image passe telle quelle.
+    /// 1 : plafonné ; 0 : l'image passe telle quelle (l'historique suit quand même).
     pub enabled: f32,
     /// Rapport de pente de la grandeur rouge (`RED_SLEW_RATIO`).
     pub red_ratio: f32,
+    /// Texture d'historique lue cette image (0 ou 1) ; l'autre est écrite.
+    pub parity: u32,
 }
 
 impl Default for CeilingUniforms {
@@ -110,6 +112,7 @@ impl Default for CeilingUniforms {
             max_step: 0.0,
             enabled: 0.0,
             red_ratio: RED_SLEW_RATIO,
+            parity: 0,
         }
     }
 }
@@ -238,6 +241,7 @@ pub(super) fn update_final_lock(
             max_step: out.slew_per_s.map_or(0.0, |r| r * dt),
             enabled: if out.slew_per_s.is_some() { 1.0 } else { 0.0 },
             red_ratio: RED_SLEW_RATIO,
+            parity: (frame & 1) as u32,
         };
         *stamp = CeilingStamp { frame, t: now };
     }
