@@ -135,11 +135,12 @@ fn vista() -> f32 {
     return 1.0 + 1.6 * smoothstep(35.0, 140.0, view.world_position.y);
 }
 
-// Les tours « poussent » du sol entre 300 et 440 m : aucune apparition brutale (`cityGrow`). Même formule dans
+// Les tours « poussent » du sol entre 750 et 950 m : aucune apparition brutale (`cityGrow`). Loin dans la
+// brume seulement : plus près, une tour aplatie se voit disparaître (refusé par le propriétaire). Même formule dans
 // `facade_prepass.wesl`.
 fn grow_at(world: vec3<f32>) -> f32 {
     let v = vista();
-    return 1.0 - smoothstep(300.0 * v, 440.0 * v, distance(world.xz, view.world_position.xz));
+    return 1.0 - smoothstep(750.0 * v, 950.0 * v, distance(world.xz, view.world_position.xz));
 }
 
 struct FacadeVertex {

@@ -100,7 +100,7 @@ fn fbm(q_in: vec2<f32>) -> f32 {
     return s;
 }
 
-// Comme les gratte-ciel : les structures « poussent » du sol entre 300 et 440 m (aucune apparition brutale), et le
+// Comme les gratte-ciel : les structures « poussent » du sol entre 750 et 950 m (aucune apparition brutale), et le
 // brouillard les avale au loin.
 fn city_vista() -> f32 {
     return 1.0 + 1.6 * smoothstep(35.0, 140.0, view.world_position.y);
@@ -108,7 +108,7 @@ fn city_vista() -> f32 {
 
 fn city_grow(world: vec3<f32>) -> f32 {
     let v = city_vista();
-    return 1.0 - smoothstep(300.0 * v, 440.0 * v, distance(world.xz, view.world_position.xz));
+    return 1.0 - smoothstep(750.0 * v, 950.0 * v, distance(world.xz, view.world_position.xz));
 }
 
 fn city_fog(col: vec3<f32>, world: vec3<f32>) -> vec3<f32> {
