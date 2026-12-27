@@ -73,9 +73,7 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let c1 = min(c0 + 1u, GRID - 1u);
     let c10 = vec2<u32>(c1.x, c0.y);
     let c01 = vec2<u32>(c0.x, c1.y);
-    // Chaque case garde sa retouche exacte sur son cœur, le raccord se fait près des bords : une interpolation d'un
-    // centre à l'autre manquait la moyenne visée et laissait passer des flashs.
-    let f = smoothstep(vec2<f32>(0.3), vec2<f32>(0.7), g - floor(g));
+    let f = g - floor(g);
     let tone = mix(mix(cell_tone(c0), cell_tone(c10), f.x), mix(cell_tone(c01), cell_tone(c1), f.x), f.y);
     var o = c.rgb * tone.x;
     o += (vec3<f32>(1.0) - min(o, vec3<f32>(1.0))) * tone.y;
