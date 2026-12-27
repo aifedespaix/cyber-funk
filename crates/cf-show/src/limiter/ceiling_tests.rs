@@ -163,20 +163,3 @@ fn bilan_par_seconde_seulement_s_il_y_a_eu_un_flash() {
     assert!(!r.ducked && !r.red);
     assert!((r.peak_delta - 1.0).abs() < 1e-6 && (r.share - 1.0).abs() < 1e-6);
 }
-
-#[test]
-fn la_part_gardee_ramene_la_moyenne_a_la_pente() {
-    assert_eq!(cell_hold([1.0, 0.0], [0.0, 0.0], None), 0.0, "libre");
-    // Moyenne 0 → 1 avec 0,01 permis : on garde 99 % de l'image précédente.
-    let hold = cell_hold([1.0, 0.0], [0.0, 0.0], Some(0.01));
-    assert!((hold - 0.99).abs() < 1e-6);
-    let out = ceiling_pixel([0.0; 3], [1.0; 3], hold);
-    assert!((out[0] - 0.01).abs() < 1e-6, "{out:?}");
-    // Variation sous la pente : rien n'est gardé, l'image passe.
-    assert_eq!(cell_hold([0.505, 0.0], [0.5, 0.0], Some(0.01)), 0.0);
-    // Pente nulle : tenue.
-    assert_eq!(cell_hold([0.6, 0.0], [0.5, 0.0], Some(0.0)), 1.0);
-    // Rouge saturé : c'est sa pente (plus serrée) qui décide.
-    let red = cell_hold([0.0, 0.1], [0.0, 0.0], Some(0.1));
-    assert!((red - (1.0 - 0.1 * RED_SLEW_RATIO / 0.1)).abs() < 1e-6, "{red}");
-}

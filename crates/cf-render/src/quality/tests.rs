@@ -422,7 +422,7 @@ fn le_bloom_s_estompe_avant_d_etre_retire_et_revient_sans_a_coup() {
     let mut app = app(Duration::from_micros(16_667));
     // Le compositeur est équipé : bloom présent, gain 1.
     let full = bloom_of_compositor(&mut app).expect("bloom");
-    assert!(full.intensity > 0.4);
+    assert!(full.intensity > 0.2);
 
     // Niveau 2 : bloom éteint… mais pas d'un coup.
     app.insert_resource(QualityMode::Fixed(2));

@@ -31,6 +31,6 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let col = hot * t.r * 3.0 + hue * (t.g * 1.4 + t.b * 0.55);
     let haze = 1.0 - 0.7 * smoothstep(160.0, 700.0, distance(in.world_position.xyz, view.world_position));
     // De près, les lettres couvrent l'écran : à pleine force le bloom le noyait en blanc.
-    let near = mix(0.3, 1.0, smoothstep(30.0, 200.0, distance(in.world_position.xyz, view.world_position)));
+    let near = mix(0.18, 0.55, smoothstep(30.0, 200.0, distance(in.world_position.xyz, view.world_position)));
     return vec4<f32>(col * letter.hue.w * haze * near, 0.0);
 }

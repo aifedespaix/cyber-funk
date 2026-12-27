@@ -26,8 +26,9 @@ pub const BLOOM_THRESHOLD: f32 = 1.0;
 /// Diviseur de résolution du bloom par défaut (`bloomDivisor` de Sillage) : 2 (net) ou plus (économe).
 pub const DEFAULT_BLOOM_DIVISOR: u32 = 2;
 /// Intensité de Bevy = `INTENSITY_AT_ZERO + INTENSITY_PER_STRENGTH × force de Sillage`, calée sur la référence :
-/// force 0,3 → 0,45, force 0,5 → 0,55. Valable sur la plage de `bloom_strength` (0,3 → 0,5).
-const INTENSITY_AT_ZERO: f32 = 0.3;
+/// force 0,3 → 0,45, force 0,5 → 0,55, puis abaissé de 0,2 : le propriétaire trouvait
+/// que les halos dégoulinaient (0,25 et 0,35). Valable sur la plage de `bloom_strength` (0,3 → 0,5).
+const INTENSITY_AT_ZERO: f32 = 0.1;
 const INTENSITY_PER_STRENGTH: f32 = 0.5;
 /// Douceur du genou du seuil. Sillage a un `smoothWidth` de 0,01 (un seuil presque franc) ; un genou trop dur
 /// scintille sur les arêtes fines en mouvement avec la pyramide de Bevy.
@@ -121,7 +122,7 @@ mod tests {
 
     #[test]
     fn l_intensite_de_bevy_suit_le_calage_sur_sillage() {
-        assert!((bloom_intensity(BLOOM_STRENGTH) - 0.45).abs() < 1e-6);
-        assert!((bloom_intensity(BLOOM_STRENGTH + BLOOM_PULSE) - 0.55).abs() < 1e-6);
+        assert!((bloom_intensity(BLOOM_STRENGTH) - 0.25).abs() < 1e-6);
+        assert!((bloom_intensity(BLOOM_STRENGTH + BLOOM_PULSE) - 0.35).abs() < 1e-6);
     }
 }
