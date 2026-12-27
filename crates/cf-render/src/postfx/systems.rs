@@ -15,7 +15,7 @@ use super::slit::SlitInput;
 use super::{GradeUniforms, GrainUniforms, LensWeather, PersistUniforms, PostFxSettings, PostFxState, ShotCuts};
 use crate::{Compositor, LayerTargets};
 use cf_runtime::AudioFeatures;
-use cf_runtime::{audio::CalibrationMute as Mute, audio::FilteredSignals, audio::RuptureOverride, audio::Stage};
+use cf_runtime::{audio::CalibrationMute as Mute, audio::FilteredSignals, audio::Stage};
 
 /// Aberration chromatique au sommet d'un kick (`pulse × 0.006` de `PostFX.setPulse`).
 const KICK_ABERRATION: f32 = 0.006;
@@ -129,7 +129,7 @@ pub(super) fn update_postfx(
     signals: Option<Res<FilteredSignals>>,
     targets: Option<Res<LayerTargets>>,
     (cuts, flash): (Option<Res<ShotCuts>>, Option<Res<cf_runtime::FlashBudget>>),
-    (mut stage, forced, mute): (Option<ResMut<Stage>>, Option<Res<RuptureOverride>>, Option<Res<Mute>>),
+    (mut stage, mute): (Option<ResMut<Stage>>, Option<Res<Mute>>),
     mut compositors: Query<
         (
             Entity,
@@ -178,9 +178,11 @@ pub(super) fn update_postfx(
         audio.as_deref(),
         cuts.as_deref().map_or(0, |c| c.0),
         quality,
-        show.is_none_or(|s| !s.breathing),
+        // Coupé, forçage compris : chaque colonne rejoue une image passée, les lumières se répètent en écho (refusé par le
+        // propriétaire, comme la persistance et la halation).
+        false,
         stage.as_deref_mut(),
-        forced.and_then(|f| f.slit),
+        None,
     );
     let fx = &state.show_fx;
     // Respiration : la séparation RVB tombe à presque rien, même celle du kick.
