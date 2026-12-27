@@ -199,7 +199,8 @@ pub(super) fn update_postfx(
     let mist = unit_or(settings.mist, 0.0);
     // Coupée : ses 8 échantillons en anneau dessinent 8 copies décalées des hautes lumières (effet de duplication).
     let halation = 0.0;
-    let rays = if quality == 0 { 1.0 } else { 0.0 };
+    // Coupés : leurs 10 prises vers la source dessinent 10 copies des phares et des lettres (refusé par le propriétaire).
+    let rays = 0.0;
     for (entity, mut grade, mut grain, (mut persistence, mut slit_uniforms), bloom) in &mut compositors {
         let next = SlitUniforms {
             amount: slit.amount,
@@ -243,7 +244,8 @@ pub(super) fn update_postfx(
             contrast: fx.contrast(),
             saturation: fx.saturation(),
             slow: fx.slow(),
-            blur: fx.blur(),
+            // Flou radial du ralenti coupé : ses 4 prises sont elles aussi des copies décalées.
+            blur: 0.0,
             ..*grade
         };
         match (settings.bloom, bloom) {
